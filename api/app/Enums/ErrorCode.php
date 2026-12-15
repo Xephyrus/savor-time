@@ -15,19 +15,35 @@ enum ErrorCode: int
     case ValidationFailed = 42200;
     case TooManyRequests = 42900;
     case InternalError = 50000;
+    case WechatNotConfigured = 50320;
+    case WechatAuthFailed = 40120;
+    case InvalidRefreshToken = 40130;
+    case StoreUnavailable = 40410;
+    case TableNotFound = 40420;
+    case SkuUnavailable = 42210;
+    case IdempotencyInProgress = 40910;
+    case TableOccupied = 40920;
+    case TableUnavailable = 40921;
+    case OutOfStock = 40930;
+    case OrderCannotCancel = 40940;
+    case InvalidOrderTransition = 40950;
+    case CartEmpty = 42220;
 
     public function httpStatus(): int
     {
         return match ($this) {
             self::Success => 200,
             self::BadRequest => 400,
-            self::Unauthenticated => 401,
+            self::Unauthenticated, self::WechatAuthFailed, self::InvalidRefreshToken => 401,
             self::Forbidden => 403,
-            self::NotFound => 404,
+            self::NotFound, self::StoreUnavailable, self::TableNotFound => 404,
             self::MethodNotAllowed => 405,
-            self::ValidationFailed => 422,
+            self::IdempotencyInProgress, self::TableOccupied, self::TableUnavailable, self::OutOfStock,
+            self::OrderCannotCancel, self::InvalidOrderTransition => 409,
+            self::ValidationFailed, self::SkuUnavailable, self::CartEmpty => 422,
             self::TooManyRequests => 429,
             self::InternalError => 500,
+            self::WechatNotConfigured => 503,
         };
     }
 
@@ -43,6 +59,19 @@ enum ErrorCode: int
             self::ValidationFailed => '请求参数校验失败',
             self::TooManyRequests => '请求过于频繁，请稍后重试',
             self::InternalError => '服务暂时不可用，请稍后重试',
+            self::WechatNotConfigured => '微信登录尚未配置',
+            self::WechatAuthFailed => '微信登录失败，请重试',
+            self::InvalidRefreshToken => '登录已失效，请重新登录',
+            self::StoreUnavailable => '门店不存在或已停业',
+            self::TableNotFound => '桌台不存在或桌码无效',
+            self::SkuUnavailable => '菜品已下架或售罄',
+            self::IdempotencyInProgress => '订单正在处理中，请稍后重试',
+            self::TableOccupied => '桌台已被占用',
+            self::TableUnavailable => '桌台暂不可用',
+            self::OutOfStock => '库存不足，请调整数量',
+            self::OrderCannotCancel => '当前订单不可取消',
+            self::InvalidOrderTransition => '订单状态已变化，请刷新后重试',
+            self::CartEmpty => '购物车为空，请先选择商品',
         };
     }
 

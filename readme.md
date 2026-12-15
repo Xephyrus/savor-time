@@ -15,9 +15,9 @@
 
 SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor** 取“细细品味、享受美味”之意，**Time** 对应“食光／好时光”；它同时作为小程序、后端与管理后台的统一项目代号。
 
-> **当前状态：工程与本地数据库初始化完成，业务尚未实现。**
+> **当前状态：第一阶段核心点餐 API 已完成；支付、出餐与前端业务页面尚未完成。**
 >
-> 现在可以运行三端工程、连接 MySQL、检查 API 连通性、执行数据库迁移与基础测试；菜单、购物车、下单、支付、打印、订单状态机等点餐能力仍是后续开发内容，**当前版本不能用于真实点餐或收款**。
+> 已实现微信登录 / JWT、菜单查询、购物车、幂等下单、订单查询 / 取消与订单状态机；支付回调、打印、接单 / 核销、后台和小程序业务页面仍在后续阶段，**当前版本不能用于真实点餐或收款**。
 
 项目范围与约束以 [项目规划](docs/plan.md) 和 [数据库与状态机设计](docs/sql.md) 为准。本 README 记录初始化后的真实状态、启动方式和开发约定。
 
@@ -85,10 +85,16 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - API 异常统一渲染为 JSON：绑定 `BizException`、参数校验、鉴权、404、405、限流和兜底 500；未知系统错误不向客户端暴露堆栈。
 - 根据 [数据库设计](docs/sql.md) 生成 10 张核心业务表的迁移：`stores`、`tables`、`categories`、`dishes`、`dish_skus`、`orders`、`order_items`、`payment_transactions`、`print_jobs`、`idempotency_records`。
 - 金额字段使用无符号整数“分”；核心业务表带 `store_id`；订单号、桌码、支付单号在 MySQL 使用二进制排序规则。
-- 已按参考项目 `spring-breeze-mall` 的本机开发连接方式初始化 MySQL：共用本机 `127.0.0.1:3306` 实例与本地 `root` 账号，SavorTime 使用独立数据库 `savor_time`（`utf8mb4_0900_ai_ci`），没有改动参考项目的 `breeze` 库。13 个迁移已应用，当前共 19 张表（10 张核心业务表 + 9 张 Laravel 框架表）。
+- 已按参考项目 `spring-breeze-mall` 的本机开发连接方式初始化 MySQL：共用本机 `127.0.0.1:3306` 实例与本地 `root` 账号，SavorTime 使用独立数据库 `savor_time`（`utf8mb4_0900_ai_ci`），没有改动参考项目的 `breeze` 库。14 个迁移已应用，当前共 19 张表（10 张核心业务表 + 9 张 Laravel 框架表）。
 - MySQL 会话时区固定为 `+08:00`，与参考项目 `serverTimezone=Asia/Shanghai` 及 Laravel 的 `APP_TIMEZONE=Asia/Shanghai` 保持一致。
 - `.env.example` 提供 MySQL、Redis、Predis 以及微信小程序 / 微信支付 API v3 的配置占位；真实数据库密码只保存在被 Git 忽略的 `api/.env`，不含在版本库中。
-- 18 个自动化测试（57 个断言），覆盖健康检查、traceId、JSON 异常响应、核心表创建与关键唯一约束。
+- 顾客鉴权：`POST /api/auth/wechat` 通过微信 `jscode2session` 换取 openid，首次登录自动建用户；签发独立密钥的 HS256 访问令牌（JWT）与可轮换刷新令牌；退出登录会拉黑当前访问令牌并撤销刷新令牌；刷新令牌与黑名单存于缓存（生产为 Redis）。
+- 菜单：`GET /api/menu` 返回启用中的分类、菜品、SKU 与可售状态，支持用 32 位桌码 token 识别桌台，菜单数据缓存（默认 300 秒）。
+- 购物车：按「用户 + 门店 + 桌台」隔离，支持查看、设置 SKU 数量、移除单商品与清空；校验跨店 SKU、上下架、售罄、库存与数量，购物车存缓存并带 TTL（默认 120 分钟）。
+- 订单：`POST /api/orders` 支持堂食 / 自提、直接传商品或从购物车下单、桌码或桌台 ID、备注、餐具与就餐人数；金额按整数分计算并保存菜品 / 规格 / 价格 / 属性快照。
+- 幂等与并发：下单使用 `client_token` + 幂等记录，重复请求返回首次订单且不重复扣库存；事务内按 SKU 顺序加行锁并原子扣减有限库存，桌台行锁占用与状态校验，异常自动回滚；取消待支付订单时通过状态机转为 `CLOSED` 并释放库存和桌台。
+- 订单状态机：`WAIT_PAY → PAID → PREPARING → READY → COMPLETED`、`WAIT_PAY → CLOSED`、已支付阶段进入 `REFUNDING → REFUNDED / PAID`；所有状态更新带期望旧状态与版本号条件，后续支付与商家端服务复用。
+- 45 个自动化测试（283 个断言），覆盖鉴权令牌轮换 / 注销、菜单桌码与上下架、购物车隔离 / 库存、下单幂等、库存回滚、桌台占用、取消释放、订单归属隔离和状态机流转。
 
 ### 顾客端 / 商家端（UniApp）
 
@@ -107,14 +113,15 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 
 ### 明确尚未实现
 
-以下内容只有规划或表结构，**没有可用的业务代码**：
+以下内容尚未完成，**当前代码不能视为已实现**：
 
-- 登录、JWT / 刷新 Token、角色与门店权限、防越权。
-- 门店 / 桌台、菜单、SKU、库存、购物车、优惠试算、订单创建与查询等业务接口。
-- 微信支付下单、回调验签、退款、分账、对账；微信配置目前只是占位。
-- 订单状态机服务、幂等落库、Redis 分布式锁、超时关单、打印队列与重试。
-- 接单 / 核销 / KDS、经营报表、员工交接班、平台多租户与营销功能。
-- 数据库模型（Eloquent Models）与业务 Service / Repository 尚未开始搭建。
+- 商家端员工登录、角色 / 门店权限矩阵与后台 RBAC；顾客端目前只做了下单人归属校验。
+- 优惠券 / 满减试算、会员积分、储值、套餐、拼团；下单接口对 `coupon_id` 明确拒绝。
+- 微信支付 API v3 预下单、回调验签解密、退款、分账与对账；微信支付配置仍为占位。
+- 待支付超时关单、打印任务队列与云打印机重试、支付补单；目前取消订单只能由顾客通过接口主动发起。
+- 商家接单 / 出餐 / 核销、KDS、桌台开台 / 转台 / 清台、经营报表、员工交接班、平台多租户。
+- 管理后台和小程序仍只有初始化页面与 API 连通性检查，尚未接入上述业务接口。
+- 微信登录需在 `api/.env` 配置真实的 `WECHAT_MINI_APP_ID` / `WECHAT_MINI_APP_SECRET`；未配置时接口会返回 `50320`。
 
 ## 本地启动
 
@@ -149,6 +156,13 @@ composer install
 ```powershell
 Copy-Item .env.example .env
 php artisan key:generate
+```
+
+同时在 `.env` 中填写至少 32 字节的随机 `JWT_SECRET`（不要复用 `APP_KEY`；可用密码管理器生成）。PowerShell 7 可这样生成并追加：
+
+```powershell
+$jwt = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLower()
+Add-Content .env "JWT_SECRET=$jwt"
 ```
 
 在 MySQL 中创建 SavorTime 的独立数据库：
@@ -247,18 +261,52 @@ pnpm build:uniapp:h5   # H5 构建，输出位置以 CLI 为准
 | `api/` | `composer validate --strict` | 校验 Composer 配置 |
 | `api/` | `composer check-platform-reqs` | 检查当前 PHP / 扩展是否满足依赖 |
 
-`api/phpunit.xml` 为测试单独配置了内存 SQLite，因此无需先准备 MySQL 测试库。核心迁移同时已在本机临时启动的 **MySQL 9.7.4** 上验证：13 个迁移（框架表 + 10 张核心业务表）全部成功，随后 `migrate:rollback` 能完整撤销。为保证 SQLite 测试可运行，少数 MySQL 下允许跨表同名的索引使用了带表名的唯一索引名，业务语义不变。
+`api/phpunit.xml` 为测试单独配置了内存 SQLite，因此无需先准备 MySQL 测试库。当前 14 个迁移已在本机 **MySQL 9.7.4** 上应用，基础 13 个迁移还曾做过 `migrate:rollback` 验证。为保证 SQLite 测试可运行，少数 MySQL 下允许跨表同名的索引使用了带表名的唯一索引名，业务语义不变。
 
 ## API 约定
 
-当前只有以下路由：
+除根路由与健康检查外，当前可用接口如下。带「登录」的接口需要请求头 `Authorization: Bearer <access_token>`。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | `GET` | `/` | 返回项目名、版本与健康检查地址 |
 | `GET` | `/api/health` | API 存活检查 |
+| `GET` | `/api/menu?store_id=&table_token=` | 菜单：门店、桌台、分类、菜品、SKU 与可售状态 |
+| `POST` | `/api/auth/wechat` | 微信登录：`code`，可选 `nickname` / `avatar_url`，返回令牌对 |
+| `POST` | `/api/auth/refresh` | 用 `refresh_token` 轮换令牌；旧刷新令牌立即失效 |
+| `GET` | `/api/auth/me` | 登录：当前顾客信息 |
+| `POST` | `/api/auth/logout` | 登录：撤销访问令牌，可附带 `refresh_token` 撤销刷新令牌 |
+| `GET` | `/api/stores/{store}/cart?table_id=` | 登录：当前用户购物车汇总 |
+| `PUT` | `/api/stores/{store}/cart/items/{sku}` | 登录：设置数量，JSON `{table_id?, quantity}` |
+| `DELETE` | `/api/stores/{store}/cart/items/{sku}?table_id=` | 登录：移除购物车商品 |
+| `DELETE` | `/api/stores/{store}/cart?table_id=` | 登录：清空购物车 |
+| `GET` | `/api/orders?scope=all\|active\|history&per_page=&page=` | 登录：当前用户订单列表 |
+| `POST` | `/api/orders` | 登录：创建订单，成功返回 201 与统一 envelope |
+| `GET` | `/api/orders/{orderNo}` | 登录：仅可查看自己的订单详情 |
+| `POST` | `/api/orders/{orderNo}/cancel` | 登录：取消自己的待支付订单 |
 
-规划中的 `/api/menu`、`/api/orders`、`/api/pay/notify`、`/api/store/orders/...` 尚未实现。项目按规划文档使用未加版本号的 `/api` 前缀。
+规划中的 `/api/pay/notify`、`/api/store/orders/...` 等支付与商家端接口尚未实现。项目按规划文档使用未加版本号的 `/api` 前缀。
+
+下单请求示例（堂食；`table_id` 也可换成 `table_token`；省略 `items` 时使用服务端购物车）：
+
+```json
+{
+  "store_id": 1,
+  "order_type": 1,
+  "table_id": 1,
+  "client_token": "a8f6f0d2-70c4-4b80-9ece-3d8b5fa0c6f1",
+  "items": [
+    { "sku_id": 1, "quantity": 2, "attrs": ["少辣"] }
+  ],
+  "remark": "不要香菜",
+  "tableware_count": 2,
+  "dining_count": 2
+}
+```
+
+- `client_token` 长度 8–64，同一顾客 + 同一桌台 + 同一 token 的重试返回首次订单，不重复扣库存或创建订单。
+- 购物车按用户、门店、桌台隔离；`order_type=2` 自提时忽略桌台且不占用桌台。
+- `POST /api/orders` 在事务内完成幂等占位、SKU 行锁、库存扣减、订单/明细落库与桌台占用；任何业务校验失败都会整体回滚。
 
 成功响应的 HTTP 状态为 2xx，业务码固定为 `0`：
 
@@ -284,6 +332,14 @@ pnpm build:uniapp:h5   # H5 构建，输出位置以 CLI 为准
 | `42200` | 422 | 参数校验失败（`data.errors` 为字段错误） |
 | `42900` | 429 | 请求过于频繁 |
 | `50000` | 500 | 服务内部错误（不返回堆栈） |
+| `40120` / `40130` | 401 | 微信登录失败 / 刷新令牌无效或已轮换 |
+| `40410` / `40420` | 404 | 门店停业或不存在 / 桌台或桌码无效 |
+| `40910` | 409 | 相同幂等键的请求正在处理中 |
+| `40920` / `40921` | 409 | 桌台被占用 / 暂不可用（待清台） |
+| `40930` | 409 | 商品库存不足 |
+| `40940` / `40950` | 409 | 订单当前不可取消 / 状态已变化 |
+| `42210` / `42220` | 422 | 商品已下架或售罄 / 购物车为空 |
+| `50320` | 503 | 微信登录尚未配置 |
 
 追踪规则：
 
@@ -297,20 +353,21 @@ pnpm build:uniapp:h5   # H5 构建，输出位置以 CLI 为准
 
 | 文件 | 用途 | 是否入库 |
 | --- | --- | --- |
-| `api/.env.example` | 后端变量模板（数据库、Redis、微信占位） | 是 |
-| `api/.env` | 本地后端真实配置与 `APP_KEY` | 否 |
+| `api/.env.example` | 后端变量模板（数据库、Redis、JWT、业务参数、微信占位） | 是 |
+| `api/.env` | 本地后端真实配置：数据库密码、`APP_KEY`、`JWT_SECRET`、微信凭据 | 否 |
 | `admin/.env.development` / `.env.production` | 前端公开的 API 基址与开发代理目标 | 是（无密钥） |
 | `uniapp/.env.development` / `.env.production` | 小程序 API 基址 | 是（仅示例域名，无密钥） |
 | `.env.*.local`、真实证书 / 私钥、支付密钥 | 个人或生产敏感配置 | 否 |
 
-微信支付私钥、APIv3 密钥、AppSecret 等只放本地 `.env` 或生产密钥管理，不入库、不进日志。`api/config/services.php` 中已预留 `wechat` 配置读取，真实支付 SDK 与回调逻辑尚未接入。
+`APP_KEY` 与 `JWT_SECRET` 必须使用不同的随机密钥；微信支付私钥、APIv3 密钥、AppSecret 等只放本地 `.env` 或生产密钥管理，不入库、不进日志。`api/config/services.php` 中已预留 `wechat` 配置读取，真实支付 SDK 与回调逻辑尚未接入。
 
 ## 后续开发顺序
 
 1. **先定合规与支付主体**：单店直连还是多门店服务商分账，确认小程序备案、餐饮类目、食品经营许可证、隐私协议与收集清单。
-2. **补齐核心闭环**：门店 / 桌台 → 菜单 / SKU → 购物车 → 幂等下单 → 微信支付回调 → 打印任务 → 出餐状态 → 订单查询。
-3. **补齐一致性**：订单 / 退款 / 桌台状态机、支付回调幂等、Redis 锁、有限库存扣减、超时关单、打印重试、对账补单。
-4. **再扩展经营能力**：商家接单 / KDS、优惠券与会员、多门店与权限、财务分账、报表与审计。
+2. **补齐支付与打印闭环**：微信支付 API v3 预下单与前端支付参数、回调验签解密与幂等、退款、打印任务、待支付超时关单、查询补单。
+3. **补齐商家端与后台**：接单 / 出餐 / 核销、桌台管理、菜品与库存管理、员工与门店权限、对账与经营报表。
+4. **接入前端业务页面**：UniApp 扫码 / 菜单 / 购物车 / 订单 / 支付流程，管理后台的门店、菜单、订单与报表页面。
+5. **再扩展经营能力**：优惠券与会员、多门店分账、营销活动、审计与上线前合规 / 压测 / 对账演练。
 
 每次进入新阶段时同步更新本 README 的“当前状态 / 已完成 / 尚未实现”和迁移说明；不要在 README 中把“已建表”写成“功能已完成”。
 
