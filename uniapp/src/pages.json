@@ -1,0 +1,25 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^wd-(.*)": "wot-design-uni/components/wd-$1/wd-$1.vue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "好食光",
+        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#fbf5ed"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTitleText": "SavorTime",
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#fff7ee",
+    "backgroundColor": "#fbf5ed"
+  }
+}

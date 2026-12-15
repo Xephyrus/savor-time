@@ -1,0 +1,20 @@
+{
+  "name": "savor-time",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SavorTime / 好食光点餐小程序 Monorepo",
+  "license": "MIT",
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev:admin": "pnpm --filter @savor-time/admin dev",
+    "dev:uniapp": "pnpm --filter @savor-time/uniapp dev:mp-weixin",
+    "dev:uniapp:h5": "pnpm --filter @savor-time/uniapp dev:h5",
+    "build": "pnpm -r build",
+    "build:admin": "pnpm --filter @savor-time/admin build",
+    "build:uniapp": "pnpm --filter @savor-time/uniapp build",
+    "build:uniapp:h5": "pnpm --filter @savor-time/uniapp build:h5",
+    "typecheck": "pnpm -r typecheck",
+    "api:serve": "cd api && php artisan serve --host=127.0.0.1 --port=8000",
+    "api:test": "cd api && php artisan test"
+  }
+}

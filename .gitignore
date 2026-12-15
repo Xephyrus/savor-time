@@ -1,0 +1,31 @@
+# Dependencies and build output
+node_modules/
+vendor/
+dist/
+dist-ssr/
+unpackage/
+.pnpm-store/
+
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+!.env.development
+!.env.production
+*.pem
+*.key
+*.p12
+*.pfx
+
+# IDE and OS files
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Logs and test artifacts
+*.log
+coverage/
+.phpunit.cache/
+.phpunit.result.cache
