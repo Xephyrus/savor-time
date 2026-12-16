@@ -308,7 +308,7 @@ final class OrderService
             }
 
             $order = $this->stateMachine->transition($order, OrderStatus::Closed);
-            $this->releaseOrderResources($order);
+            $this->releaseReservedResources($order);
 
             return $this->present($order->fresh(['items']));
         });
@@ -436,7 +436,7 @@ final class OrderService
         return $table;
     }
 
-    private function releaseOrderResources(Order $order): void
+    public function releaseReservedResources(Order $order): void
     {
         /** @var array<int, int> $quantities */
         $quantities = [];

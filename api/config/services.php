@@ -47,6 +47,9 @@ return [
             'private_key_path' => env('WECHAT_PAY_PRIVATE_KEY_PATH'),
             'api_v3_key' => env('WECHAT_PAY_API_V3_KEY'),
             'platform_certificate_path' => env('WECHAT_PAY_PLATFORM_CERT_PATH'),
+            'notify_url' => env('WECHAT_PAY_NOTIFY_URL'),
+            'api_base' => env('WECHAT_PAY_API_BASE', 'https://api.mch.weixin.qq.com'),
+            'notify_tolerance_seconds' => (int) env('WECHAT_PAY_NOTIFY_TOLERANCE_SECONDS', 300),
         ],
     ],
 

@@ -28,6 +28,11 @@ enum ErrorCode: int
     case OrderCannotCancel = 40940;
     case InvalidOrderTransition = 40950;
     case CartEmpty = 42220;
+    case OrderNotPayable = 40960;
+    case OrderExpired = 40961;
+    case PaymentNotificationInvalid = 40030;
+    case PaymentGatewayError = 50210;
+    case WechatPayNotConfigured = 50330;
 
     public function httpStatus(): int
     {
@@ -39,11 +44,13 @@ enum ErrorCode: int
             self::NotFound, self::StoreUnavailable, self::TableNotFound => 404,
             self::MethodNotAllowed => 405,
             self::IdempotencyInProgress, self::TableOccupied, self::TableUnavailable, self::OutOfStock,
-            self::OrderCannotCancel, self::InvalidOrderTransition => 409,
+            self::OrderCannotCancel, self::InvalidOrderTransition, self::OrderNotPayable, self::OrderExpired => 409,
             self::ValidationFailed, self::SkuUnavailable, self::CartEmpty => 422,
             self::TooManyRequests => 429,
             self::InternalError => 500,
-            self::WechatNotConfigured => 503,
+            self::PaymentGatewayError => 502,
+            self::WechatNotConfigured, self::WechatPayNotConfigured => 503,
+            self::PaymentNotificationInvalid => 400,
         };
     }
 
@@ -72,6 +79,11 @@ enum ErrorCode: int
             self::OrderCannotCancel => '当前订单不可取消',
             self::InvalidOrderTransition => '订单状态已变化，请刷新后重试',
             self::CartEmpty => '购物车为空，请先选择商品',
+            self::OrderNotPayable => '当前订单不可支付',
+            self::OrderExpired => '订单已超过支付时限',
+            self::PaymentNotificationInvalid => '支付通知校验失败',
+            self::PaymentGatewayError => '支付服务暂时不可用，请稍后重试',
+            self::WechatPayNotConfigured => '微信支付尚未配置',
         };
     }
 
