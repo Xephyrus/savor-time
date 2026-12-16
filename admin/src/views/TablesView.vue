@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { cleanStoreTable, fetchStoreTables } from '@/api/admin'
+import {
+  cleanStoreTable,
+  fetchStoreTables,
+  mergeStoreTable,
+  openStoreTable,
+  transferStoreTable,
+} from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import type { StoreTable } from '@/types/admin'
@@ -11,6 +17,12 @@ const tables = ref<StoreTable[]>([])
 const loading = ref(false)
 const errorMessage = ref('')
 const cleaningId = ref<number | null>(null)
+const openingId = ref<number | null>(null)
+const actionDialogVisible = ref(false)
+const actionMode = ref<'transfer' | 'merge'>('transfer')
+const actionSource = ref<StoreTable | null>(null)
+const targetTableId = ref<number | undefined>(undefined)
+const actionSubmitting = ref(false)
 
 const summary = computed(() => ({
   total: tables.value.length,
@@ -18,6 +30,23 @@ const summary = computed(() => ({
   occupied: tables.value.filter((table) => table.status === 1).length,
   cleaning: tables.value.filter((table) => table.status === 2).length,
 }))
+
+const actionCandidates = computed(() => {
+  const source = actionSource.value
+  if (!source) {
+    return []
+  }
+
+  return tables.value.filter((table) => {
+    if (table.id === source.id) {
+      return false
+    }
+
+    return actionMode.value === 'transfer'
+      ? table.status === 0
+      : table.status === 1 && table.current_order_id === null
+  })
+})
 
 function tableTone(status: number): string {
   return status === 0 ? 'free' : status === 1 ? 'occupied' : 'cleaning'
@@ -57,6 +86,77 @@ async function clean(table: StoreTable) {
     ElMessage.error(error instanceof ApiError ? error.message : '清台失败，请稍后重试')
   } finally {
     cleaningId.value = null
+  }
+}
+
+async function openTable(table: StoreTable) {
+  if (openingId.value !== null) {
+    return
+  }
+
+  openingId.value = table.id
+
+  try {
+    await openStoreTable(table.id)
+    ElMessage.success(`桌台 ${table.table_no} 已开台`)
+    await load()
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '开台失败，请稍后重试')
+  } finally {
+    openingId.value = null
+  }
+}
+
+function showAction(table: StoreTable, mode: 'transfer' | 'merge') {
+  const candidates = tables.value.filter((item) => {
+    if (item.id === table.id) {
+      return false
+    }
+
+    return mode === 'transfer'
+      ? item.status === 0
+      : item.status === 1 && item.current_order_id === null
+  })
+
+  if (candidates.length === 0) {
+    ElMessage.warning(
+      mode === 'transfer'
+        ? '没有可用的空闲桌台用于转台'
+        : '没有已开台且尚未下单的桌台可用于并台',
+    )
+    return
+  }
+
+  actionSource.value = table
+  actionMode.value = mode
+  targetTableId.value = candidates[0]?.id
+  actionDialogVisible.value = true
+}
+
+async function submitAction() {
+  const source = actionSource.value
+  const target = targetTableId.value
+
+  if (!source || !target || actionSubmitting.value) {
+    return
+  }
+
+  actionSubmitting.value = true
+
+  try {
+    if (actionMode.value === 'transfer') {
+      await transferStoreTable(source.id, target)
+      ElMessage.success(`桌台 ${source.table_no} 已转台`)
+    } else {
+      await mergeStoreTable(source.id, target)
+      ElMessage.success(`桌台 ${source.table_no} 已并台`)
+    }
+    actionDialogVisible.value = false
+    await load()
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '桌台操作失败，请稍后重试')
+  } finally {
+    actionSubmitting.value = false
   }
 }
 
@@ -124,21 +224,75 @@ watch(
           <span>{{ table.capacity }} 人桌</span>
         </div>
         <div class="table-action">
-          <span v-if="table.status === 0" class="table-note">可接待新客人</span>
-          <span v-else-if="table.status === 1" class="table-note">订单进行中</span>
+          <span v-if="table.status === 0" class="table-note">可开台接待</span>
+          <span v-else-if="table.status === 1" class="table-note">
+            {{ table.current_order_id !== null ? '订单进行中' : '已开台 · 等待顾客下单' }}
+          </span>
           <span v-else class="table-note">餐具待清理</span>
-          <el-button
-            v-if="table.status === 2 && auth.can('tables.clean')"
-            type="primary"
-            size="small"
-            :loading="cleaningId === table.id"
-            @click="clean(table)"
-          >
-            清台
-          </el-button>
+          <div class="table-buttons">
+            <el-button
+              v-if="table.status === 0 && auth.can('tables.manage')"
+              size="small"
+              :loading="openingId === table.id"
+              @click="openTable(table)"
+            >
+              开台
+            </el-button>
+            <template v-if="table.status === 1 && table.current_order_id !== null && auth.can('tables.manage')">
+              <el-button size="small" @click="showAction(table, 'transfer')">转台</el-button>
+              <el-button size="small" @click="showAction(table, 'merge')">并台</el-button>
+            </template>
+            <el-button
+              v-if="table.status === 2 && auth.can('tables.clean')"
+              type="primary"
+              size="small"
+              :loading="cleaningId === table.id"
+              @click="clean(table)"
+            >
+              清台
+            </el-button>
+          </div>
         </div>
       </article>
     </div>
+
+    <el-dialog
+      v-model="actionDialogVisible"
+      :title="actionMode === 'transfer' ? '转台' : '并台'"
+      width="min(480px, 94vw)"
+      :close-on-click-modal="false"
+    >
+      <div v-if="actionSource" class="action-summary">
+        <span>源桌台</span>
+        <strong>{{ actionSource.table_no }}</strong>
+        <small>{{ actionSource.area_name || '未分区' }} · {{ actionSource.capacity }} 人桌</small>
+      </div>
+      <el-form label-position="top">
+        <el-form-item :label="actionMode === 'transfer' ? '目标空闲桌台' : '目标已开台桌台'">
+          <el-select v-model="targetTableId" style="width: 100%">
+            <el-option
+              v-for="item in actionCandidates"
+              :key="item.id"
+              :label="`${item.table_no}${item.area_name ? ' · ' + item.area_name : ''}（${item.capacity} 人）`"
+              :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <p class="action-hint">
+        {{
+          actionMode === 'transfer'
+            ? '转台后，原桌台自动进入待清台，目标桌台承接当前订单。'
+            : '并台仅支持将源桌台订单并入已开台且尚未下单的目标桌台；原桌台进入待清台。'
+        }}
+      </p>
+      <template #footer>
+        <el-button @click="actionDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="actionSubmitting" @click="submitAction">
+          {{ actionMode === 'transfer' ? '确认转台' : '确认并台' }}
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -343,6 +497,54 @@ watch(
 .state-panel p {
   margin: 0;
   font-size: 12px;
+}
+
+.table-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.table-buttons :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+.action-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 17px;
+  padding: 14px 16px;
+  border: 1px solid #ecdfd2;
+  border-radius: 10px;
+  color: #8d7867;
+  background: #fff8f0;
+  font-size: 12px;
+}
+
+.action-summary strong {
+  color: #4a3527;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 22px;
+}
+
+.action-summary small {
+  margin-left: auto;
+  color: #a18d7c;
+  font-size: 11px;
+}
+
+.action-hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 2px solid #e2b08c;
+  border-radius: 0 7px 7px 0;
+  color: #946246;
+  background: #fff5ea;
+  font-size: 12px;
+  line-height: 1.75;
 }
 
 @media (max-width: 760px) {

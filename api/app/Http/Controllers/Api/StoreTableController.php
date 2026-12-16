@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TableListRequest;
+use App\Http\Requests\TransferTableRequest;
 use App\Models\DiningTable;
 use App\Models\User;
 use App\Services\Tables\TableService;
@@ -28,6 +29,38 @@ final class StoreTableController extends Controller
         return ApiResponse::success(
             $this->tables->clean($this->user($request), $table),
             '桌台已清台',
+        );
+    }
+
+    public function open(Request $request, DiningTable $table): JsonResponse
+    {
+        return ApiResponse::success(
+            $this->tables->open($this->user($request), $table),
+            '桌台已开台',
+        );
+    }
+
+    public function transfer(TransferTableRequest $request, DiningTable $table): JsonResponse
+    {
+        return ApiResponse::success(
+            $this->tables->transfer(
+                $this->user($request),
+                $table,
+                (int) $request->validated('target_table_id'),
+            ),
+            '桌台已转台',
+        );
+    }
+
+    public function merge(TransferTableRequest $request, DiningTable $table): JsonResponse
+    {
+        return ApiResponse::success(
+            $this->tables->merge(
+                $this->user($request),
+                $table,
+                (int) $request->validated('target_table_id'),
+            ),
+            '桌台已并台',
         );
     }
 

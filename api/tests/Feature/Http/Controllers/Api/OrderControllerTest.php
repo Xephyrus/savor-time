@@ -117,14 +117,37 @@ class OrderControllerTest extends TestCase
     {
         $user = User::factory()->create();
         [$store, $table, , $sku] = $this->makeCatalog();
-        $table->update(['status' => TableStatus::Occupied]);
+        $existingOrder = Order::factory()->for($store)->for($user)->create([
+            'status' => OrderStatus::Paid,
+            'table_id' => $table->getKey(),
+            'table_no' => $table->table_no,
+        ]);
+        $table->update(['status' => TableStatus::Occupied, 'current_order_id' => $existingOrder->getKey()]);
 
         $this->apiActingAs($user)->postJson('/api/orders', $this->orderPayload($store, $table, $sku))
             ->assertStatus(409)
             ->assertJsonPath('code', 40920);
 
-        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertSame($existingOrder->getKey(), Order::query()->firstOrFail()->getKey());
         $this->assertSame(10, $sku->fresh()->stock);
+    }
+
+    public function test_opened_table_without_order_can_accept_customer_order(): void
+    {
+        $user = User::factory()->create();
+        [$store, $table, , $sku] = $this->makeCatalog();
+        $table->update(['status' => TableStatus::Occupied, 'current_order_id' => null]);
+
+        $response = $this->apiActingAs($user)->postJson('/api/orders', $this->orderPayload($store, $table, $sku))
+            ->assertCreated();
+
+        $order = Order::query()->where('order_no', $response->json('data.order_no'))->firstOrFail();
+        $table->refresh();
+        $this->assertSame(TableStatus::Occupied, $table->status);
+        $this->assertSame($order->getKey(), $table->current_order_id);
+        $this->assertSame($table->getKey(), $order->table_id);
+        $this->assertSame(8, $sku->fresh()->stock);
     }
 
     public function test_pickup_order_can_be_created_from_cart_without_occupying_table(): void

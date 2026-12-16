@@ -75,6 +75,9 @@ Route::middleware('auth.jwt')->group(function (): void {
 
     Route::get('/store/tables', [StoreTableController::class, 'index'])->name('api.store.tables.index');
     Route::post('/store/tables/{table}/clean', [StoreTableController::class, 'clean'])->name('api.store.tables.clean');
+    Route::post('/store/tables/{table}/open', [StoreTableController::class, 'open'])->name('api.store.tables.open');
+    Route::post('/store/tables/{table}/transfer', [StoreTableController::class, 'transfer'])->name('api.store.tables.transfer');
+    Route::post('/store/tables/{table}/merge', [StoreTableController::class, 'merge'])->name('api.store.tables.merge');
 
     Route::get('/store/dashboard', StoreDashboardController::class)->name('api.store.dashboard');
     Route::get('/store/menu', [StoreMenuController::class, 'show'])->name('api.store.menu.show');

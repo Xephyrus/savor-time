@@ -188,6 +188,18 @@ export interface StoreTableList {
   items: StoreTable[]
 }
 
+export interface TableOperationResult {
+  order: {
+    order_no: string
+    status: OrderStatus
+    status_label: string
+    table_id: number
+    table_no: string
+  }
+  source_table: StoreTable
+  target_table: StoreTable
+}
+
 export interface MenuCategory {
   id: number
   store_id: number

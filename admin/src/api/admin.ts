@@ -19,6 +19,7 @@ import type {
   StoreStaffList,
   StoreStaffMember,
   StoreRoleKey,
+  TableOperationResult,
   StoreRefundResult,
   StoreTable,
   StoreTableList,
@@ -117,6 +118,22 @@ export function fetchStoreTables(storeId: number) {
 
 export function cleanStoreTable(tableId: number) {
   return apiPost<StoreTable>(`/store/tables/${tableId}/clean`)
+}
+
+export function openStoreTable(tableId: number) {
+  return apiPost<StoreTable>(`/store/tables/${tableId}/open`)
+}
+
+export function transferStoreTable(tableId: number, targetTableId: number) {
+  return apiPost<TableOperationResult>(`/store/tables/${tableId}/transfer`, {
+    target_table_id: targetTableId,
+  })
+}
+
+export function mergeStoreTable(tableId: number, targetTableId: number) {
+  return apiPost<TableOperationResult>(`/store/tables/${tableId}/merge`, {
+    target_table_id: targetTableId,
+  })
 }
 
 export function fetchStoreDashboard(storeId: number) {

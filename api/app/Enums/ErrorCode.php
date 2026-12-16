@@ -40,6 +40,8 @@ enum ErrorCode: int
     case LastSkuCannotDelete = 40971;
     case OrderNotRefundable = 40980;
     case LastOwnerRequired = 40990;
+    case TableNotOccupied = 40923;
+    case TableMergeNotAllowed = 40924;
 
     public function httpStatus(): int
     {
@@ -53,7 +55,7 @@ enum ErrorCode: int
             self::IdempotencyInProgress, self::TableOccupied, self::TableUnavailable, self::OutOfStock,
             self::OrderCannotCancel, self::InvalidOrderTransition, self::OrderNotPayable, self::OrderExpired,
             self::TableCannotClean, self::CategoryHasDishes, self::LastSkuCannotDelete, self::OrderNotRefundable,
-            self::LastOwnerRequired => 409,
+            self::LastOwnerRequired, self::TableNotOccupied, self::TableMergeNotAllowed => 409,
             self::ValidationFailed, self::SkuUnavailable, self::CartEmpty => 422,
             self::TooManyRequests => 429,
             self::InternalError => 500,
@@ -100,6 +102,8 @@ enum ErrorCode: int
             self::LastSkuCannotDelete => '菜品至少需要保留一个规格',
             self::OrderNotRefundable => '当前订单不可退款',
             self::LastOwnerRequired => '门店至少需要保留一名启用中的所有者',
+            self::TableNotOccupied => '桌台当前没有可操作的订单',
+            self::TableMergeNotAllowed => '并台目标需要是已开台且尚未下单的桌台',
         };
     }
 

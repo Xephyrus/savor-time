@@ -106,7 +106,7 @@ final class OrderService
                     throw new BizException(ErrorCode::TableUnavailable);
                 }
 
-                if ($lockedTable->status === TableStatus::Occupied || $lockedTable->current_order_id !== null) {
+                if ($lockedTable->current_order_id !== null) {
                     throw new BizException(ErrorCode::TableOccupied);
                 }
             }
@@ -206,8 +206,8 @@ final class OrderService
             if ($lockedTable instanceof DiningTable) {
                 $affected = DiningTable::query()
                     ->whereKey($lockedTable->getKey())
-                    ->where('status', TableStatus::Free->value)
                     ->whereNull('current_order_id')
+                    ->whereIn('status', [TableStatus::Free->value, TableStatus::Occupied->value])
                     ->update([
                         'status' => TableStatus::Occupied->value,
                         'current_order_id' => $order->getKey(),
