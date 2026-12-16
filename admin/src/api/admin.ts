@@ -9,10 +9,13 @@ import type {
   MenuDish,
   MenuSku,
   OrderListQuery,
+  PrintJob,
+  PrintJobList,
   StoreDashboard,
   StoreMenuAdmin,
   StoreOrder,
   StoreOrderList,
+  StoreRefundResult,
   StoreTable,
   StoreTableList,
   UpdateCategoryPayload,
@@ -48,6 +51,27 @@ export function readyStoreOrder(orderNo: string) {
 
 export function completeStoreOrder(orderNo: string) {
   return apiPost<StoreOrder>(`/store/orders/${encodeURIComponent(orderNo)}/complete`)
+}
+
+export function refundStoreOrder(orderNo: string, reason?: string) {
+  return apiPost<StoreRefundResult>(
+    `/store/orders/${encodeURIComponent(orderNo)}/refund`,
+    reason ? { reason } : {},
+  )
+}
+
+export function fetchPrintJobs(query: {
+  store_id?: number
+  status?: number
+  job_type?: number
+  page?: number
+  per_page?: number
+}) {
+  return apiGet<PrintJobList>('/store/print-jobs', { params: query })
+}
+
+export function retryPrintJob(jobId: number) {
+  return apiPost<PrintJob>(`/store/print-jobs/${jobId}/retry`)
 }
 
 export function fetchStoreTables(storeId: number) {

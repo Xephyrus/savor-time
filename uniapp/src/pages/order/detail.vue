@@ -65,6 +65,14 @@ const heroSubtitle = computed(() => {
     return '订单已取消，库存和桌台已释放'
   }
 
+  if (current.status === 'REFUNDING') {
+    return '退款处理中，款项将按原支付方式退回'
+  }
+
+  if (current.status === 'REFUNDED') {
+    return '退款已完成，感谢您的理解与支持'
+  }
+
   if (current.status === 'COMPLETED') {
     return '这一餐已享用完毕，期待下次光临'
   }

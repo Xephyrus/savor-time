@@ -126,6 +126,71 @@ class WeChatPayGatewayTest extends TestCase
         }
     }
 
+    public function test_refund_request_is_signed_and_query_refund_returns_upstream_status(): void
+    {
+        $keys = $this->prepareKeys();
+        $this->configureGateway($keys);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.mch.weixin.qq.com/v3/refund/domestic/refunds' => Http::response([
+                'refund_id' => 'wx-refund-001',
+                'out_refund_no' => 'RFSO20261216000001',
+                'out_trade_no' => 'SO20261216000001',
+                'transaction_id' => 'wx-txn-001',
+                'status' => 'PROCESSING',
+                'amount' => ['refund' => 1800, 'total' => 1800, 'currency' => 'CNY'],
+            ]),
+            'https://api.mch.weixin.qq.com/v3/refund/domestic/refunds/RFSO20261216000001' => Http::response([
+                'refund_id' => 'wx-refund-001',
+                'out_refund_no' => 'RFSO20261216000001',
+                'out_trade_no' => 'SO20261216000001',
+                'status' => 'SUCCESS',
+                'amount' => ['refund' => 1800, 'total' => 1800],
+            ]),
+        ]);
+        $gateway = new WeChatPayGateway;
+        $order = new Order;
+        $order->forceFill(['order_no' => 'SO20261216000001']);
+        $payment = new PaymentTransaction;
+        $payment->forceFill(['amount' => 1800]);
+        $refund = new PaymentTransaction;
+        $refund->forceFill(['out_trade_no' => 'RFSO20261216000001', 'amount' => 1800]);
+
+        $result = $gateway->refund($order, $payment, $refund, '顾客取消订单');
+
+        $this->assertSame('wx-refund-001', $result['refund_id']);
+        $this->assertSame('PROCESSING', $result['status']);
+        Http::assertSent(function (ClientRequest $request): bool {
+            $authorization = $request->header('Authorization')[0] ?? '';
+
+            if (
+                $request->method() !== 'POST'
+                || $request->url() !== 'https://api.mch.weixin.qq.com/v3/refund/domestic/refunds'
+                || $request->data()['out_refund_no'] !== 'RFSO20261216000001'
+                || $request->data()['out_trade_no'] !== 'SO20261216000001'
+                || $request->data()['amount']['refund'] !== 1800
+                || $request->data()['amount']['total'] !== 1800
+                || $request->data()['reason'] !== '顾客取消订单'
+                || preg_match('/nonce_str="([^"]+)"/', $authorization, $nonceMatch) !== 1
+                || preg_match('/signature="([^"]+)"/', $authorization, $signatureMatch) !== 1
+                || preg_match('/timestamp="([^"]+)"/', $authorization, $timestampMatch) !== 1
+            ) {
+                return false;
+            }
+
+            $message = "POST\n/v3/refund/domestic/refunds\n{$timestampMatch[1]}\n{$nonceMatch[1]}\n{$request->body()}\n";
+
+            return openssl_verify($message, base64_decode($signatureMatch[1], true), $this->publicKeyForCurrentKeys(), OPENSSL_ALGO_SHA256) === 1;
+        });
+
+        $query = $gateway->queryRefund('RFSO20261216000001');
+        $this->assertSame('SUCCESS', $query['status']);
+        $this->assertSame('wx-refund-001', $query['refund_id']);
+        Http::assertSent(fn (ClientRequest $request): bool => $request->method() === 'GET'
+            && $request->url() === 'https://api.mch.weixin.qq.com/v3/refund/domestic/refunds/RFSO20261216000001'
+            && str_starts_with($request->header('Authorization')[0] ?? '', 'WECHATPAY2-SHA256-RSA2048 '));
+    }
+
     /**
      * @return array{private_path: string, certificate_path: string, serial: string, public_key: string}
      */

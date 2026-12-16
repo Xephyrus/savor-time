@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MerchantOrderListRequest;
+use App\Http\Requests\StoreRefundRequest;
 use App\Models\User;
 use App\Services\Orders\MerchantOrderService;
+use App\Services\Payment\RefundService;
 use App\Support\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +17,10 @@ use Illuminate\Http\Request;
 
 final class MerchantOrderController extends Controller
 {
-    public function __construct(private readonly MerchantOrderService $orders) {}
+    public function __construct(
+        private readonly MerchantOrderService $orders,
+        private readonly RefundService $refunds,
+    ) {}
 
     public function index(MerchantOrderListRequest $request): JsonResponse
     {
@@ -48,6 +53,20 @@ final class MerchantOrderController extends Controller
         return ApiResponse::success(
             $this->orders->complete($this->user($request), $orderNo),
             '订单已完成',
+        );
+    }
+
+    public function refund(StoreRefundRequest $request, string $orderNo): JsonResponse
+    {
+        $data = $request->validated();
+
+        return ApiResponse::success(
+            $this->refunds->request(
+                $this->user($request),
+                $orderNo,
+                isset($data['reason']) ? (string) $data['reason'] : null,
+            ),
+            '退款申请已提交',
         );
     }
 

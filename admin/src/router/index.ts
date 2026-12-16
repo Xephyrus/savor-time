@@ -40,6 +40,12 @@ const router = createRouter({
           component: () => import('@/views/MenuManageView.vue'),
           meta: { title: '菜单管理', permission: 'menu.manage' },
         },
+        {
+          path: 'print-jobs',
+          name: 'print-jobs',
+          component: () => import('@/views/PrintJobsView.vue'),
+          meta: { title: '打印任务', permission: 'orders.view' },
+        },
       ],
     },
     {

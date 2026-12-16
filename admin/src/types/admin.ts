@@ -87,6 +87,41 @@ export interface StoreOrderList {
   pagination: Pagination
 }
 
+export interface StoreRefund {
+  id: number
+  out_refund_no: string
+  refund_id: string | null
+  amount: number
+  status: number
+  status_label: string
+}
+
+export interface StoreRefundResult {
+  order: StoreOrder
+  refund: StoreRefund
+}
+
+export interface PrintJob {
+  id: number
+  store_id: number
+  order_id: number
+  order_no: string | null
+  job_type: number
+  job_type_label: string
+  status: number
+  status_label: string
+  retry_count: number
+  last_error: string | null
+  next_retry_at: string | null
+  printer_id: string | null
+  created_at: string | null
+}
+
+export interface PrintJobList {
+  items: PrintJob[]
+  pagination: Pagination
+}
+
 export interface StoreTable {
   id: number
   store_id: number

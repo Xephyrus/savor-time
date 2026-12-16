@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   acceptStoreOrder,
   completeStoreOrder,
   fetchStoreOrders,
   readyStoreOrder,
+  refundStoreOrder,
 } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -17,7 +18,7 @@ import type {
 import { formatDateTime, formatMoney } from '@/utils/format'
 
 type TabKey = 'ALL' | OrderStatus
-type OrderAction = 'accept' | 'ready' | 'complete'
+type OrderAction = 'accept' | 'ready' | 'complete' | 'refund'
 
 const auth = useAuthStore()
 const orders = ref<StoreOrder[]>([])
@@ -97,6 +98,22 @@ async function runAction(order: StoreOrder, action: OrderAction) {
     return
   }
 
+  if (action === 'refund') {
+    try {
+      await ElMessageBox.confirm(
+        `确认对订单 ${order.order_no} 发起全额退款吗？款项将原路退回给顾客，退款成功后订单状态会变为已退款。`,
+        '发起全额退款',
+        {
+          confirmButtonText: '确认退款',
+          cancelButtonText: '再想想',
+          type: 'warning',
+        },
+      )
+    } catch {
+      return
+    }
+  }
+
   actionKey.value = `${order.order_no}:${action}`
 
   try {
@@ -106,9 +123,12 @@ async function runAction(order: StoreOrder, action: OrderAction) {
     } else if (action === 'ready') {
       await readyStoreOrder(order.order_no)
       ElMessage.success('已出餐')
-    } else {
+    } else if (action === 'complete') {
       await completeStoreOrder(order.order_no)
       ElMessage.success('订单已完成，桌台已转为待清台')
+    } else {
+      await refundStoreOrder(order.order_no, '后台发起全额退款')
+      ElMessage.success('退款申请已提交，等待微信退款结果')
     }
     await load(pagination.value.current_page)
   } catch (error) {
@@ -195,6 +215,7 @@ watch(
         </ul>
 
         <p v-if="order.remark" class="order-remark">顾客备注 · {{ order.remark }}</p>
+        <p v-if="order.refund_amount > 0" class="order-remark">已退款 · {{ formatMoney(order.refund_amount) }}</p>
 
         <footer class="order-foot">
           <span class="order-paid">
@@ -202,6 +223,24 @@ watch(
             {{ formatMoney(order.paid_amount > 0 ? order.paid_amount : order.pay_amount) }}
           </span>
           <div class="order-actions">
+            <el-button
+              v-if="['PAID', 'PREPARING', 'READY'].includes(order.status) && auth.can('orders.refund')"
+              type="danger"
+              plain
+              :loading="isActing(order, 'refund')"
+              @click="runAction(order, 'refund')"
+            >
+              全额退款
+            </el-button>
+            <el-button
+              v-if="order.status === 'REFUNDING' && auth.can('orders.refund')"
+              type="danger"
+              plain
+              :loading="isActing(order, 'refund')"
+              @click="runAction(order, 'refund')"
+            >
+              重试退款
+            </el-button>
             <el-button
               v-if="order.status === 'PAID' && auth.can('orders.accept')"
               type="primary"

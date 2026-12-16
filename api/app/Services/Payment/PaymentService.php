@@ -7,7 +7,9 @@ namespace App\Services\Payment;
 use App\Contracts\PaymentGateway;
 use App\Enums\ErrorCode;
 use App\Enums\OrderStatus;
+use App\Enums\TableStatus;
 use App\Exceptions\BizException;
+use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\PaymentTransaction;
 use App\Models\User;
@@ -119,11 +121,17 @@ final class PaymentService
      */
     public function handleNotification(array $notification): void
     {
-        if (($notification['event_type'] ?? null) !== 'TRANSACTION.SUCCESS') {
+        $eventType = $notification['event_type'] ?? null;
+
+        if ($eventType === 'TRANSACTION.SUCCESS') {
+            $this->applyPaymentResource($notification['resource']);
+
             return;
         }
 
-        $this->applyPaymentResource($notification['resource']);
+        if (is_string($eventType) && str_starts_with($eventType, 'REFUND.')) {
+            $this->applyRefundResource($notification['resource']);
+        }
     }
 
     /**
@@ -206,5 +214,134 @@ final class PaymentService
 
             $this->prints->enqueueForPaidOrder($order);
         });
+    }
+
+    /**
+     * Shared by signed refund notifications and active refund queries.
+     *
+     * @param  array<string, mixed>  $resource
+     */
+    public function applyRefundResource(array $resource): void
+    {
+        $refundNo = $resource['out_refund_no'] ?? null;
+        $status = $resource['refund_status'] ?? $resource['status'] ?? null;
+        $amountData = $resource['amount'] ?? null;
+        $amount = is_array($amountData) ? ($amountData['refund'] ?? null) : null;
+        $refundId = $resource['refund_id'] ?? null;
+
+        if (
+            ! is_string($refundNo) || $refundNo === ''
+            || ! is_string($status)
+            || ! is_int($amount)
+            || ($resource['mchid'] ?? null) !== null
+                && $resource['mchid'] !== config('services.wechat.pay.mch_id')
+        ) {
+            throw new BizException(ErrorCode::PaymentNotificationInvalid);
+        }
+
+        if (in_array($status, ['PROCESSING', 'PENDING'], true)) {
+            return;
+        }
+
+        if (! in_array($status, ['SUCCESS', 'CLOSED', 'ABNORMAL', 'FAILED'], true)) {
+            throw new BizException(ErrorCode::PaymentNotificationInvalid);
+        }
+
+        DB::transaction(function () use ($resource, $refundNo, $status, $amount, $refundId): void {
+            $snapshot = PaymentTransaction::query()
+                ->where('out_trade_no', $refundNo)
+                ->where('type', PaymentTransaction::TYPE_REFUND)
+                ->first();
+
+            if (! $snapshot instanceof PaymentTransaction) {
+                throw new BizException(ErrorCode::PaymentNotificationInvalid);
+            }
+
+            $order = Order::query()->whereKey($snapshot->order_id)->lockForUpdate()->first();
+            $refund = PaymentTransaction::query()->whereKey($snapshot->getKey())->lockForUpdate()->first();
+
+            if (
+                ! $order instanceof Order
+                || ! $refund instanceof PaymentTransaction
+                || $refund->type !== PaymentTransaction::TYPE_REFUND
+                || $refund->channel !== 'wechat'
+                || $refund->amount !== $amount
+                || $order->order_no !== $refund->order_no
+                || (isset($resource['out_trade_no']) && $resource['out_trade_no'] !== $order->order_no)
+            ) {
+                throw new BizException(ErrorCode::PaymentNotificationInvalid);
+            }
+
+            if ($refund->status === PaymentTransaction::STATUS_SUCCESS) {
+                return;
+            }
+
+            $meta = is_array($refund->raw_notify) ? $refund->raw_notify : [];
+            $meta['last_notify'] = $resource;
+
+            if ($status === 'SUCCESS') {
+                if (! in_array($order->status, [OrderStatus::Refunding, OrderStatus::Refunded], true)) {
+                    throw new BizException(ErrorCode::PaymentNotificationInvalid);
+                }
+
+                if ($order->status === OrderStatus::Refunding) {
+                    $order = $this->stateMachine->transition($order, OrderStatus::Refunded, [
+                        'refund_amount' => $amount,
+                    ]);
+                    $this->markTableNeedsCleaning($order);
+                }
+
+                $refund->forceFill([
+                    'status' => PaymentTransaction::STATUS_SUCCESS,
+                    'transaction_id' => is_string($refundId) && $refundId !== ''
+                        ? $refundId
+                        : $refund->transaction_id,
+                    'raw_notify' => $meta,
+                ])->save();
+
+                return;
+            }
+
+            if ($order->status === OrderStatus::Refunding) {
+                $previousStatus = $meta['previous_status'] ?? null;
+                $previous = is_string($previousStatus) ? OrderStatus::tryFrom($previousStatus) : null;
+
+                if (
+                    $previous instanceof OrderStatus
+                    && in_array($previous, [OrderStatus::Paid, OrderStatus::Preparing, OrderStatus::Ready], true)
+                ) {
+                    $this->stateMachine->transition($order, $previous);
+                }
+            }
+
+            $refund->forceFill([
+                'status' => PaymentTransaction::STATUS_FAILED,
+                'raw_notify' => $meta,
+            ])->save();
+        });
+    }
+
+    private function markTableNeedsCleaning(Order $order): void
+    {
+        if ($order->table_id === null) {
+            return;
+        }
+
+        $table = DiningTable::query()
+            ->whereKey($order->table_id)
+            ->where('store_id', $order->store_id)
+            ->lockForUpdate()
+            ->first();
+
+        if (
+            $table instanceof DiningTable
+            && $table->status === TableStatus::Occupied
+            && (int) $table->current_order_id === (int) $order->getKey()
+        ) {
+            $table->status = TableStatus::NeedsCleaning;
+            $table->current_order_id = null;
+            $table->version++;
+            $table->save();
+        }
     }
 }

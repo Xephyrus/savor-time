@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('orders:close-expired')->everyMinute()->withoutOverlapping();
 Schedule::command('print:process')->everyMinute()->withoutOverlapping();
+Schedule::command('payments:reconcile')->everyFiveMinutes()->withoutOverlapping();

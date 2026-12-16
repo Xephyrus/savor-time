@@ -25,7 +25,7 @@ enum OrderStatus: string
             self::Paid => [self::Preparing, self::Refunding],
             self::Preparing => [self::Ready, self::Refunding],
             self::Ready => [self::Completed, self::Refunding],
-            self::Refunding => [self::Refunded, self::Paid],
+            self::Refunding => [self::Refunded, self::Paid, self::Preparing, self::Ready],
             self::Completed, self::Closed, self::Refunded => [],
         };
     }

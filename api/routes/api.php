@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\StoreDashboardController;
 use App\Http\Controllers\Api\StoreDishController;
 use App\Http\Controllers\Api\StoreDishSkuController;
 use App\Http\Controllers\Api\StoreMenuController;
+use App\Http\Controllers\Api\StorePrintJobController;
 use App\Http\Controllers\Api\StoreTableController;
 use Illuminate\Support\Facades\Route;
 
@@ -59,6 +60,10 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/store/orders/{orderNo}/accept', [MerchantOrderController::class, 'accept'])->name('api.store.orders.accept');
     Route::post('/store/orders/{orderNo}/ready', [MerchantOrderController::class, 'ready'])->name('api.store.orders.ready');
     Route::post('/store/orders/{orderNo}/complete', [MerchantOrderController::class, 'complete'])->name('api.store.orders.complete');
+    Route::post('/store/orders/{orderNo}/refund', [MerchantOrderController::class, 'refund'])->name('api.store.orders.refund');
+
+    Route::get('/store/print-jobs', [StorePrintJobController::class, 'index'])->name('api.store.print-jobs.index');
+    Route::post('/store/print-jobs/{printJob}/retry', [StorePrintJobController::class, 'retry'])->name('api.store.print-jobs.retry');
 
     Route::get('/store/tables', [StoreTableController::class, 'index'])->name('api.store.tables.index');
     Route::post('/store/tables/{table}/clean', [StoreTableController::class, 'clean'])->name('api.store.tables.clean');

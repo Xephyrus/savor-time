@@ -38,6 +38,7 @@ enum ErrorCode: int
     case CategoryNotFound = 40430;
     case CategoryHasDishes = 40970;
     case LastSkuCannotDelete = 40971;
+    case OrderNotRefundable = 40980;
 
     public function httpStatus(): int
     {
@@ -50,7 +51,7 @@ enum ErrorCode: int
             self::MethodNotAllowed => 405,
             self::IdempotencyInProgress, self::TableOccupied, self::TableUnavailable, self::OutOfStock,
             self::OrderCannotCancel, self::InvalidOrderTransition, self::OrderNotPayable, self::OrderExpired,
-            self::TableCannotClean, self::CategoryHasDishes, self::LastSkuCannotDelete => 409,
+            self::TableCannotClean, self::CategoryHasDishes, self::LastSkuCannotDelete, self::OrderNotRefundable => 409,
             self::ValidationFailed, self::SkuUnavailable, self::CartEmpty => 422,
             self::TooManyRequests => 429,
             self::InternalError => 500,
@@ -95,6 +96,7 @@ enum ErrorCode: int
             self::CategoryNotFound => '菜品分类不存在或不属于当前门店',
             self::CategoryHasDishes => '分类下还有菜品，无法删除',
             self::LastSkuCannotDelete => '菜品至少需要保留一个规格',
+            self::OrderNotRefundable => '当前订单不可退款',
         };
     }
 

@@ -15,9 +15,9 @@
 
 SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor** 取“细细品味、享受美味”之意，**Time** 对应“食光／好时光”；它同时作为小程序、后端与管理后台的统一项目代号。
 
-> **当前状态：顾客端小程序点餐、商家端运营与后台基础管理页面已打通；退款、真实设备适配、营销与部分运营能力尚未完成。**
+> **当前状态：顾客端小程序点餐、商家端运营、管理后台、全额退款、支付/退款查单补单与打印重试已打通；部分退款、分账、真实设备适配、营销与部分运营能力尚未完成。**
 >
-> 已实现微信登录 / JWT、菜单、购物车、幂等下单、订单查询 / 取消、微信支付 v3 预下单与回调验签解密、支付后打印任务、待支付超时关单、员工门店角色、商家接单 / 出餐 / 完成 / 清台、菜单与库存管理、经营概览、管理后台，以及 UniApp 顾客端扫码点餐 → 加购 → 结算 → 下单 → 支付 / 查看出餐进度流程；退款、真实云打印机适配、营销与部分运营能力仍在后续阶段，**当前版本不能直接用于真实收款或生产点餐**。
+> 已实现微信登录 / JWT、菜单、购物车、幂等下单、订单查询 / 取消、微信支付 v3 预下单与回调验签解密、支付后打印任务、待支付超时关单、员工门店角色、商家接单 / 出餐 / 完成 / 清台、菜单与库存管理、经营概览、管理后台、UniApp 顾客端扫码点餐全流程，以及全额退款、退款回调 / 主动查单、待处理支付对账补单与打印任务重试；真实云打印机适配、分账、营销与部分运营能力仍在后续阶段，**当前版本不能直接用于真实收款或生产点餐**。
 
 项目范围与约束以 [项目规划](docs/plan.md) 和 [数据库与状态机设计](docs/sql.md) 为准。本 README 记录初始化后的真实状态、启动方式和开发约定。
 
@@ -93,18 +93,20 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 购物车：按「用户 + 门店 + 桌台」隔离，支持查看、设置 SKU 数量、移除单商品与清空；校验跨店 SKU、上下架、售罄、库存与数量，购物车存缓存并带 TTL（默认 120 分钟）。
 - 订单：`POST /api/orders` 支持堂食 / 自提、直接传商品或从购物车下单、桌码或桌台 ID、备注、餐具与就餐人数；金额按整数分计算并保存菜品 / 规格 / 价格 / 属性快照。
 - 幂等与并发：下单使用 `client_token` + 幂等记录，重复请求返回首次订单且不重复扣库存；事务内按 SKU 顺序加行锁并原子扣减有限库存，桌台行锁占用与状态校验，异常自动回滚；取消待支付订单时通过状态机转为 `CLOSED` 并释放库存和桌台。
-- 订单状态机：`WAIT_PAY → PAID → PREPARING → READY → COMPLETED`、`WAIT_PAY → CLOSED`、已支付阶段进入 `REFUNDING → REFUNDED / PAID`；所有状态更新带期望旧状态与版本号条件，支付回调、取消及商家接单 / 出餐 / 完成均已复用。
+- 订单状态机：`WAIT_PAY → PAID → PREPARING → READY → COMPLETED`、`WAIT_PAY → CLOSED`、已支付阶段进入 `REFUNDING → REFUNDED / 原已支付状态`；所有状态更新带期望旧状态与版本号条件，支付、退款、取消及商家接单 / 出餐 / 完成均已复用。
 - 微信支付：`POST /api/orders/{orderNo}/pay` 创建 / 复用待处理流水并调用微信支付 API v3 JSAPI 预下单，返回 `appId` / `timeStamp` / `nonceStr` / `package` / `signType` / `paySign`；请求使用商户私钥 RSA-SHA256 签名，`out_trade_no` 使用订单号。
 - 支付回调：`POST /api/pay/notify` 校验平台证书序列号、签名与时间窗，使用 APIv3 密钥解密 AES-256-GCM 资源，校验 `appid` / `mchid` / 金额后在同一事务内将订单 `WAIT_PAY → PAID`、写成功流水并创建厨房单与前台小票打印任务；重复回调按成功流水幂等返回。
-- 打印与超时：支付成功只入队两条 `print_jobs`（后厨单 / 前台小票）；`print:process` 处理到期任务，失败按指数退避重试（默认最多 5 次）后标记失败并支持手动重试；`orders:close-expired` 扫描超时未支付订单，有支付流水时先向微信查单（`SUCCESS` 补记已支付，`NOTPAY` 等未支付状态才关单释放库存与桌台，查询失败则保守跳过）。两个命令已在调度器中每分钟运行。本地 `PRINT_DRIVER=log` 仅模拟打印成功，不代表已对接真实云打印机。
+- 退款：`POST /api/store/orders/{orderNo}/refund` 支持对 `PAID / PREPARING / READY` 订单发起**全额**退款，需要 `orders.refund` 权限；写入 `type=2` 的退款流水、将订单推进到 `REFUNDING`，并调用微信支付 API v3 退款接口（请求签名、`out_refund_no=RF+order_no`、原路退回）。`REFUND.SUCCESS` 回调将订单推进到 `REFUNDED`、记录 `refund_amount` 并释放桌台为待清台；`REFUND.CLOSED / ABNORMAL` 会回退到退款前状态并标记退款失败，可再次调用同一接口重试。重复回调与重复请求复用同一条退款流水，退款金额 / 订单号不匹配返回 `40030`。
+- 打印与超时：支付成功只入队两条 `print_jobs`（后厨单 / 前台小票）；`print:process` 处理到期任务，失败按指数退避重试（默认最多 5 次）后标记失败，并可通过 `GET /api/store/print-jobs` 查看、`POST /api/store/print-jobs/{printJob}/retry` 重新排队；`orders:close-expired` 扫描超时未支付订单，有支付流水时先向微信查单（`SUCCESS` 补记已支付，`NOTPAY` 等未支付状态才关单释放库存与桌台，查询失败则保守跳过）。`orders:close-expired` 与 `print:process` 每分钟运行。本地 `PRINT_DRIVER=log` 仅模拟打印成功，不代表已对接真实云打印机。
+- 对账补单：`payments:reconcile` 每 5 分钟查询待处理的支付流水与退款流水并向微信主动查单；支付 `SUCCESS` 走同一套幂等入账并生成打印任务，退款最终状态复用退款回调处理逻辑，查询失败只记录计数并在下个周期再试。命令已加入调度器。
 - 商家权限与登录：新增 `store_users` 与 `StoreRole`（owner / manager / cashier / kitchen）权限矩阵；`POST /api/admin/auth/login` 使用邮箱 + 密码登录并返回 JWT、所属门店与权限集合；`GET /api/admin/auth/me` 查询当前员工身份；`php artisan savor:staff` 可创建 / 更新员工并绑定门店角色，密码交互输入且不回显。
 - 商家订单：`GET /api/store/orders` 按可访问门店和状态分页查询；`POST /api/store/orders/{orderNo}/accept|ready|complete` 通过状态机推进 `PAID → PREPARING → READY → COMPLETED`，完成时记录 `completed_at` 并把桌台置为待清台；无权限返回 403，跨门店访问返回 404。
 - 桌台：`GET /api/store/tables` 列出可访问门店桌台；`POST /api/store/tables/{table}/clean` 仅允许把待清台重置为空闲，占用中桌台拒绝清台。
 - 菜单与经营数据：`GET /api/store/menu` 返回门店全部（含停用）分类、菜品与规格；分类、菜品、规格支持新增 / 修改 / 删除，菜品创建时至少带一个规格，最后一条规格不可删除，分类下还有菜品不可删除；所有菜单变更都会刷新顾客菜单缓存。`GET /api/store/dashboard` 返回当日订单数、支付订单数、营业额、客单价、各状态订单数、桌台状态计数和热销菜品 Top 5（需要 `reports.view`）。
-- 管理后台：新增员工登录页、路由权限守卫、门店切换、经营概览、订单工作台（接单 / 出餐 / 完成取餐）、桌台管理（清台）和菜单管理（分类 / 菜品 / 规格 / 价格 / 库存 / 上下架）。前端通过统一 API 客户端携带 JWT，401 会清理本地会话并回到登录页。
+- 管理后台：新增员工登录页、路由权限守卫、门店切换、经营概览、订单工作台（接单 / 出餐 / 完成取餐 / 全额退款 / 重试退款）、桌台管理（清台）、菜单管理（分类 / 菜品 / 规格 / 价格 / 库存 / 上下架）和打印任务页（状态 / 类型筛选、重打 / 重新排队）。前端通过统一 API 客户端携带 JWT，401 会清理本地会话并回到登录页。
 - 顾客端 UniApp：首页支持扫描桌码、读取小程序码 `scene`、手动粘贴桌码链接 / 32 位桌码；菜单页按分类浏览多规格菜品、展示库存 / 售罄并加入购物车；结算页确认堂食 / 自提、备注、餐具与就餐人数并幂等下单；订单页支持状态筛选与加载更多；订单详情展示出餐进度、菜品与金额，支持待支付订单继续微信支付、取消订单与下拉刷新。访问令牌自动附加，401 时尝试用刷新令牌轮换并重试原请求。
 - `/api/menu` 现在支持只传 `table_token` 自动定位门店与桌台；同时传 `store_id` 与 `table_token` 时会校验二者属于同一门店，否则返回 `40420`。
-- 85 个自动化测试（644 个断言），覆盖员工登录 / 权限矩阵 / 命令建号、商家订单完整流转与越权拒绝、清台限制、菜单 CRUD 与缓存失效、经营数据聚合、按桌码 token 定位门店，以及此前的令牌、菜单、购物车、下单、支付回调加解密、打印、超时关单。
+- 96 个自动化测试（763 个断言），覆盖员工登录 / 权限矩阵 / 命令建号、商家订单完整流转与越权拒绝、清台限制、菜单 CRUD 与缓存失效、经营数据聚合、按桌码 token 定位门店、退款权限 / 状态 / 幂等 / 回调失败回退、支付与退款查单补单、打印任务列表与重试，以及此前的令牌、菜单、购物车、下单、支付回调加解密、打印、超时关单。
 
 ### 顾客端 / 商家端（UniApp）
 
@@ -131,7 +133,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 
 - 员工管理 / 角色分配 API 与后台员工管理页面；目前仅支持 `savor:staff` 命令建号和角色绑定。
 - 优惠券 / 满减试算、会员积分、储值、套餐、拼团；下单接口对 `coupon_id` 明确拒绝。
-- 微信支付退款、分账与对账补单；当前只实现支付预下单、支付成功回调与超时关单前查单。
+- 部分退款、分账、提现与微信账单下载的全量对账；当前退款仅支持全额，`payments:reconcile` 仅主动查询待处理支付 / 退款流水，不下载微信日账单。
 - 真实云打印机厂商适配；`PRINT_DRIVER=log` 只是本地模拟驱动，不会向物理打印机出单，打印失败告警也只写应用日志。
 - 取餐码 / 二维码核销、KDS、桌台开台 / 转台 / 并台、历史经营报表 / 对账、员工交接班、平台多租户。
 - UniApp 商家端（接单 / 核销分包）尚未实现，商家运营目前使用 Web 管理后台；顾客端 H5 只做页面预览，微信登录与支付需使用微信小程序。
@@ -274,6 +276,7 @@ pnpm build:uniapp:h5   # H5 构建，输出位置以 CLI 为准
 | `api/` | `php artisan route:list --except-vendor` | 查看业务路由 |
 | `api/` | `php artisan orders:close-expired` | 关闭超时未支付订单（有待处理支付流水时先查微信） |
 | `api/` | `php artisan print:process` | 处理到期的打印任务并重试失败任务 |
+| `api/` | `php artisan payments:reconcile` | 查询待处理支付 / 退款流水并向微信主动查单补单（默认 limit 50） |
 | `api/` | `php artisan schedule:list` / `php artisan schedule:work` | 查看计划任务 / 本地持续运行调度器 |
 | `api/` | `php artisan savor:staff <email> --store=1 --role=manager` | 创建 / 更新员工并绑定门店角色；省略 `--password` 时交互输入密码 |
 | `api/` | `./vendor/bin/pint --dirty --format agent` | 格式化已修改的 PHP（Windows 可用 `vendor\bin\pint`） |
@@ -320,6 +323,9 @@ php artisan savor:staff owner@example.com --name=店主 --store=1 --role=owner
 | `POST` | `/api/store/orders/{orderNo}/accept` | 员工登录：接单 `PAID → PREPARING`，需要 `orders.accept` |
 | `POST` | `/api/store/orders/{orderNo}/ready` | 员工登录：出餐 `PREPARING → READY`，需要 `orders.ready` |
 | `POST` | `/api/store/orders/{orderNo}/complete` | 员工登录：完成 `READY → COMPLETED`，需要 `orders.complete`，桌台转待清台 |
+| `POST` | `/api/store/orders/{orderNo}/refund` | 员工登录：发起全额退款，需要 `orders.refund`，可选 JSON `{reason}`；订单进入 `REFUNDING` |
+| `GET` | `/api/store/print-jobs?store_id=&status=&job_type=&page=&per_page=` | 员工登录：查看门店打印任务列表，需要 `orders.view` |
+| `POST` | `/api/store/print-jobs/{printJob}/retry` | 员工登录：将打印任务重置为待打印并重新排队，需要 `orders.view` |
 | `GET` | `/api/store/tables?store_id=` | 员工登录：可访问门店桌台列表，需要 `tables.manage` |
 | `POST` | `/api/store/tables/{table}/clean` | 员工登录：待清台转为空闲，需要 `tables.clean` |
 | `GET` | `/api/store/dashboard?store_id=` | 员工登录：今日经营数据聚合，需要 `reports.view` |
@@ -334,7 +340,7 @@ php artisan savor:staff owner@example.com --name=店主 --store=1 --role=owner
 | `PATCH` | `/api/store/skus/{sku}` | 员工登录：修改规格名称、价格、库存、沽清 / 启用状态 |
 | `DELETE` | `/api/store/skus/{sku}` | 员工登录：删除规格；最后一条规格返回 `40971` |
 
-规划中的退款 / 分账、员工管理、历史报表与对账接口尚未实现。项目按规划文档使用未加版本号的 `/api` 前缀。
+规划中的部分退款 / 分账、员工管理、历史报表与微信账单下载接口尚未实现。项目按规划文档使用未加版本号的 `/api` 前缀。
 
 `/api/menu` 的 `store_id` 与 `table_token` 至少传一个；只传 `table_token` 会自动解析门店，两者同时传入时必须属于同一门店，否则返回 `40420`。
 
@@ -395,6 +401,7 @@ php artisan savor:staff owner@example.com --name=店主 --store=1 --role=owner
 | `40430` | 404 | 菜品分类不存在或不属于当前门店 |
 | `40970` | 409 | 分类下还有菜品，无法删除 |
 | `40971` | 409 | 菜品至少需要保留一个规格 |
+| `40980` | 409 | 当前订单状态不可退款 |
 | `42210` / `42220` | 422 | 商品已下架或售罄 / 购物车为空 |
 | `40030` | 400 | 支付通知验签 / 解密 / 金额或商户信息校验失败 |
 | `40960` / `40961` | 409 | 当前订单不可支付 / 已超过支付时限 |
@@ -425,9 +432,9 @@ php artisan savor:staff owner@example.com --name=店主 --store=1 --role=owner
 ## 后续开发顺序
 
 1. **先定合规与支付主体**：单店直连还是多门店服务商分账，确认小程序备案、餐饮类目、食品经营许可证、隐私协议与收集清单。
-2. **补齐商家端与后台运营**：取餐码核销 / KDS、桌台开台 / 转台 / 并台、员工管理 API、打印重试入口、历史报表与对账、UniApp 商家端分包。
+2. **补齐商家端与后台运营**：取餐码核销 / KDS、桌台开台 / 转台 / 并台、员工管理 API、历史报表与对账、UniApp 商家端分包。
 3. **完善前端与多端体验**：补充 H5 调试入口、真实微信支付联调、错误与弱网体验、空状态与可访问性检查。
-4. **补齐资金与设备能力**：微信退款 / 分账 / 对账补单、真实云打印机适配、告警通知与队列 Worker。
+4. **补齐资金与设备能力**：部分退款 / 分账 / 提现、微信账单下载全量对账、真实云打印机适配、告警通知与队列 Worker。
 5. **再扩展经营能力**：优惠券与会员、多门店分账、营销活动、审计与上线前合规 / 压测 / 对账演练。
 
 每次进入新阶段时同步更新本 README 的“当前状态 / 已完成 / 尚未实现”和迁移说明；不要在 README 中把“已建表”写成“功能已完成”。

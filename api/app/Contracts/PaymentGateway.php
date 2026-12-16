@@ -11,6 +11,8 @@ use Illuminate\Http\Request;
 
 interface PaymentGateway
 {
+    public function ensureConfigured(): void;
+
     /**
      * @return array<string, string>
      */
@@ -20,6 +22,21 @@ interface PaymentGateway
      * @return array<string, mixed>
      */
     public function queryPayment(string $outTradeNo): array;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function refund(
+        Order $order,
+        PaymentTransaction $payment,
+        PaymentTransaction $refund,
+        ?string $reason = null,
+    ): array;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function queryRefund(string $outRefundNo): array;
 
     /**
      * @return array{event_type: string|null, resource: array<string, mixed>}

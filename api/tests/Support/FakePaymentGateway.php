@@ -15,6 +15,8 @@ use Throwable;
 
 final class FakePaymentGateway implements PaymentGateway
 {
+    public bool $configured = true;
+
     /**
      * @var list<array{order_no: string, out_trade_no: string}>
      */
@@ -39,6 +41,30 @@ final class FakePaymentGateway implements PaymentGateway
      * @var array{event_type: string|null, resource: array<string, mixed>}|null
      */
     public ?array $notification = null;
+
+    /**
+     * @var list<array{order_no: string, out_refund_no: string, amount: int, reason: ?string}>
+     */
+    public array $refundRequests = [];
+
+    public ?Throwable $refundFailure = null;
+
+    /**
+     * @var array<string, array<string, mixed>>
+     */
+    public array $queryRefundResponses = [];
+
+    /**
+     * @var list<string>
+     */
+    public array $refundQueries = [];
+
+    public function ensureConfigured(): void
+    {
+        if (! $this->configured) {
+            throw new BizException(ErrorCode::WechatPayNotConfigured);
+        }
+    }
 
     /**
      * @return array<string, string>
@@ -74,6 +100,47 @@ final class FakePaymentGateway implements PaymentGateway
         return $this->queryResponses[$outTradeNo] ?? [
             'trade_state' => 'NOTPAY',
             'out_trade_no' => $outTradeNo,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function refund(
+        Order $order,
+        PaymentTransaction $payment,
+        PaymentTransaction $refund,
+        ?string $reason = null,
+    ): array {
+        if ($this->refundFailure instanceof Throwable) {
+            throw $this->refundFailure;
+        }
+
+        $this->refundRequests[] = [
+            'order_no' => $order->order_no,
+            'out_refund_no' => $refund->out_trade_no,
+            'amount' => $refund->amount,
+            'reason' => $reason,
+        ];
+
+        return $this->queryRefundResponses[$refund->out_trade_no] ?? [
+            'refund_id' => 'wx-refund-'.$refund->getKey(),
+            'out_refund_no' => $refund->out_trade_no,
+            'status' => 'PROCESSING',
+            'amount' => ['refund' => $refund->amount, 'total' => $payment->amount],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function queryRefund(string $outRefundNo): array
+    {
+        $this->refundQueries[] = $outRefundNo;
+
+        return $this->queryRefundResponses[$outRefundNo] ?? [
+            'status' => 'PROCESSING',
+            'out_refund_no' => $outRefundNo,
         ];
     }
 

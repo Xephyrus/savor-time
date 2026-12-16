@@ -19,6 +19,15 @@ use OpenSSLAsymmetricKey;
 
 final class WeChatPayGateway implements PaymentGateway
 {
+    public function ensureConfigured(): void
+    {
+        [, , , $privateKeyPath] = $this->merchantConfig();
+        $this->privateKey($privateKeyPath);
+        $this->notifyUrl();
+        $this->platformCertificate();
+        $this->apiV3Key();
+    }
+
     /**
      * @return array<string, string>
      */
@@ -90,6 +99,86 @@ final class WeChatPayGateway implements PaymentGateway
 
         if (! $response->successful() || ! is_array($data)) {
             $this->logUpstreamFailure('wechat_pay.query_failed', $response, $data);
+
+            throw new BizException(ErrorCode::PaymentGatewayError);
+        }
+
+        return $data;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function refund(
+        Order $order,
+        PaymentTransaction $payment,
+        PaymentTransaction $refund,
+        ?string $reason = null,
+    ): array {
+        [, $mchId, $serialNo, $privateKeyPath] = $this->merchantConfig();
+        $path = '/v3/refund/domestic/refunds';
+        $payload = [
+            'out_trade_no' => $order->order_no,
+            'out_refund_no' => $refund->out_trade_no,
+            'notify_url' => $this->notifyUrl(),
+            'amount' => [
+                'refund' => (int) $refund->amount,
+                'total' => (int) $payment->amount,
+                'currency' => 'CNY',
+            ],
+        ];
+
+        if ($reason !== null && trim($reason) !== '') {
+            $payload['reason'] = mb_substr(trim($reason), 0, 80, 'UTF-8');
+        }
+
+        $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $privateKey = $this->privateKey($privateKeyPath);
+        $response = Http::withHeaders([
+            'Authorization' => $this->authorization('POST', $path, $body, $mchId, $serialNo, $privateKey),
+            'Accept' => 'application/json',
+            'Content-Type' => 'application/json',
+        ])->timeout(10)->withBody($body, 'application/json')->post($this->apiBase().$path);
+        $data = $response->json();
+
+        if (
+            ! $response->successful()
+            || ! is_array($data)
+            || ! is_string($data['refund_id'] ?? null)
+            || ! in_array($data['status'] ?? null, ['SUCCESS', 'PROCESSING'], true)
+        ) {
+            $this->logUpstreamFailure('wechat_pay.refund_failed', $response, $data);
+
+            throw new BizException(ErrorCode::PaymentGatewayError);
+        }
+
+        return $data;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function queryRefund(string $outRefundNo): array
+    {
+        [, $mchId, $serialNo, $privateKeyPath] = $this->merchantConfig();
+        $path = '/v3/refund/domestic/refunds/'.rawurlencode($outRefundNo);
+        $privateKey = $this->privateKey($privateKeyPath);
+        $response = Http::withHeaders([
+            'Authorization' => $this->authorization('GET', $path, '', $mchId, $serialNo, $privateKey),
+            'Accept' => 'application/json',
+        ])->timeout(10)->get($this->apiBase().$path);
+        $data = $response->json();
+
+        if (
+            $response->status() === 404
+            && is_array($data)
+            && in_array($data['code'] ?? null, ['RESOURCE_NOT_EXISTS', 'REFUND_NOT_EXIST'], true)
+        ) {
+            return ['status' => 'NOT_FOUND', 'out_refund_no' => $outRefundNo];
+        }
+
+        if (! $response->successful() || ! is_array($data)) {
+            $this->logUpstreamFailure('wechat_pay.refund_query_failed', $response, $data);
 
             throw new BizException(ErrorCode::PaymentGatewayError);
         }

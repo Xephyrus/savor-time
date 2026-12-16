@@ -33,6 +33,8 @@ class OrderStatusTest extends TestCase
         $this->assertTrue(OrderStatus::Ready->canTransitionTo(OrderStatus::Refunding));
         $this->assertTrue(OrderStatus::Refunding->canTransitionTo(OrderStatus::Refunded));
         $this->assertTrue(OrderStatus::Refunding->canTransitionTo(OrderStatus::Paid));
+        $this->assertTrue(OrderStatus::Refunding->canTransitionTo(OrderStatus::Preparing));
+        $this->assertTrue(OrderStatus::Refunding->canTransitionTo(OrderStatus::Ready));
         $this->assertFalse(OrderStatus::Refunding->canTransitionTo(OrderStatus::Closed));
     }
 

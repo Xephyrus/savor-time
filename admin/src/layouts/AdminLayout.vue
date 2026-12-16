@@ -12,6 +12,7 @@ const allModules = [
   { path: '/orders', label: '订单工作台', mark: '订单', permission: 'orders.view', index: '02' },
   { path: '/tables', label: '桌台管理', mark: '桌台', permission: 'tables.manage', index: '03' },
   { path: '/menu', label: '菜单管理', mark: '菜单', permission: 'menu.manage', index: '04' },
+  { path: '/print-jobs', label: '打印任务', mark: '打印', permission: 'orders.view', index: '05' },
 ]
 
 const modules = computed(() =>
