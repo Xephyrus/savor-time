@@ -18,6 +18,32 @@ final class MenuService
     /**
      * @return array<string, mixed>
      */
+    public function getByContext(?int $storeId, ?string $tableToken): array
+    {
+        if ($tableToken !== null) {
+            $table = DiningTable::query()->where('qr_token', $tableToken)->first();
+
+            if (! $table instanceof DiningTable) {
+                throw new BizException(ErrorCode::TableNotFound);
+            }
+
+            if ($storeId !== null && (int) $table->store_id !== $storeId) {
+                throw new BizException(ErrorCode::TableNotFound);
+            }
+
+            return $this->get((int) $table->store_id, $tableToken);
+        }
+
+        if ($storeId === null) {
+            throw new BizException(ErrorCode::TableNotFound);
+        }
+
+        return $this->get($storeId, null);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public function get(int $storeId, ?string $tableToken = null): array
     {
         $store = Store::query()->find($storeId);

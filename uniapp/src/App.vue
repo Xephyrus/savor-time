@@ -2,7 +2,7 @@
 import { onLaunch } from '@dcloudio/uni-app'
 
 onLaunch(() => {
-  // 后续在这里恢复登录态、检查更新或读取门店上下文。
+  // Auth and dining context are restored from local storage by their Pinia stores.
 })
 </script>
 

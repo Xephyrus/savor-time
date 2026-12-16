@@ -71,6 +71,34 @@ class MenuControllerTest extends TestCase
             ->assertJsonPath('message', '桌台不存在或桌码无效');
     }
 
+    public function test_resolves_store_from_table_token_alone(): void
+    {
+        $store = Store::factory()->create(['name' => '扫码门店']);
+        $table = DiningTable::factory()->for($store)->create([
+            'table_no' => 'B02',
+            'qr_token' => str_repeat('c', 32),
+        ]);
+
+        $this->getJson('/api/menu?table_token='.$table->qr_token)
+            ->assertOk()
+            ->assertJsonPath('data.store.id', $store->getKey())
+            ->assertJsonPath('data.table.id', $table->getKey())
+            ->assertJsonPath('data.table.table_no', 'B02');
+    }
+
+    public function test_rejects_table_token_for_another_store(): void
+    {
+        $store = Store::factory()->create();
+        $otherStore = Store::factory()->create();
+        $table = DiningTable::factory()->for($otherStore)->create([
+            'qr_token' => str_repeat('d', 32),
+        ]);
+
+        $this->getJson('/api/menu?store_id='.$store->getKey().'&table_token='.$table->qr_token)
+            ->assertNotFound()
+            ->assertJsonPath('code', 40420);
+    }
+
     public function test_rejects_an_inactive_store_with_40410(): void
     {
         $store = Store::factory()->inactive()->create();

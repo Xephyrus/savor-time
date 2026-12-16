@@ -14,6 +14,45 @@
         "navigationBarTextStyle": "black",
         "backgroundColor": "#fbf5ed"
       }
+    },
+    {
+      "path": "pages/menu/menu",
+      "style": {
+        "navigationBarTitleText": "好食光 · 点餐",
+        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#fbf5ed",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/checkout/checkout",
+      "style": {
+        "navigationBarTitleText": "确认订单",
+        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#fbf5ed"
+      }
+    },
+    {
+      "path": "pages/orders/orders",
+      "style": {
+        "navigationBarTitleText": "我的订单",
+        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#fbf5ed",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/order/detail",
+      "style": {
+        "navigationBarTitleText": "订单详情",
+        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#fbf5ed",
+        "enablePullDownRefresh": true
+      }
     }
   ],
   "globalStyle": {

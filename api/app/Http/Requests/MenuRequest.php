@@ -24,8 +24,8 @@ class MenuRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'store_id' => ['required', 'integer', 'min:1'],
-            'table_token' => ['nullable', 'string', 'size:32'],
+            'store_id' => ['required_without:table_token', 'nullable', 'integer', 'min:1'],
+            'table_token' => ['required_without:store_id', 'nullable', 'string', 'size:32'],
         ];
     }
 }

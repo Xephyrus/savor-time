@@ -17,9 +17,11 @@ final class MenuController extends Controller
     public function __invoke(MenuRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $storeId = isset($data['store_id']) ? (int) $data['store_id'] : null;
+        $tableToken = isset($data['table_token']) ? (string) $data['table_token'] : null;
 
         return ApiResponse::success(
-            $this->menu->get((int) $data['store_id'], $data['table_token'] ?? null),
+            $this->menu->getByContext($storeId, $tableToken),
         );
     }
 }

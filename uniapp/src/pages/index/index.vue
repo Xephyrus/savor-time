@@ -1,21 +1,106 @@
 <script setup lang="ts">
-import { storeToRefs } from 'pinia'
-import { useAppStore } from '@/stores/app'
+import { computed } from 'vue'
+import { onLoad, onShow } from '@dcloudio/uni-app'
+import { useAuthStore } from '@/stores/auth'
+import { useDiningStore } from '@/stores/dining'
 
-const appStore = useAppStore()
-const { apiStatus, apiMessage } = storeToRefs(appStore)
+const auth = useAuthStore()
+const dining = useDiningStore()
 
-const stack = ['Vue 3', 'TypeScript', 'Pinia', 'Wot Design']
+const continueLabel = computed(() => {
+  const { storeName, tableNo } = dining.context
+  const store = storeName || '上次浏览的门店'
 
-const nextSteps = [
-  ['01', '菜单与桌台', '先打通扫码识别门店与桌号'],
-  ['02', '购物车与下单', '把选菜、加购、确认串成完整链路'],
-  ['03', '支付与出餐', '再做回调、打印与订单状态流转'],
-]
+  return tableNo ? `${store} · ${tableNo} 桌` : store
+})
+
+function goMenu() {
+  if (!dining.hasContext) {
+    uni.showToast({ title: '请先扫描桌码', icon: 'none' })
+    return
+  }
+
+  uni.navigateTo({ url: '/pages/menu/menu' })
+}
+
+function goOrders() {
+  uni.navigateTo({ url: '/pages/orders/orders' })
+}
+
+function handleDiningCode(raw: string) {
+  if (dining.setFromCode(raw)) {
+    goMenu()
+    return
+  }
+
+  uni.showToast({ title: '没有识别到有效的桌码', icon: 'none' })
+}
+
+function scanDiningCode() {
+  uni.scanCode({
+    onlyFromCamera: false,
+    scanType: ['qrCode'],
+    success: (result) => {
+      handleDiningCode(result.result)
+    },
+    fail: () => {
+      // Users may close the scanner without selecting a code.
+    },
+  })
+}
+
+function manualDiningCode() {
+  uni.showModal({
+    title: '输入桌码',
+    editable: true,
+    placeholderText: '粘贴桌码链接、32 位桌码或门店参数',
+    confirmText: '进入点餐',
+    success: (result) => {
+      if (result.confirm && result.content) {
+        handleDiningCode(result.content)
+      }
+    },
+  })
+}
+
+function goStoreMenu() {
+  if (!dining.context.storeId) {
+    uni.showToast({ title: '请先扫描门店或桌台二维码', icon: 'none' })
+    return
+  }
+
+  uni.navigateTo({ url: '/pages/menu/menu' })
+}
+
+onLoad((options) => {
+  const params = (options ?? {}) as Record<string, unknown>
+
+  if (typeof params.scene === 'string' && params.scene !== '') {
+    let scene = params.scene
+    try {
+      scene = decodeURIComponent(scene)
+    } catch {
+      // Keep the original scene when it is not URL encoded.
+    }
+
+    if (dining.setFromCode(scene)) {
+      goMenu()
+      return
+    }
+  }
+
+  if (dining.setFromParams(params)) {
+    goMenu()
+  }
+})
+
+onShow(() => {
+  // The context is restored from storage when the store is created.
+})
 </script>
 
 <template>
-  <view class="page">
+  <view class="home-page">
     <view class="hero">
       <view class="hero-orbit orbit-one"></view>
       <view class="hero-orbit orbit-two"></view>
@@ -24,83 +109,81 @@ const nextSteps = [
           <view class="brand-mark">S</view>
           <text class="brand-name">SavorTime</text>
         </view>
-        <text class="edition">FOUNDATION · 01</text>
+        <text class="edition">好食光 · 点餐</text>
       </view>
-
       <view class="hero-copy">
-        <text class="kicker">SAVOR EVERY BITE</text>
+        <text class="hero-kicker">SAVOR EVERY BITE</text>
         <text class="hero-title">好食光</text>
         <text class="hero-subtitle">品味每一口，吃光每一盘。</text>
         <view class="hero-badges">
-          <text class="hero-badge">点餐小程序</text>
-          <text class="hero-badge">工程骨架</text>
+          <text class="hero-badge">扫码点餐</text>
+          <text class="hero-badge">先下单 · 后出餐</text>
         </view>
       </view>
-
-      <view class="dish" aria-hidden="true">
-        <view class="dish-ring"></view>
-        <view class="dish-core">
-          <text class="dish-char">食</text>
-          <text class="dish-note">GOOD FOOD · GOOD TIME</text>
+      <view class="hero-plate" aria-hidden="true">
+        <view class="plate-ring"></view>
+        <view class="plate-core">
+          <text class="plate-char">食</text>
+          <text class="plate-note">GOOD FOOD · GOOD TIME</text>
         </view>
       </view>
     </view>
 
-    <view class="content">
-      <view class="panel intro-panel">
-        <text class="panel-kicker">READY TO GROW</text>
-        <text class="panel-title">项目骨架已就绪</text>
-        <text class="panel-desc">
-          顾客端工程已初始化。菜单、购物车、下单与支付暂未实现，将在核心闭环阶段逐一接入。
+    <view class="home-content">
+      <view class="action-card">
+        <text class="card-kicker">WELCOME TO TABLE</text>
+        <text class="card-title">落座，慢慢吃。</text>
+        <text class="card-desc">扫描餐桌上的二维码，选择喜欢的菜品，我们会在后厨为您准备。</text>
+        <button class="action-button primary" @click="scanDiningCode">
+          <text class="button-icon">⌗</text>
+          扫描桌码点餐
+        </button>
+        <button class="action-button secondary" @click="goOrders">
+          查看我的订单
+          <text class="button-arrow">→</text>
+        </button>
+        <text class="manual-link" @click="manualDiningCode">无法扫码？手动输入桌码</text>
+      </view>
+
+      <view v-if="dining.hasContext" class="continue-card">
+        <view class="continue-copy">
+          <text class="continue-label">上次点餐</text>
+          <text class="continue-value">{{ continueLabel }}</text>
+        </view>
+        <button class="continue-button" @click="goMenu">继续点餐</button>
+      </view>
+
+      <view v-if="dining.hasContext && dining.context.storeId && !dining.hasTable" class="browse-card">
+        <text class="browse-label">没有桌码？也可以先看看菜单</text>
+        <text class="browse-link" @click="goStoreMenu">浏览门店菜单 →</text>
+      </view>
+
+      <view class="welcome-strip">
+        <view class="welcome-item">
+          <text class="welcome-number">01</text>
+          <text class="welcome-title">扫码入桌</text>
+          <text class="welcome-desc">自动识别门店与桌号</text>
+        </view>
+        <view class="welcome-item">
+          <text class="welcome-number">02</text>
+          <text class="welcome-title">挑选好味</text>
+          <text class="welcome-desc">按分类浏览、加购并备注</text>
+        </view>
+        <view class="welcome-item">
+          <text class="welcome-number">03</text>
+          <text class="welcome-title">等待出餐</text>
+          <text class="welcome-desc">随时查看订单制作进度</text>
+        </view>
+      </view>
+
+      <view class="account-line">
+        <text v-if="auth.isLoggedIn" class="account-note">
+          已登录{{ auth.user?.nickname ? ` · ${auth.user.nickname}` : '' }}
         </text>
-        <view class="stack-list">
-          <text v-for="item in stack" :key="item" class="stack-item">{{ item }}</text>
-        </view>
+        <text v-else class="account-note">加入购物车时会自动完成微信登录</text>
       </view>
 
-      <view class="panel check-panel">
-        <view class="check-heading">
-          <view>
-            <text class="panel-kicker">API CONNECTION</text>
-            <text class="check-title">后端联通性</text>
-          </view>
-          <text class="endpoint">GET /api/health</text>
-        </view>
-        <view class="status-line">
-          <view class="status-dot" :class="`is-${apiStatus}`"></view>
-          <text class="status-text">{{ apiMessage }}</text>
-        </view>
-        <wd-button
-          type="primary"
-          block
-          :loading="apiStatus === 'checking'"
-          @click="appStore.checkApi()"
-        >
-          检查后端连接
-        </wd-button>
-      </view>
-
-      <view class="next-section">
-        <view class="section-heading">
-          <view>
-            <text class="panel-kicker">WHAT COMES NEXT</text>
-            <text class="section-title">接下来的核心闭环</text>
-          </view>
-          <text class="section-count">03 STEPS</text>
-        </view>
-        <view class="step-list">
-          <view v-for="([number, title, desc], index) in nextSteps" :key="number" class="step-row">
-            <text class="step-number">{{ number }}</text>
-            <view class="step-copy">
-              <text class="step-title">{{ title }}</text>
-              <text class="step-desc">{{ desc }}</text>
-            </view>
-            <text class="step-mark">{{ index === 0 ? '→' : '·' }}</text>
-          </view>
-        </view>
-      </view>
-
-      <view class="footer">
+      <view class="home-footer">
         <text class="footer-brand">SavorTime · 好食光</text>
         <text class="footer-note">Savor every bite. Clean every plate.</text>
       </view>
@@ -109,18 +192,18 @@ const nextSteps = [
 </template>
 
 <style lang="scss" scoped>
-.page {
+.home-page {
   min-height: 100vh;
-  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(54rpx + env(safe-area-inset-bottom));
   background:
-    radial-gradient(circle at 100% 0, rgba(242, 167, 105, 0.13), transparent 38%),
+    radial-gradient(circle at 100% 0, rgba(242, 167, 105, 0.14), transparent 38%),
     #fbf5ed;
 }
 
 .hero {
   position: relative;
-  min-height: 490rpx;
-  padding: 38rpx 36rpx 54rpx;
+  min-height: 520rpx;
+  padding: 38rpx 36rpx 60rpx;
   overflow: hidden;
   border-radius: 0 0 52rpx 52rpx;
   color: #fff8ef;
@@ -160,30 +243,28 @@ const nextSteps = [
 
 .brand-name {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 34rpx;
+  font-size: 33rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
 }
 
 .edition {
-  color: rgba(255, 241, 224, 0.56);
-  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  font-size: 18rpx;
-  letter-spacing: 2rpx;
+  color: rgba(255, 241, 224, 0.6);
+  font-size: 20rpx;
+  letter-spacing: 3rpx;
 }
 
 .hero-copy {
   position: relative;
   z-index: 2;
   display: flex;
-  width: 68%;
-  margin-top: 78rpx;
+  width: 72%;
+  margin-top: 76rpx;
   flex-direction: column;
   align-items: flex-start;
 }
 
-.kicker,
-.panel-kicker {
+.hero-kicker {
   color: #ffc38e;
   font-size: 19rpx;
   font-weight: 700;
@@ -210,7 +291,7 @@ const nextSteps = [
 .hero-badges {
   display: flex;
   gap: 12rpx;
-  margin-top: 28rpx;
+  margin-top: 26rpx;
 }
 
 .hero-badge {
@@ -222,10 +303,10 @@ const nextSteps = [
   font-size: 21rpx;
 }
 
-.dish {
+.hero-plate {
   position: absolute;
-  right: -72rpx;
-  bottom: -84rpx;
+  right: -76rpx;
+  bottom: -92rpx;
   width: 330rpx;
   height: 330rpx;
   border: 1rpx solid rgba(255, 234, 212, 0.28);
@@ -233,14 +314,14 @@ const nextSteps = [
   transform: rotate(-10deg);
 }
 
-.dish-ring {
+.plate-ring {
   position: absolute;
   inset: 26rpx;
   border: 1rpx dashed rgba(255, 234, 212, 0.34);
   border-radius: 50%;
 }
 
-.dish-core {
+.plate-core {
   position: absolute;
   inset: 70rpx;
   display: flex;
@@ -253,14 +334,14 @@ const nextSteps = [
   box-shadow: 0 18rpx 55rpx rgba(36, 15, 7, 0.28);
 }
 
-.dish-char {
+.plate-char {
   font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
   font-size: 72rpx;
   font-weight: 700;
   line-height: 1.15;
 }
 
-.dish-note {
+.plate-note {
   margin-top: 3rpx;
   font-family: Georgia, serif;
   font-size: 11rpx;
@@ -291,207 +372,217 @@ const nextSteps = [
   background: rgba(255, 183, 117, 0.11);
 }
 
-.content {
+.home-content {
   position: relative;
   z-index: 3;
-  margin-top: -30rpx;
+  margin-top: -34rpx;
   padding: 0 28rpx;
 }
 
-.panel {
-  padding: 34rpx 32rpx;
+.action-card {
+  display: flex;
+  flex-direction: column;
+  padding: 38rpx 34rpx 32rpx;
   border: 1rpx solid #ecdfd2;
-  border-radius: 28rpx;
-  background: rgba(255, 253, 249, 0.97);
-  box-shadow: 0 18rpx 50rpx -38rpx rgba(91, 54, 30, 0.45);
+  border-radius: 30rpx;
+  background: rgba(255, 253, 249, 0.98);
+  box-shadow: 0 20rpx 56rpx -38rpx rgba(91, 54, 30, 0.48);
 }
 
-.panel + .panel {
-  margin-top: 22rpx;
-}
-
-.panel-kicker {
-  display: block;
+.card-kicker {
   color: #b5704d;
   font-size: 18rpx;
+  font-weight: 700;
   letter-spacing: 3rpx;
 }
 
-.panel-title {
-  display: block;
+.card-title {
   margin-top: 9rpx;
   color: #36251c;
   font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 44rpx;
+  font-size: 48rpx;
   font-weight: 700;
   line-height: 1.4;
 }
 
-.panel-desc {
-  display: block;
-  margin-top: 12rpx;
+.card-desc {
+  margin: 12rpx 0 28rpx;
   color: #817064;
   font-size: 26rpx;
-  line-height: 1.85;
+  line-height: 1.8;
 }
 
-.stack-list {
+.action-button {
   display: flex;
-  flex-wrap: wrap;
+  height: 94rpx;
+  align-items: center;
+  justify-content: center;
   gap: 12rpx;
-  margin-top: 26rpx;
+  margin: 0;
+  padding: 0 24rpx;
+  border-radius: 22rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 1;
 }
 
-.stack-item {
-  padding: 8rpx 18rpx;
-  border-radius: 10rpx;
-  color: #9f532f;
-  background: #fff2e6;
-  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  font-size: 21rpx;
-  line-height: 1.5;
+.action-button::after {
+  border: 0;
 }
 
-.check-panel {
-  background: #fff9f2;
-  border-color: #f0d6c2;
+.action-button.primary {
+  color: #fffaf4;
+  background: linear-gradient(135deg, #d76a38, #b44e22);
+  box-shadow: 0 12rpx 26rpx rgba(177, 77, 32, 0.22);
 }
 
-.check-heading,
-.section-heading {
+.action-button.secondary {
+  margin-top: 16rpx;
+  border: 1rpx solid #e5d5c2;
+  color: #6e4d37;
+  background: #fff9f1;
+}
+
+.button-icon {
+  font-size: 36rpx;
+  font-weight: 400;
+}
+
+.button-arrow {
+  margin-left: auto;
+  color: #b79e89;
+  font-size: 28rpx;
+}
+
+.manual-link {
+  align-self: center;
+  margin-top: 23rpx;
+  color: #b18a70;
+  font-size: 23rpx;
+  text-decoration: underline;
+}
+
+.continue-card {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 20rpx;
+  margin-top: 22rpx;
+  padding: 25rpx 28rpx;
+  border: 1rpx solid #ead7c0;
+  border-radius: 24rpx;
+  background: #fff6ea;
 }
 
-.check-title,
-.section-title {
-  display: block;
-  margin-top: 5rpx;
-  color: #36251c;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 38rpx;
-  font-weight: 700;
-  line-height: 1.45;
-}
-
-.endpoint {
-  color: #b28266;
-  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  font-size: 19rpx;
-  white-space: nowrap;
-}
-
-.status-line {
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
-  margin: 24rpx 0 26rpx;
-}
-
-.status-dot {
-  flex: 0 0 auto;
-  width: 14rpx;
-  height: 14rpx;
-  border-radius: 50%;
-  background: #b9a99b;
-}
-
-.status-dot.is-checking {
-  background: #dc953f;
-}
-
-.status-dot.is-online {
-  background: #4f946b;
-  box-shadow: 0 0 0 7rpx rgba(79, 148, 107, 0.14);
-}
-
-.status-dot.is-offline {
-  background: #c1543a;
-  box-shadow: 0 0 0 7rpx rgba(193, 84, 58, 0.12);
-}
-
-.status-text {
-  color: #786457;
-  font-size: 25rpx;
-  line-height: 1.65;
-}
-
-.next-section {
-  margin-top: 42rpx;
-  padding: 0 8rpx;
-}
-
-.section-count {
-  color: #ad9480;
-  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  font-size: 18rpx;
-  letter-spacing: 2rpx;
-  white-space: nowrap;
-}
-
-.step-list {
-  margin-top: 20rpx;
-  padding: 4rpx 28rpx;
-  border: 1rpx solid #ecdfd2;
-  border-radius: 26rpx;
-  background: rgba(255, 253, 249, 0.86);
-}
-
-.step-row {
-  display: flex;
-  align-items: center;
-  gap: 22rpx;
-  min-height: 124rpx;
-  border-bottom: 1rpx solid #f0e5da;
-}
-
-.step-row:last-child {
-  border-bottom: 0;
-}
-
-.step-number {
-  flex: 0 0 auto;
-  color: #b36d49;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 32rpx;
-  font-style: italic;
-}
-
-.step-copy {
+.continue-copy {
   display: flex;
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 5rpx;
+  gap: 4rpx;
 }
 
-.step-title {
-  color: #443327;
-  font-size: 29rpx;
+.continue-label {
+  color: #b18a70;
+  font-size: 20rpx;
+  letter-spacing: 2rpx;
+}
+
+.continue-value {
+  overflow: hidden;
+  color: #5d3b27;
+  font-size: 27rpx;
   font-weight: 600;
-  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.step-desc {
-  color: #958477;
-  font-size: 23rpx;
-  line-height: 1.55;
-}
-
-.step-mark {
+.continue-button {
   flex: 0 0 auto;
-  color: #bda896;
-  font-size: 28rpx;
+  margin: 0;
+  padding: 14rpx 24rpx;
+  border-radius: 999rpx;
+  color: #96502e;
+  background: #ffe5ce;
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-.footer {
+.continue-button::after {
+  border: 0;
+}
+
+.browse-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-top: 18rpx;
+  padding: 18rpx 10rpx 4rpx;
+  color: #9a806b;
+  font-size: 23rpx;
+}
+
+.browse-link {
+  color: #b0562f;
+  white-space: nowrap;
+}
+
+.welcome-strip {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 32rpx;
+}
+
+.welcome-item {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 22rpx 17rpx;
+  border: 1rpx solid #eee2d5;
+  border-radius: 20rpx;
+  background: rgba(255, 253, 249, 0.65);
+}
+
+.welcome-number {
+  color: #c18b67;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 23rpx;
+  font-style: italic;
+}
+
+.welcome-title {
+  margin-top: 8rpx;
+  color: #5c4537;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.welcome-desc {
+  margin-top: 5rpx;
+  color: #a08e7e;
+  font-size: 19rpx;
+  line-height: 1.6;
+}
+
+.account-line {
+  margin-top: 22rpx;
+  text-align: center;
+}
+
+.account-note {
+  color: #aa9381;
+  font-size: 22rpx;
+}
+
+.home-footer {
   display: flex;
   align-items: center;
   flex-direction: column;
   gap: 6rpx;
-  padding: 52rpx 0 18rpx;
+  padding: 48rpx 0 16rpx;
 }
 
 .footer-brand {
