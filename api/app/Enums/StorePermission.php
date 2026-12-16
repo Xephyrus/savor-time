@@ -16,4 +16,5 @@ enum StorePermission: string
     case TablesClean = 'tables.clean';
     case StaffManage = 'staff.manage';
     case ReportsView = 'reports.view';
+    case MarketingManage = 'marketing.manage';
 }

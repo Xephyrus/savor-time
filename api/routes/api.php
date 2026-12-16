@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\MerchantOrderController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderPickupController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\StoreCategoryController;
+use App\Http\Controllers\Api\StoreCouponController;
 use App\Http\Controllers\Api\StoreDashboardController;
 use App\Http\Controllers\Api\StoreDishController;
 use App\Http\Controllers\Api\StoreDishSkuController;
@@ -24,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('api.health');
 Route::get('/menu', MenuController::class)->name('api.menu.index');
+Route::get('/coupons', [CouponController::class, 'index'])->name('api.coupons.index');
 Route::post('/pay/notify', [PaymentController::class, 'notify'])->name('api.pay.notify');
 
 Route::post('/auth/wechat', [AuthController::class, 'wechat'])
@@ -39,6 +42,10 @@ Route::post('/admin/auth/login', [AdminAuthController::class, 'login'])
 Route::middleware('auth.jwt')->group(function (): void {
     Route::get('/auth/me', [AuthController::class, 'me'])->name('api.auth.me');
     Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
+    Route::get('/coupons/my', [CouponController::class, 'mine'])->name('api.coupons.mine');
+    Route::post('/coupons/{coupon}/claim', [CouponController::class, 'claim'])
+        ->middleware('throttle:30,1')
+        ->name('api.coupons.claim');
     Route::get('/admin/auth/me', [AdminAuthController::class, 'me'])->name('api.admin.auth.me');
 
     Route::get('/stores/{store}/cart', [CartController::class, 'show'])->name('api.cart.show');
@@ -74,6 +81,10 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::patch('/store/staff/{storeUser}', [StoreStaffController::class, 'update'])->name('api.store.staff.update');
     Route::delete('/store/staff/{storeUser}', [StoreStaffController::class, 'destroy'])->name('api.store.staff.destroy');
     Route::get('/store/reports', StoreReportController::class)->name('api.store.reports');
+    Route::get('/store/coupons', [StoreCouponController::class, 'index'])->name('api.store.coupons.index');
+    Route::post('/store/coupons', [StoreCouponController::class, 'store'])->name('api.store.coupons.store');
+    Route::patch('/store/coupons/{coupon}', [StoreCouponController::class, 'update'])->name('api.store.coupons.update');
+    Route::delete('/store/coupons/{coupon}', [StoreCouponController::class, 'destroy'])->name('api.store.coupons.destroy');
 
     Route::get('/store/tables', [StoreTableController::class, 'index'])->name('api.store.tables.index');
     Route::post('/store/tables/{table}/clean', [StoreTableController::class, 'clean'])->name('api.store.tables.clean');

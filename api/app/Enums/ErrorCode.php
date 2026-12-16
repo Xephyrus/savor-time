@@ -44,6 +44,11 @@ enum ErrorCode: int
     case TableMergeNotAllowed = 40924;
     case OrderNotReadyToComplete = 40952;
     case PickupCodeInvalid = 40953;
+    case CouponInvalid = 42230;
+    case CouponNotApplicable = 42231;
+    case CouponExhausted = 42232;
+    case CouponClaimLimit = 42233;
+    case CouponHasClaims = 40991;
 
     public function httpStatus(): int
     {
@@ -57,9 +62,10 @@ enum ErrorCode: int
             self::IdempotencyInProgress, self::TableOccupied, self::TableUnavailable, self::OutOfStock,
             self::OrderCannotCancel, self::InvalidOrderTransition, self::OrderNotPayable, self::OrderExpired,
             self::TableCannotClean, self::CategoryHasDishes, self::LastSkuCannotDelete, self::OrderNotRefundable,
-            self::LastOwnerRequired, self::TableNotOccupied, self::TableMergeNotAllowed => 409,
+            self::LastOwnerRequired, self::TableNotOccupied, self::TableMergeNotAllowed, self::CouponHasClaims => 409,
             self::OrderNotReadyToComplete, self::PickupCodeInvalid => 409,
-            self::ValidationFailed, self::SkuUnavailable, self::CartEmpty => 422,
+            self::ValidationFailed, self::SkuUnavailable, self::CartEmpty, self::CouponInvalid,
+            self::CouponNotApplicable, self::CouponExhausted, self::CouponClaimLimit => 422,
             self::TooManyRequests => 429,
             self::InternalError => 500,
             self::PaymentGatewayError => 502,
@@ -109,6 +115,11 @@ enum ErrorCode: int
             self::TableMergeNotAllowed => '并台目标需要是已开台且尚未下单的桌台',
             self::OrderNotReadyToComplete => '订单尚未出餐，暂不可核销取餐码',
             self::PickupCodeInvalid => '取餐码不正确，请核对后重试',
+            self::CouponInvalid => '优惠券不可用或已使用',
+            self::CouponNotApplicable => '订单金额未达到优惠券使用门槛',
+            self::CouponExhausted => '优惠券已领完',
+            self::CouponClaimLimit => '已达到该优惠券的领取上限',
+            self::CouponHasClaims => '优惠券已有领取记录，请改为停用',
         };
     }
 

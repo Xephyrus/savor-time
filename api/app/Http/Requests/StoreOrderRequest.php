@@ -41,6 +41,7 @@ class StoreOrderRequest extends FormRequest
             'tableware_count' => ['nullable', 'integer', 'min:0', 'max:20'],
             'dining_count' => ['nullable', 'integer', 'min:1', 'max:50'],
             'coupon_id' => ['nullable', 'integer', 'min:1'],
+            'user_coupon_id' => ['nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -60,7 +61,7 @@ class StoreOrderRequest extends FormRequest
                 }
 
                 if ($this->filled('coupon_id')) {
-                    $validator->errors()->add('coupon_id', '优惠券功能暂未开放');
+                    $validator->errors()->add('coupon_id', '请使用 user_coupon_id 选择已领取的优惠券');
                 }
             },
         ];

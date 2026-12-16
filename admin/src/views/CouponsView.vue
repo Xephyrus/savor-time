@@ -1,0 +1,652 @@
+<script setup lang="ts">
+import { reactive, ref, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  createStoreCoupon,
+  deleteStoreCoupon,
+  fetchStoreCoupons,
+  updateStoreCoupon,
+} from '@/api/admin'
+import { ApiError } from '@/api/http'
+import { useAuthStore } from '@/stores/auth'
+import type { StoreCoupon, StoreCouponPayload } from '@/types/admin'
+import { formatDateTime, formatMoney } from '@/utils/format'
+
+interface CouponForm {
+  name: string
+  amountYuan: number | undefined
+  minOrderYuan: number | undefined
+  totalQuantity: number | undefined
+  perUserLimit: number | undefined
+  starts_at: string
+  ends_at: string
+  status: number
+}
+
+const auth = useAuthStore()
+const coupons = ref<StoreCoupon[]>([])
+const loading = ref(false)
+const errorMessage = ref('')
+const statusFilter = ref<'ALL' | '1' | '0'>('ALL')
+const dialogVisible = ref(false)
+const editingCoupon = ref<StoreCoupon | null>(null)
+const saving = ref(false)
+const busyId = ref<number | null>(null)
+const form = reactive<CouponForm>({
+  name: '',
+  amountYuan: 5,
+  minOrderYuan: 0,
+  totalQuantity: 0,
+  perUserLimit: 1,
+  starts_at: '',
+  ends_at: '',
+  status: 1,
+})
+
+function toDateTimeInput(value: string | null): string {
+  if (!value) {
+    return ''
+  }
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+
+  const pad = (n: number) => String(n).padStart(2, '0')
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
+function openCreate() {
+  editingCoupon.value = null
+  const start = new Date()
+  const end = new Date()
+  end.setDate(end.getDate() + 30)
+  Object.assign(form, {
+    name: '',
+    amountYuan: 5,
+    minOrderYuan: 0,
+    totalQuantity: 0,
+    perUserLimit: 1,
+    starts_at: toDateTimeInput(start.toISOString()),
+    ends_at: toDateTimeInput(end.toISOString()),
+    status: 1,
+  })
+  dialogVisible.value = true
+}
+
+function openEdit(coupon: StoreCoupon) {
+  editingCoupon.value = coupon
+  Object.assign(form, {
+    name: coupon.name,
+    amountYuan: coupon.amount / 100,
+    minOrderYuan: coupon.min_order_amount / 100,
+    totalQuantity: coupon.total_quantity,
+    perUserLimit: coupon.per_user_limit,
+    starts_at: toDateTimeInput(coupon.starts_at),
+    ends_at: toDateTimeInput(coupon.ends_at),
+    status: coupon.status,
+  })
+  dialogVisible.value = true
+}
+
+async function load() {
+  const storeId = auth.currentStoreId
+  if (!storeId) {
+    return
+  }
+
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    const result = await fetchStoreCoupons(
+      storeId,
+      statusFilter.value === 'ALL' ? undefined : Number(statusFilter.value),
+    )
+    coupons.value = result.items
+  } catch (error) {
+    errorMessage.value = error instanceof ApiError ? error.message : '优惠券列表加载失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+function changeStatusFilter(status: 'ALL' | '1' | '0') {
+  if (statusFilter.value === status) {
+    return
+  }
+
+  statusFilter.value = status
+  void load()
+}
+
+async function save() {
+  if (saving.value) {
+    return
+  }
+
+  const storeId = auth.currentStoreId
+  if (!storeId) {
+    return
+  }
+
+  if (!form.name.trim()) {
+    ElMessage.warning('请输入优惠券名称')
+    return
+  }
+
+  const amountYuan = form.amountYuan ?? 0
+  if (amountYuan <= 0) {
+    ElMessage.warning('优惠金额需要大于 0')
+    return
+  }
+
+  const payload: StoreCouponPayload = {
+    name: form.name.trim(),
+    amount: Math.round(amountYuan * 100),
+    min_order_amount: Math.round((form.minOrderYuan ?? 0) * 100),
+    total_quantity: form.totalQuantity ?? 0,
+    per_user_limit: form.perUserLimit ?? 1,
+    starts_at: form.starts_at || null,
+    ends_at: form.ends_at || null,
+    status: form.status,
+  }
+  saving.value = true
+
+  try {
+    if (editingCoupon.value) {
+      await updateStoreCoupon(editingCoupon.value.id, payload)
+      ElMessage.success('优惠券已更新')
+    } else {
+      await createStoreCoupon({ ...payload, store_id: storeId })
+      ElMessage.success('优惠券已创建')
+    }
+    dialogVisible.value = false
+    await load()
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '优惠券保存失败')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function toggleStatus(coupon: StoreCoupon, value: string | number | boolean) {
+  if (busyId.value !== null) {
+    return
+  }
+
+  busyId.value = coupon.id
+
+  try {
+    await updateStoreCoupon(coupon.id, { status: value ? 1 : 0 })
+    ElMessage.success(value ? '优惠券已启用' : '优惠券已停用')
+    await load()
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '优惠券状态更新失败')
+    await load()
+  } finally {
+    busyId.value = null
+  }
+}
+
+async function remove(coupon: StoreCoupon) {
+  try {
+    await ElMessageBox.confirm(
+      `确定删除优惠券「${coupon.name}」吗？已经有领取记录的优惠券只能停用，不能删除。`,
+      '删除优惠券',
+      {
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+      },
+    )
+  } catch {
+    return
+  }
+
+  busyId.value = coupon.id
+
+  try {
+    await deleteStoreCoupon(coupon.id)
+    ElMessage.success('优惠券已删除')
+    await load()
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '优惠券删除失败')
+  } finally {
+    busyId.value = null
+  }
+}
+
+watch(
+  () => auth.currentStoreId,
+  () => {
+    coupons.value = []
+    statusFilter.value = 'ALL'
+    void load()
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <div class="coupons-page">
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">MARKETING / COUPONS</p>
+        <h2>优惠券管理</h2>
+        <p class="heading-desc">
+          创建满减券，顾客领取后可在结算时抵扣；取消、超时关闭或退款成功后会返还优惠券。
+        </p>
+      </div>
+      <div class="heading-tools">
+        <el-button :loading="loading" @click="load">刷新</el-button>
+        <el-button type="primary" @click="openCreate">＋ 新增优惠券</el-button>
+      </div>
+    </section>
+
+    <div class="filter-row">
+      <div class="status-tabs">
+        <button
+          v-for="tab in [
+            { key: 'ALL', label: '全部优惠券' },
+            { key: '1', label: '启用中' },
+            { key: '0', label: '已停用' },
+          ] as const"
+          :key="tab.key"
+          type="button"
+          class="status-tab"
+          :class="{ active: statusFilter === tab.key }"
+          @click="changeStatusFilter(tab.key)"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+      <span class="total-note">共 {{ coupons.length }} 张</span>
+    </div>
+
+    <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
+
+    <div v-if="loading && coupons.length === 0" class="state-panel">正在读取优惠券…</div>
+    <div v-else-if="coupons.length === 0" class="state-panel">
+      <span class="state-mark">券</span>
+      <strong>还没有优惠券</strong>
+      <p>点击“新增优惠券”，创建一张满减券开始营销。</p>
+    </div>
+    <div v-else v-loading="loading" class="coupon-list">
+      <article v-for="coupon in coupons" :key="coupon.id" class="coupon-card" :class="{ inactive: coupon.status === 0 }">
+        <div class="coupon-ticket">
+          <span class="ticket-amount">{{ formatMoney(coupon.amount) }}</span>
+          <span class="ticket-threshold">
+            {{ coupon.min_order_amount > 0 ? `满 ${formatMoney(coupon.min_order_amount)} 可用` : '无门槛使用' }}
+          </span>
+        </div>
+        <div class="coupon-main">
+          <div class="coupon-title-row">
+            <h3>{{ coupon.name }}</h3>
+            <span class="type-tag">{{ coupon.type_label }}</span>
+            <span class="status-pill" :class="coupon.status === 1 ? 'on' : 'off'">
+              {{ coupon.status === 1 ? '启用中' : '已停用' }}
+            </span>
+          </div>
+          <div class="coupon-meta">
+            <span>有效期 {{ coupon.starts_at ? formatDateTime(coupon.starts_at) : '立即生效' }} 至 {{ coupon.ends_at ? formatDateTime(coupon.ends_at) : '长期有效' }}</span>
+            <span>已领 {{ coupon.issued_count }} / {{ coupon.total_quantity > 0 ? coupon.total_quantity : '不限量' }}</span>
+            <span>每人限领 {{ coupon.per_user_limit }} 张</span>
+            <span v-if="coupon.remaining_count !== null">剩余 {{ coupon.remaining_count }} 张</span>
+          </div>
+        </div>
+        <div class="coupon-actions">
+          <el-switch
+            :model-value="coupon.status === 1"
+            :loading="busyId === coupon.id"
+            inline-prompt
+            active-text="启用"
+            inactive-text="停用"
+            @change="toggleStatus(coupon, $event)"
+          />
+          <el-button size="small" @click="openEdit(coupon)">编辑</el-button>
+          <el-button size="small" type="danger" plain :disabled="busyId === coupon.id" @click="remove(coupon)">
+            删除
+          </el-button>
+        </div>
+      </article>
+    </div>
+
+    <el-dialog
+      v-model="dialogVisible"
+      :title="editingCoupon ? '编辑优惠券' : '新增优惠券'"
+      width="min(620px, 94vw)"
+      :close-on-click-modal="false"
+    >
+      <el-form label-position="top">
+        <el-form-item label="优惠券名称">
+          <el-input v-model="form.name" maxlength="100" placeholder="例如：午餐满减券" />
+        </el-form-item>
+        <div class="form-row three">
+          <el-form-item label="优惠金额（元）">
+            <el-input-number v-model="form.amountYuan" :min="0.01" :precision="2" :step="1" controls-position="right" />
+          </el-form-item>
+          <el-form-item label="使用门槛（元，0 无门槛）">
+            <el-input-number v-model="form.minOrderYuan" :min="0" :precision="2" :step="1" controls-position="right" />
+          </el-form-item>
+          <el-form-item label="每人限领（张）">
+            <el-input-number v-model="form.perUserLimit" :min="1" :max="100" :step="1" controls-position="right" />
+          </el-form-item>
+        </div>
+        <div class="form-row three">
+          <el-form-item label="发放总量（0 表示不限量）">
+            <el-input-number v-model="form.totalQuantity" :min="0" :max="1000000" :step="10" controls-position="right" />
+          </el-form-item>
+          <el-form-item label="开始时间（留空立即生效）">
+            <el-date-picker
+              v-model="form.starts_at"
+              type="datetime"
+              value-format="YYYY-MM-DD HH:mm:ss"
+              placeholder="立即生效"
+              style="width: 100%"
+            />
+          </el-form-item>
+          <el-form-item label="结束时间（留空长期有效）">
+            <el-date-picker
+              v-model="form.ends_at"
+              type="datetime"
+              value-format="YYYY-MM-DD HH:mm:ss"
+              placeholder="长期有效"
+              style="width: 100%"
+            />
+          </el-form-item>
+        </div>
+        <el-form-item label="启用状态">
+          <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="停用" />
+        </el-form-item>
+        <p class="form-hint">
+          优惠金额会直接抵扣订单金额，但订单实付至少保留 ¥0.01；若顾客取消、订单超时关闭或全额退款，优惠券会自动返还。
+        </p>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="save">
+          {{ editingCoupon ? '保存优惠券' : '创建优惠券' }}
+        </el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<style scoped>
+.coupons-page {
+  display: grid;
+  gap: 20px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.page-heading h2 {
+  margin: 0;
+  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -0.02em;
+}
+
+.heading-desc {
+  max-width: 700px;
+  margin: 10px 0 0;
+  color: #887668;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.heading-tools {
+  display: flex;
+  gap: 9px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.status-tabs {
+  display: flex;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid #e8ddd1;
+  border-radius: 12px;
+  background: #f0e8de;
+}
+
+.status-tab {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  color: #826f60;
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.status-tab.active {
+  color: #9b421f;
+  background: #fffaf3;
+  box-shadow: 0 2px 8px rgba(90, 55, 30, 0.08);
+  font-weight: 600;
+}
+
+.total-note {
+  color: #927f70;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.error-box {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #f0cabc;
+  border-radius: 10px;
+  color: #aa4627;
+  background: #fff4ec;
+  font-size: 13px;
+}
+
+.coupon-list {
+  display: grid;
+  gap: 13px;
+}
+
+.coupon-card {
+  display: flex;
+  align-items: center;
+  gap: 19px;
+  padding: 18px 21px;
+  border: 1px solid #e9ded2;
+  border-radius: 15px;
+  background: rgba(255, 253, 249, 0.94);
+  box-shadow: 0 8px 20px rgba(70, 50, 36, 0.03);
+}
+
+.coupon-card.inactive {
+  background: #f8f3ec;
+}
+
+.coupon-ticket {
+  display: grid;
+  width: 112px;
+  flex: 0 0 auto;
+  justify-items: center;
+  gap: 4px;
+  padding: 15px 10px;
+  border-right: 1px dashed #e3cdb9;
+  color: #9e4821;
+}
+
+.ticket-amount {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.ticket-threshold {
+  color: #a58a74;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.coupon-main {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 9px;
+}
+
+.coupon-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.coupon-title-row h3 {
+  margin: 0;
+  color: #423022;
+  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-size: 20px;
+}
+
+.type-tag,
+.status-pill {
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+}
+
+.type-tag {
+  color: #9d4b26;
+  background: #ffeadb;
+}
+
+.status-pill.on {
+  color: #3d7158;
+  background: #e8f3eb;
+}
+
+.status-pill.off {
+  color: #917c70;
+  background: #efe7e0;
+}
+
+.coupon-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 15px;
+  color: #9a8777;
+  font-size: 11px;
+}
+
+.coupon-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+}
+
+.state-panel {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 64px 20px;
+  border: 1px dashed #e4d6c5;
+  border-radius: 15px;
+  color: #958274;
+  background: rgba(255, 253, 249, 0.66);
+  font-size: 13px;
+  text-align: center;
+}
+
+.state-mark {
+  display: grid;
+  width: 50px;
+  height: 50px;
+  place-items: center;
+  border-radius: 50%;
+  color: #ca9b78;
+  background: #fff1e2;
+  font-family: Georgia, serif;
+  font-size: 20px;
+}
+
+.state-panel strong {
+  color: #6f5b4b;
+  font-size: 14px;
+}
+
+.state-panel p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.form-row {
+  display: grid;
+  gap: 13px;
+}
+
+.form-row.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-row :deep(.el-input-number) {
+  width: 100%;
+}
+
+.form-hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 2px solid #e2b08c;
+  border-radius: 0 7px 7px 0;
+  color: #946246;
+  background: #fff5ea;
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+@media (max-width: 900px) {
+  .coupon-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .coupon-main {
+    min-width: 240px;
+  }
+
+  .coupon-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 720px) {
+  .page-heading,
+  .filter-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .form-row.three {
+    grid-template-columns: 1fr;
+  }
+
+  .heading-tools {
+    align-self: stretch;
+  }
+}
+</style>

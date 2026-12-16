@@ -13,6 +13,7 @@ use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\PaymentTransaction;
 use App\Models\User;
+use App\Services\Marketing\CouponService;
 use App\Services\Orders\OrderStateMachine;
 use App\Services\Printing\PrintService;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,7 @@ final class PaymentService
         private readonly PaymentGateway $gateway,
         private readonly OrderStateMachine $stateMachine,
         private readonly PrintService $prints,
+        private readonly CouponService $coupons,
     ) {}
 
     /**
@@ -288,6 +290,7 @@ final class PaymentService
                     $order = $this->stateMachine->transition($order, OrderStatus::Refunded, [
                         'refund_amount' => $amount,
                     ]);
+                    $this->coupons->restoreForOrder($order);
                     $this->markTableNeedsCleaning($order);
                 }
 

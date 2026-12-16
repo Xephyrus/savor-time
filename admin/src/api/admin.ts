@@ -16,6 +16,9 @@ import type {
   StoreOrder,
   StoreOrderList,
   StoreReport,
+  StoreCoupon,
+  StoreCouponList,
+  StoreCouponPayload,
   StoreStaffList,
   StoreStaffMember,
   StoreRoleKey,
@@ -117,6 +120,24 @@ export function updateStoreStaff(
 
 export function deleteStoreStaff(memberId: number) {
   return apiDelete<null>(`/store/staff/${memberId}`)
+}
+
+export function fetchStoreCoupons(storeId: number, status?: number) {
+  return apiGet<StoreCouponList>('/store/coupons', {
+    params: { store_id: storeId, status },
+  })
+}
+
+export function createStoreCoupon(payload: StoreCouponPayload) {
+  return apiPost<StoreCoupon>('/store/coupons', payload)
+}
+
+export function updateStoreCoupon(couponId: number, payload: StoreCouponPayload) {
+  return apiPatch<StoreCoupon>(`/store/coupons/${couponId}`, payload)
+}
+
+export function deleteStoreCoupon(couponId: number) {
+  return apiDelete<null>(`/store/coupons/${couponId}`)
 }
 
 export function fetchStoreTables(storeId: number) {

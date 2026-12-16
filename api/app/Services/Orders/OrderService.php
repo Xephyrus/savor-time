@@ -17,6 +17,7 @@ use App\Models\OrderItem;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Cart\CartService;
+use App\Services\Marketing\CouponService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -27,6 +28,7 @@ final class OrderService
     public function __construct(
         private readonly OrderStateMachine $stateMachine,
         private readonly CartService $cart,
+        private readonly CouponService $coupons,
     ) {}
 
     /**
@@ -175,6 +177,18 @@ final class OrderService
                 ];
             }
 
+            $couponResult = null;
+
+            if (isset($data['user_coupon_id'])) {
+                $couponResult = $this->coupons->resolveForOrder(
+                    $user,
+                    (int) $data['user_coupon_id'],
+                    (int) $store->getKey(),
+                    $totalAmount,
+                );
+            }
+
+            $discountAmount = $couponResult['discount'] ?? 0;
             $expiresAt = $now->copy()->addMinutes(max(1, (int) config('savor.order.payment_timeout_minutes', 15)));
             $order = Order::query()->create([
                 'order_no' => $this->generateOrderNo(),
@@ -186,16 +200,21 @@ final class OrderService
                 'order_type' => $orderType,
                 'status' => OrderStatus::WaitPay,
                 'total_amount' => $totalAmount,
-                'discount_amount' => 0,
-                'pay_amount' => $totalAmount,
+                'discount_amount' => $discountAmount,
+                'pay_amount' => $totalAmount - $discountAmount,
                 'paid_amount' => 0,
                 'refund_amount' => 0,
-                'coupon_id' => null,
+                'coupon_id' => $couponResult !== null ? $couponResult['coupon']->getKey() : null,
+                'user_coupon_id' => $couponResult !== null ? $couponResult['user_coupon']->getKey() : null,
                 'remark' => $data['remark'] ?? null,
                 'tableware_count' => (int) ($data['tableware_count'] ?? 0),
                 'dining_count' => (int) ($data['dining_count'] ?? 1),
                 'expire_at' => $expiresAt,
             ]);
+
+            if ($couponResult !== null) {
+                $this->coupons->markUsed($couponResult['user_coupon'], $order);
+            }
 
             foreach ($lines as $line) {
                 $order->items()->create([
@@ -326,6 +345,7 @@ final class OrderService
         return [
             'order_no' => $order->order_no,
             'pickup_code' => $order->pickup_code,
+            'user_coupon_id' => $order->user_coupon_id,
             'store_id' => $order->store_id,
             'table_id' => $order->table_id,
             'table_no' => $order->table_no,
@@ -474,6 +494,8 @@ final class OrderService
                 }
             }
         }
+
+        $this->coupons->restoreForOrder($order);
 
         if ($order->table_id === null) {
             return;

@@ -52,6 +52,7 @@ export interface StoreOrderItem {
 export interface StoreOrder {
   order_no: string
   pickup_code: string | null
+  user_coupon_id: number | null
   store_id: number
   store_name: string | null
   table_id: number | null
@@ -171,6 +172,40 @@ export interface StoreReport {
     quantity: number
     amount: number
   }>
+}
+
+export interface StoreCoupon {
+  id: number
+  store_id: number
+  name: string
+  type: number
+  type_label: string
+  amount: number
+  min_order_amount: number
+  total_quantity: number
+  per_user_limit: number
+  starts_at: string | null
+  ends_at: string | null
+  status: number
+  issued_count: number
+  remaining_count: number | null
+  created_at: string | null
+}
+
+export interface StoreCouponList {
+  items: StoreCoupon[]
+}
+
+export interface StoreCouponPayload {
+  store_id?: number
+  name?: string
+  amount?: number
+  min_order_amount?: number
+  total_quantity?: number
+  per_user_limit?: number
+  starts_at?: string | null
+  ends_at?: string | null
+  status?: number
 }
 
 export interface StoreTable {

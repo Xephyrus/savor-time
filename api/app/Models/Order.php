@@ -32,6 +32,7 @@ class Order extends Model
         'paid_amount',
         'refund_amount',
         'coupon_id',
+        'user_coupon_id',
         'remark',
         'tableware_count',
         'dining_count',

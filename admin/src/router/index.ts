@@ -47,6 +47,12 @@ const router = createRouter({
           meta: { title: '菜单管理', permission: 'menu.manage' },
         },
         {
+          path: 'coupons',
+          name: 'coupons',
+          component: () => import('@/views/CouponsView.vue'),
+          meta: { title: '优惠券管理', permission: 'marketing.manage' },
+        },
+        {
           path: 'print-jobs',
           name: 'print-jobs',
           component: () => import('@/views/PrintJobsView.vue'),
