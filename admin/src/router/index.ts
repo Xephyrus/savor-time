@@ -29,6 +29,12 @@ const router = createRouter({
           meta: { title: '订单工作台', permission: 'orders.view' },
         },
         {
+          path: 'kds',
+          name: 'kds',
+          component: () => import('@/views/KdsView.vue'),
+          meta: { title: 'KDS 出餐看板', permission: 'orders.view' },
+        },
+        {
           path: 'tables',
           name: 'tables',
           component: () => import('@/views/TablesView.vue'),

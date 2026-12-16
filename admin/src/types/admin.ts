@@ -51,6 +51,7 @@ export interface StoreOrderItem {
 
 export interface StoreOrder {
   order_no: string
+  pickup_code: string | null
   store_id: number
   store_name: string | null
   table_id: number | null

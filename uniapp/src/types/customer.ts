@@ -107,6 +107,7 @@ export interface CustomerOrderItem {
 
 export interface CustomerOrder {
   order_no: string
+  pickup_code: string | null
   store_id: number
   table_id: number | null
   table_no: string | null

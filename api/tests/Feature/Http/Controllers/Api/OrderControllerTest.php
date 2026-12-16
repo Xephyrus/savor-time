@@ -49,7 +49,11 @@ class OrderControllerTest extends TestCase
         $orderNo = $response->json('data.order_no');
         $this->assertIsString($orderNo);
         $this->assertMatchesRegularExpression('/^SO\d{14}[A-Z0-9]{6}$/', $orderNo);
+        $pickupCode = $response->json('data.pickup_code');
+        $this->assertIsString($pickupCode);
+        $this->assertMatchesRegularExpression('/^[A-HJ-NP-Z2-9]{6}$/', $pickupCode);
         $order = Order::query()->where('order_no', $orderNo)->firstOrFail();
+        $this->assertSame($pickupCode, $order->pickup_code);
         $this->assertDatabaseHas('orders', [
             'order_no' => $orderNo,
             'status' => OrderStatus::WaitPay->value,
@@ -80,6 +84,7 @@ class OrderControllerTest extends TestCase
         $this->apiActingAs($user)->postJson('/api/orders', $payload)
             ->assertCreated()
             ->assertJsonPath('data.order_no', $orderNo)
+            ->assertJsonPath('data.pickup_code', $pickupCode)
             ->assertJsonPath('data.total_amount', 3600);
         $this->assertDatabaseCount('orders', 1);
         $this->assertSame(8, $sku->fresh()->stock);

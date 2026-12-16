@@ -410,6 +410,10 @@ onPullDownRefresh(() => {
       <view class="section-card">
         <text class="section-label">订单信息</text>
         <view class="info-list">
+          <view v-if="order.pickup_code" class="info-row pickup-row">
+            <text>取餐码</text>
+            <text class="pickup-code">{{ order.pickup_code }}</text>
+          </view>
           <view class="info-row">
             <text>用餐方式</text>
             <text>{{ order.order_type_label || (order.table_id ? '堂食' : '自提') }}{{ order.table_no ? ` · ${order.table_no} 桌` : '' }}</text>
@@ -808,6 +812,14 @@ onPullDownRefresh(() => {
 
 .info-row:first-child {
   border-top: 0;
+}
+
+.pickup-row > text:last-child {
+  color: #a44822;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 5rpx;
 }
 
 .info-row > text:last-child {

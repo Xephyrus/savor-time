@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\MerchantOrderController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\OrderPickupController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\StoreCategoryController;
 use App\Http\Controllers\Api\StoreDashboardController;
@@ -62,6 +63,7 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/store/orders/{orderNo}/accept', [MerchantOrderController::class, 'accept'])->name('api.store.orders.accept');
     Route::post('/store/orders/{orderNo}/ready', [MerchantOrderController::class, 'ready'])->name('api.store.orders.ready');
     Route::post('/store/orders/{orderNo}/complete', [MerchantOrderController::class, 'complete'])->name('api.store.orders.complete');
+    Route::post('/store/orders/{orderNo}/verify', OrderPickupController::class)->name('api.store.orders.verify');
     Route::post('/store/orders/{orderNo}/refund', [MerchantOrderController::class, 'refund'])->name('api.store.orders.refund');
 
     Route::get('/store/print-jobs', [StorePrintJobController::class, 'index'])->name('api.store.print-jobs.index');

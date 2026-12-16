@@ -58,6 +58,13 @@ export function completeStoreOrder(orderNo: string) {
   return apiPost<StoreOrder>(`/store/orders/${encodeURIComponent(orderNo)}/complete`)
 }
 
+export function verifyStoreOrderPickup(orderNo: string, pickupCode: string) {
+  return apiPost<StoreOrder>(
+    `/store/orders/${encodeURIComponent(orderNo)}/verify`,
+    { pickup_code: pickupCode },
+  )
+}
+
 export function refundStoreOrder(orderNo: string, reason?: string) {
   return apiPost<StoreRefundResult>(
     `/store/orders/${encodeURIComponent(orderNo)}/refund`,

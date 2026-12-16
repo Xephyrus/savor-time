@@ -42,6 +42,8 @@ enum ErrorCode: int
     case LastOwnerRequired = 40990;
     case TableNotOccupied = 40923;
     case TableMergeNotAllowed = 40924;
+    case OrderNotReadyToComplete = 40952;
+    case PickupCodeInvalid = 40953;
 
     public function httpStatus(): int
     {
@@ -56,6 +58,7 @@ enum ErrorCode: int
             self::OrderCannotCancel, self::InvalidOrderTransition, self::OrderNotPayable, self::OrderExpired,
             self::TableCannotClean, self::CategoryHasDishes, self::LastSkuCannotDelete, self::OrderNotRefundable,
             self::LastOwnerRequired, self::TableNotOccupied, self::TableMergeNotAllowed => 409,
+            self::OrderNotReadyToComplete, self::PickupCodeInvalid => 409,
             self::ValidationFailed, self::SkuUnavailable, self::CartEmpty => 422,
             self::TooManyRequests => 429,
             self::InternalError => 500,
@@ -104,6 +107,8 @@ enum ErrorCode: int
             self::LastOwnerRequired => '门店至少需要保留一名启用中的所有者',
             self::TableNotOccupied => '桌台当前没有可操作的订单',
             self::TableMergeNotAllowed => '并台目标需要是已开台且尚未下单的桌台',
+            self::OrderNotReadyToComplete => '订单尚未出餐，暂不可核销取餐码',
+            self::PickupCodeInvalid => '取餐码不正确，请核对后重试',
         };
     }
 

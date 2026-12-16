@@ -7,6 +7,7 @@ import {
   fetchStoreOrders,
   readyStoreOrder,
   refundStoreOrder,
+  verifyStoreOrderPickup,
 } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -57,6 +58,10 @@ function statusTone(status: OrderStatus): string {
 
 function isActing(order: StoreOrder, action: OrderAction): boolean {
   return actionKey.value === `${order.order_no}:${action}`
+}
+
+function isVerifying(order: StoreOrder): boolean {
+  return actionKey.value === `${order.order_no}:verify`
 }
 
 async function load(page = 1) {
@@ -138,6 +143,43 @@ async function runAction(order: StoreOrder, action: OrderAction) {
   }
 }
 
+async function verifyPickup(order: StoreOrder) {
+  if (actionKey.value) {
+    return
+  }
+
+  let code = ''
+
+  try {
+    const result = await ElMessageBox.prompt(
+      '请输入顾客出示的 6 位取餐码，核对后完成核销。',
+      '核销取餐码',
+      {
+        confirmButtonText: '核销',
+        cancelButtonText: '取消',
+        inputPlaceholder: '例如 AB12CD',
+        inputValidator: (value: string) =>
+          /^[A-Za-z0-9]{6}$/.test(value.trim()) ? true : '请输入 6 位字母或数字取餐码',
+      },
+    )
+    code = result.value.trim()
+  } catch {
+    return
+  }
+
+  actionKey.value = `${order.order_no}:verify`
+
+  try {
+    await verifyStoreOrderPickup(order.order_no, code)
+    ElMessage.success('取餐码核销成功，订单已完成')
+    await load(pagination.value.current_page)
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '核销失败，请核对取餐码后重试')
+  } finally {
+    actionKey.value = ''
+  }
+}
+
 watch(
   () => auth.currentStoreId,
   () => {
@@ -194,6 +236,7 @@ watch(
               <span>{{ order.order_type_label }}</span>
               <span v-if="order.table_no">桌台 {{ order.table_no }}</span>
               <span v-else>自提</span>
+              <span v-if="order.pickup_code" class="pickup-tag">取餐码 {{ order.pickup_code }}</span>
             </div>
           </div>
           <span class="status-pill" :class="statusTone(order.status)">{{ order.status_label }}</span>
@@ -264,6 +307,15 @@ watch(
               @click="runAction(order, 'complete')"
             >
               完成取餐
+            </el-button>
+            <el-button
+              v-if="order.status === 'READY' && auth.can('orders.complete')"
+              type="primary"
+              plain
+              :loading="isVerifying(order)"
+              @click="verifyPickup(order)"
+            >
+              核销取餐码
             </el-button>
             <span v-if="order.status === 'PAID' && !auth.can('orders.accept')" class="no-action">
               待前台接单
@@ -428,6 +480,14 @@ watch(
   color: #8b6c59;
   background: #f7eee3;
   font-size: 10px;
+}
+
+.order-tags span.pickup-tag {
+  color: #9b4825;
+  background: #ffe7d1;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .status-pill {

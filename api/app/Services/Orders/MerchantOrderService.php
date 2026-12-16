@@ -123,6 +123,41 @@ final class MerchantOrderService
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function verifyPickup(User $user, string $orderNo, string $pickupCode): array
+    {
+        return DB::transaction(function () use ($user, $orderNo, $pickupCode): array {
+            $order = Order::query()->where('order_no', $orderNo)->lockForUpdate()->first();
+
+            if (! $order instanceof Order) {
+                throw new BizException(ErrorCode::NotFound);
+            }
+
+            $this->access->authorize($user, $order->store_id, StorePermission::OrdersComplete);
+
+            if ($order->status !== OrderStatus::Ready) {
+                throw new BizException(ErrorCode::OrderNotReadyToComplete);
+            }
+
+            if (
+                ! is_string($order->pickup_code)
+                || $order->pickup_code === ''
+                || ! hash_equals($order->pickup_code, strtoupper(trim($pickupCode)))
+            ) {
+                throw new BizException(ErrorCode::PickupCodeInvalid);
+            }
+
+            $updated = $this->stateMachine->transition($order, OrderStatus::Completed, [
+                'completed_at' => now(),
+            ]);
+            $this->markTableNeedsCleaning($updated);
+
+            return $this->presentMerchantOrder($updated->fresh(['items', 'store']));
+        });
+    }
+
+    /**
      * @param  array<string, mixed>  $attributes
      * @return array<string, mixed>
      */

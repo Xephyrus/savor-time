@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Cart\CartService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 final class OrderService
@@ -177,6 +178,7 @@ final class OrderService
             $expiresAt = $now->copy()->addMinutes(max(1, (int) config('savor.order.payment_timeout_minutes', 15)));
             $order = Order::query()->create([
                 'order_no' => $this->generateOrderNo(),
+                'pickup_code' => $this->generatePickupCode(),
                 'store_id' => $store->getKey(),
                 'table_id' => $table?->getKey(),
                 'table_no' => $table?->table_no,
@@ -323,6 +325,7 @@ final class OrderService
 
         return [
             'order_no' => $order->order_no,
+            'pickup_code' => $order->pickup_code,
             'store_id' => $order->store_id,
             'table_id' => $order->table_id,
             'table_no' => $order->table_no,
@@ -496,5 +499,24 @@ final class OrderService
     private function generateOrderNo(): string
     {
         return 'SO'.now()->format('YmdHis').strtoupper(Str::random(6));
+    }
+
+    private function generatePickupCode(): string
+    {
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+        for ($attempt = 0; $attempt < 20; $attempt++) {
+            $code = '';
+
+            for ($i = 0; $i < 6; $i++) {
+                $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+
+            if (! Order::query()->where('pickup_code', $code)->exists()) {
+                return $code;
+            }
+        }
+
+        throw new RuntimeException('Unable to generate a unique pickup code.');
     }
 }

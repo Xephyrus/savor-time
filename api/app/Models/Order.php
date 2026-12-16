@@ -19,6 +19,7 @@ class Order extends Model
 
     protected $fillable = [
         'order_no',
+        'pickup_code',
         'store_id',
         'table_id',
         'table_no',
