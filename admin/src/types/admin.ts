@@ -1,0 +1,216 @@
+export interface AdminUser {
+  id: number
+  name: string
+  email: string
+}
+
+export interface Membership {
+  store_id: number
+  store_name: string
+  role: string
+  role_label: string
+  permissions: string[]
+}
+
+export interface AdminLoginResult {
+  access_token: string
+  token_type: string
+  expires_in: number
+  refresh_token: string
+  refresh_expires_in: number
+  user: AdminUser
+  memberships: Membership[]
+}
+
+export interface AdminProfile {
+  user: AdminUser
+  memberships: Membership[]
+}
+
+export type OrderStatus =
+  | 'WAIT_PAY'
+  | 'PAID'
+  | 'PREPARING'
+  | 'READY'
+  | 'COMPLETED'
+  | 'CLOSED'
+  | 'REFUNDING'
+  | 'REFUNDED'
+
+export interface StoreOrderItem {
+  id: number
+  dish_id: number
+  sku_id: number
+  dish_name: string
+  spec_name: string
+  unit_price: number
+  quantity: number
+  amount: number
+  attrs: string[] | Record<string, string> | null
+}
+
+export interface StoreOrder {
+  order_no: string
+  store_id: number
+  store_name: string | null
+  table_id: number | null
+  table_no: string | null
+  order_type: number
+  order_type_label: string
+  status: OrderStatus
+  status_label: string
+  total_amount: number
+  discount_amount: number
+  pay_amount: number
+  paid_amount: number
+  refund_amount: number
+  remark: string | null
+  tableware_count: number
+  dining_count: number
+  expire_at: string | null
+  paid_at: string | null
+  completed_at: string | null
+  created_at: string | null
+  version: number
+  items: StoreOrderItem[]
+}
+
+export interface Pagination {
+  current_page: number
+  per_page: number
+  total: number
+  last_page: number
+}
+
+export interface StoreOrderList {
+  items: StoreOrder[]
+  pagination: Pagination
+}
+
+export interface StoreTable {
+  id: number
+  store_id: number
+  area_name: string | null
+  table_no: string
+  capacity: number
+  status: number
+  status_label: string
+  current_order_id: number | null
+  version: number
+}
+
+export interface StoreTableList {
+  items: StoreTable[]
+}
+
+export interface MenuCategory {
+  id: number
+  store_id: number
+  name: string
+  sort: number
+  status: number
+}
+
+export interface MenuSku {
+  id: number
+  dish_id: number
+  spec_name: string
+  price: number
+  stock: number
+  sold_out: boolean
+  status: number
+  version: number
+}
+
+export interface MenuDish {
+  id: number
+  store_id: number
+  category_id: number
+  name: string
+  description: string | null
+  cover_url: string | null
+  price: number
+  is_recommend: boolean
+  status: number
+  sort: number
+  skus: MenuSku[]
+}
+
+export interface AdminMenuCategory extends MenuCategory {
+  dishes: MenuDish[]
+}
+
+export interface StoreMenuAdmin {
+  store: { id: number; name: string }
+  categories: AdminMenuCategory[]
+}
+
+export interface StoreDashboard {
+  date: string
+  order_count: number
+  paid_order_count: number
+  revenue_amount: number
+  average_ticket_amount: number
+  status_counts: Record<OrderStatus, number>
+  table_counts: {
+    total: number
+    free: number
+    occupied: number
+    needs_cleaning: number
+  }
+  top_dishes: Array<{
+    dish_name: string
+    quantity: number
+    amount: number
+  }>
+}
+
+export interface OrderListQuery {
+  store_id?: number
+  status?: OrderStatus
+  page?: number
+  per_page?: number
+}
+
+export interface SkuPayload {
+  spec_name?: string
+  price?: number
+  stock?: number
+  sold_out?: boolean
+  status?: number
+}
+
+export interface CreateSkuPayload extends SkuPayload {
+  spec_name: string
+  price: number
+}
+
+export interface UpdateCategoryPayload {
+  name?: string
+  sort?: number
+  status?: number
+}
+
+export interface CreateCategoryPayload extends UpdateCategoryPayload {
+  store_id: number
+  name: string
+}
+
+export interface UpdateDishPayload {
+  category_id?: number
+  name?: string
+  description?: string | null
+  cover_url?: string | null
+  price?: number
+  is_recommend?: boolean
+  status?: number
+  sort?: number
+}
+
+export interface CreateDishPayload extends UpdateDishPayload {
+  store_id: number
+  category_id: number
+  name: string
+  price: number
+  skus: CreateSkuPayload[]
+}

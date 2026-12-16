@@ -1,0 +1,1228 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  createStoreCategory,
+  createStoreDish,
+  createStoreSku,
+  deleteStoreCategory,
+  deleteStoreDish,
+  deleteStoreSku,
+  fetchStoreMenu,
+  updateStoreCategory,
+  updateStoreDish,
+  updateStoreSku,
+} from '@/api/admin'
+import { ApiError } from '@/api/http'
+import { useAuthStore } from '@/stores/auth'
+import type {
+  AdminMenuCategory,
+  CreateDishPayload,
+  MenuDish,
+  MenuSku,
+  StoreMenuAdmin,
+  UpdateDishPayload,
+} from '@/types/admin'
+import {
+  formatCentsToYuan,
+  formatMoney,
+  formatYuanToCents,
+} from '@/utils/format'
+
+interface DishFormState {
+  category_id: number | undefined
+  name: string
+  description: string
+  cover_url: string
+  priceYuan: number | undefined
+  is_recommend: boolean
+  status: number
+  sort: number | undefined
+  sku_spec_name: string
+  sku_priceYuan: number | undefined
+  sku_stock: number | undefined
+}
+
+interface SkuFormState {
+  spec_name: string
+  priceYuan: number | undefined
+  stock: number | undefined
+  sold_out: boolean
+  status: number
+}
+
+const auth = useAuthStore()
+const menu = ref<StoreMenuAdmin | null>(null)
+const loading = ref(false)
+const errorMessage = ref('')
+const selectedCategoryId = ref<number | null>(null)
+
+const selectedCategory = computed<AdminMenuCategory | null>(() =>
+  menu.value?.categories.find((category) => category.id === selectedCategoryId.value)
+  ?? menu.value?.categories[0]
+  ?? null,
+)
+
+const dishDialogVisible = ref(false)
+const editingDish = ref<MenuDish | null>(null)
+const dishSubmitting = ref(false)
+const dishForm = reactive<DishFormState>({
+  category_id: undefined,
+  name: '',
+  description: '',
+  cover_url: '',
+  priceYuan: 0,
+  is_recommend: false,
+  status: 1,
+  sort: 0,
+  sku_spec_name: '默认',
+  sku_priceYuan: 0,
+  sku_stock: -1,
+})
+
+const skuDialogVisible = ref(false)
+const skuDish = ref<MenuDish | null>(null)
+const editingSku = ref<MenuSku | null>(null)
+const skuSubmitting = ref(false)
+const skuForm = reactive<SkuFormState>({
+  spec_name: '',
+  priceYuan: undefined,
+  stock: -1,
+  sold_out: false,
+  status: 1,
+})
+
+function isDialogCancel(error: unknown): boolean {
+  return error === 'cancel' || error === 'close'
+}
+
+function showError(error: unknown, fallback: string) {
+  if (isDialogCancel(error)) {
+    return
+  }
+
+  ElMessage.error(error instanceof ApiError ? error.message : fallback)
+}
+
+async function promptCategoryName(title: string, initialValue = ''): Promise<string | null> {
+  try {
+    const result = await ElMessageBox.prompt('请输入分类名称', title, {
+      confirmButtonText: '保存',
+      cancelButtonText: '取消',
+      inputValue: initialValue,
+      inputPlaceholder: '例如：招牌主食',
+      inputValidator: (value: string) => {
+        const text = value.trim()
+        return text.length >= 1 && text.length <= 50 ? true : '分类名称需为 1–50 个字符'
+      },
+    })
+
+    return result.value.trim()
+  } catch (error) {
+    if (isDialogCancel(error)) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+async function confirmDelete(message: string, title: string): Promise<boolean> {
+  try {
+    await ElMessageBox.confirm(message, title, {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+    return true
+  } catch (error) {
+    if (isDialogCancel(error)) {
+      return false
+    }
+
+    throw error
+  }
+}
+
+async function load() {
+  const storeId = auth.currentStoreId
+  if (!storeId) {
+    return
+  }
+
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    const result = await fetchStoreMenu(storeId)
+    menu.value = result
+
+    if (!result.categories.some((category) => category.id === selectedCategoryId.value)) {
+      selectedCategoryId.value = result.categories[0]?.id ?? null
+    }
+  } catch (error) {
+    errorMessage.value = error instanceof ApiError ? error.message : '菜单加载失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+function selectCategory(categoryId: number) {
+  selectedCategoryId.value = categoryId
+}
+
+async function addCategory() {
+  const storeId = auth.currentStoreId
+  if (!storeId) {
+    return
+  }
+
+  try {
+    const name = await promptCategoryName('新增分类')
+    if (!name) {
+      return
+    }
+
+    const created = await createStoreCategory({
+      store_id: storeId,
+      name,
+      sort: (menu.value?.categories.length ?? 0) + 1,
+      status: 1,
+    })
+    selectedCategoryId.value = created.id
+    ElMessage.success('分类已创建')
+    await load()
+  } catch (error) {
+    showError(error, '分类创建失败')
+  }
+}
+
+async function renameCategory(category: AdminMenuCategory) {
+  try {
+    const name = await promptCategoryName('重命名分类', category.name)
+    if (!name || name === category.name) {
+      return
+    }
+
+    await updateStoreCategory(category.id, { name })
+    ElMessage.success('分类已重命名')
+    await load()
+  } catch (error) {
+    showError(error, '分类更新失败')
+  }
+}
+
+async function toggleCategory(category: AdminMenuCategory) {
+  try {
+    const nextStatus = category.status === 1 ? 0 : 1
+    await updateStoreCategory(category.id, { status: nextStatus })
+    ElMessage.success(nextStatus === 1 ? '分类已启用' : '分类已停用')
+    await load()
+  } catch (error) {
+    showError(error, '分类状态更新失败')
+  }
+}
+
+async function removeCategory(category: AdminMenuCategory) {
+  try {
+    const confirmed = await confirmDelete(
+      `确定删除分类「${category.name}」吗？分类下还有菜品时无法删除。`,
+      '删除分类',
+    )
+    if (!confirmed) {
+      return
+    }
+
+    await deleteStoreCategory(category.id)
+    if (selectedCategoryId.value === category.id) {
+      selectedCategoryId.value = null
+    }
+    ElMessage.success('分类已删除')
+    await load()
+  } catch (error) {
+    showError(error, '分类删除失败')
+  }
+}
+
+function renameSelectedCategory() {
+  if (selectedCategory.value) {
+    void renameCategory(selectedCategory.value)
+  }
+}
+
+function toggleSelectedCategory() {
+  if (selectedCategory.value) {
+    void toggleCategory(selectedCategory.value)
+  }
+}
+
+function removeSelectedCategory() {
+  if (selectedCategory.value) {
+    void removeCategory(selectedCategory.value)
+  }
+}
+
+function openCreateDish() {
+  const category = selectedCategory.value
+  if (!category) {
+    ElMessage.warning('请先创建并选择一个分类')
+    return
+  }
+
+  editingDish.value = null
+  Object.assign(dishForm, {
+    category_id: category.id,
+    name: '',
+    description: '',
+    cover_url: '',
+    priceYuan: 0,
+    is_recommend: false,
+    status: 1,
+    sort: 0,
+    sku_spec_name: '默认',
+    sku_priceYuan: 0,
+    sku_stock: -1,
+  })
+  dishDialogVisible.value = true
+}
+
+function openEditDish(dish: MenuDish) {
+  editingDish.value = dish
+  Object.assign(dishForm, {
+    category_id: dish.category_id,
+    name: dish.name,
+    description: dish.description ?? '',
+    cover_url: dish.cover_url ?? '',
+    priceYuan: formatCentsToYuan(dish.price),
+    is_recommend: dish.is_recommend,
+    status: dish.status,
+    sort: dish.sort,
+  })
+  dishDialogVisible.value = true
+}
+
+async function saveDish() {
+  if (dishSubmitting.value) {
+    return
+  }
+
+  const storeId = auth.currentStoreId
+  const name = dishForm.name.trim()
+  const categoryId = dishForm.category_id
+
+  if (!storeId) {
+    return
+  }
+
+  if (!name) {
+    ElMessage.warning('请输入菜品名称')
+    return
+  }
+
+  if (!categoryId) {
+    ElMessage.warning('请选择所属分类')
+    return
+  }
+
+  const payload: UpdateDishPayload = {
+    category_id: categoryId,
+    name,
+    description: dishForm.description.trim() || null,
+    cover_url: dishForm.cover_url.trim() || null,
+    price: formatYuanToCents(dishForm.priceYuan ?? 0),
+    is_recommend: dishForm.is_recommend,
+    status: dishForm.status,
+    sort: dishForm.sort ?? 0,
+  }
+  dishSubmitting.value = true
+
+  try {
+    let saved: MenuDish
+
+    if (editingDish.value) {
+      saved = await updateStoreDish(editingDish.value.id, payload)
+    } else {
+      const createPayload: CreateDishPayload = {
+        ...payload,
+        store_id: storeId,
+        category_id: categoryId,
+        name,
+        price: payload.price ?? 0,
+        skus: [
+          {
+            spec_name: dishForm.sku_spec_name.trim() || '默认',
+            price: formatYuanToCents(dishForm.sku_priceYuan ?? 0),
+            stock: dishForm.sku_stock ?? -1,
+          },
+        ],
+      }
+      saved = await createStoreDish(createPayload)
+    }
+
+    ElMessage.success(editingDish.value ? '菜品已更新' : '菜品已创建')
+    dishDialogVisible.value = false
+    selectedCategoryId.value = saved.category_id
+    await load()
+  } catch (error) {
+    showError(error, '保存菜品失败')
+  } finally {
+    dishSubmitting.value = false
+  }
+}
+
+async function removeDish(dish: MenuDish) {
+  try {
+    const confirmed = await confirmDelete(
+      `确定删除菜品「${dish.name}」及其全部规格吗？历史订单快照会保留。`,
+      '删除菜品',
+    )
+    if (!confirmed) {
+      return
+    }
+
+    await deleteStoreDish(dish.id)
+    ElMessage.success('菜品已删除')
+    await load()
+  } catch (error) {
+    showError(error, '菜品删除失败')
+  }
+}
+
+function openCreateSku(dish: MenuDish) {
+  skuDish.value = dish
+  editingSku.value = null
+  Object.assign(skuForm, {
+    spec_name: '',
+    priceYuan: formatCentsToYuan(dish.price),
+    stock: -1,
+    sold_out: false,
+    status: 1,
+  })
+  skuDialogVisible.value = true
+}
+
+function openEditSku(dish: MenuDish, sku: MenuSku) {
+  skuDish.value = dish
+  editingSku.value = sku
+  Object.assign(skuForm, {
+    spec_name: sku.spec_name,
+    priceYuan: formatCentsToYuan(sku.price),
+    stock: sku.stock,
+    sold_out: sku.sold_out,
+    status: sku.status,
+  })
+  skuDialogVisible.value = true
+}
+
+async function saveSku() {
+  if (skuSubmitting.value || !skuDish.value) {
+    return
+  }
+
+  const specName = skuForm.spec_name.trim()
+  if (!specName) {
+    ElMessage.warning('请输入规格名称')
+    return
+  }
+
+  skuSubmitting.value = true
+  const payload = {
+    spec_name: specName,
+    price: formatYuanToCents(skuForm.priceYuan ?? 0),
+    stock: skuForm.stock ?? -1,
+    sold_out: skuForm.sold_out,
+    status: skuForm.status,
+  }
+
+  try {
+    if (editingSku.value) {
+      await updateStoreSku(editingSku.value.id, payload)
+    } else {
+      await createStoreSku(skuDish.value.id, payload)
+    }
+
+    ElMessage.success(editingSku.value ? '规格已更新' : '规格已创建')
+    skuDialogVisible.value = false
+    await load()
+  } catch (error) {
+    showError(error, '保存规格失败')
+  } finally {
+    skuSubmitting.value = false
+  }
+}
+
+async function removeSku(sku: MenuSku) {
+  try {
+    const confirmed = await confirmDelete(
+      `确定删除规格「${sku.spec_name}」吗？菜品至少需要保留一个规格。`,
+      '删除规格',
+    )
+    if (!confirmed) {
+      return
+    }
+
+    await deleteStoreSku(sku.id)
+    ElMessage.success('规格已删除')
+    await load()
+  } catch (error) {
+    showError(error, '规格删除失败')
+  }
+}
+
+watch(
+  () => auth.currentStoreId,
+  () => {
+    menu.value = null
+    selectedCategoryId.value = null
+    dishDialogVisible.value = false
+    skuDialogVisible.value = false
+    void load()
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <div class="menu-page">
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">Catalog / MENU</p>
+        <h2>菜单管理</h2>
+        <p class="heading-desc">管理分类、菜品、规格、价格与库存；变更后顾客菜单缓存会自动刷新。</p>
+      </div>
+      <el-button :loading="loading" @click="load">刷新菜单</el-button>
+    </section>
+
+    <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
+
+    <div v-if="loading && !menu" class="state-panel">正在读取菜单…</div>
+    <div v-else-if="menu && menu.categories.length === 0" class="state-panel large">
+      <span class="state-mark">菜</span>
+      <strong>菜单还是空的</strong>
+      <p>先创建一个分类，再往分类里添加菜品和规格。</p>
+      <el-button type="primary" @click="addCategory">创建第一个分类</el-button>
+    </div>
+    <div v-else-if="menu" v-loading="loading" class="menu-layout">
+      <aside class="category-panel">
+        <div class="category-head">
+          <span class="panel-caption">分类</span>
+          <el-button size="small" @click="addCategory">＋ 新增</el-button>
+        </div>
+        <div class="category-list">
+          <button
+            v-for="category in menu.categories"
+            :key="category.id"
+            type="button"
+            class="category-item"
+            :class="{
+              active: selectedCategory?.id === category.id,
+              disabled: category.status === 0,
+            }"
+            @click="selectCategory(category.id)"
+          >
+            <span class="category-main">
+              <strong>{{ category.name }}</strong>
+              <small>{{ category.dishes.length }} 道菜 · {{ category.status === 1 ? '启用' : '停用' }}</small>
+            </span>
+            <span class="category-arrow">→</span>
+          </button>
+        </div>
+      </aside>
+
+      <section v-if="selectedCategory" class="dish-area">
+        <header class="dish-area-head">
+          <div>
+            <p class="eyebrow">CURRENT CATEGORY</p>
+            <h3>
+              {{ selectedCategory.name }}
+              <span v-if="selectedCategory.status === 0" class="off-tag">已停用</span>
+            </h3>
+          </div>
+          <div class="category-actions">
+            <el-button size="small" @click="renameSelectedCategory">重命名</el-button>
+            <el-button size="small" @click="toggleSelectedCategory">
+              {{ selectedCategory.status === 1 ? '停用分类' : '启用分类' }}
+            </el-button>
+            <el-button size="small" type="danger" plain @click="removeSelectedCategory">删除分类</el-button>
+            <el-button type="primary" @click="openCreateDish">＋ 新增菜品</el-button>
+          </div>
+        </header>
+
+        <div v-if="selectedCategory.dishes.length === 0" class="state-panel">
+          <strong>这个分类还没有菜品</strong>
+          <p>点击「新增菜品」，为它添加第一道好味道。</p>
+          <el-button type="primary" @click="openCreateDish">新增菜品</el-button>
+        </div>
+
+        <div v-else class="dish-grid">
+          <article
+            v-for="dish in selectedCategory.dishes"
+            :key="dish.id"
+            class="dish-card"
+            :class="{ inactive: dish.status === 0 }"
+          >
+            <header class="dish-head">
+              <div class="dish-title">
+                <h4>{{ dish.name }}</h4>
+                <div class="dish-badges">
+                  <span v-if="dish.is_recommend" class="badge recommend">推荐</span>
+                  <span class="badge" :class="dish.status === 1 ? 'on' : 'off'">
+                    {{ dish.status === 1 ? '在售' : '已下架' }}
+                  </span>
+                  <span class="badge neutral">排序 {{ dish.sort }}</span>
+                </div>
+              </div>
+              <strong class="dish-price">{{ formatMoney(dish.price) }}</strong>
+            </header>
+
+            <p class="dish-desc">{{ dish.description || '暂无菜品描述' }}</p>
+
+            <div class="sku-list">
+              <div v-for="sku in dish.skus" :key="sku.id" class="sku-row">
+                <span class="sku-main">
+                  <strong>{{ sku.spec_name }}</strong>
+                  <small>
+                    {{ formatMoney(sku.price) }}
+                    · 库存 {{ sku.stock < 0 ? '不限' : sku.stock }}
+                    <template v-if="sku.sold_out"> · 已沽清</template>
+                    <template v-if="sku.status === 0"> · 已停用</template>
+                  </small>
+                </span>
+                <span class="sku-actions">
+                  <el-button link size="small" @click="openEditSku(dish, sku)">编辑</el-button>
+                  <el-button link size="small" type="danger" @click="removeSku(sku)">删除</el-button>
+                </span>
+              </div>
+            </div>
+
+            <footer class="dish-foot">
+              <el-button size="small" @click="openCreateSku(dish)">＋ 添加规格</el-button>
+              <span class="dish-foot-actions">
+                <el-button size="small" @click="openEditDish(dish)">编辑菜品</el-button>
+                <el-button size="small" type="danger" plain @click="removeDish(dish)">删除</el-button>
+              </span>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <section v-else class="dish-area">
+        <div class="state-panel">
+          <strong>请选择一个分类</strong>
+          <p>从左侧选择分类查看菜品，或者新增一个分类。</p>
+        </div>
+      </section>
+    </div>
+
+    <el-dialog
+      v-model="dishDialogVisible"
+      :title="editingDish ? '编辑菜品' : '新增菜品'"
+      width="min(600px, 94vw)"
+      :close-on-click-modal="false"
+    >
+      <el-form label-position="top" class="edit-form">
+        <div class="form-row two">
+          <el-form-item label="所属分类">
+            <el-select v-model="dishForm.category_id" style="width: 100%">
+              <el-option
+                v-for="category in menu?.categories ?? []"
+                :key="category.id"
+                :label="category.name"
+                :value="category.id"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="菜品名称">
+            <el-input v-model="dishForm.name" maxlength="100" placeholder="例如：招牌牛肉饭" />
+          </el-form-item>
+        </div>
+
+        <div class="form-row three">
+          <el-form-item label="基础价格（元）">
+            <el-input-number
+              v-model="dishForm.priceYuan"
+              :min="0"
+              :precision="2"
+              :step="1"
+              controls-position="right"
+            />
+          </el-form-item>
+          <el-form-item label="排序（数字越小越靠前）">
+            <el-input-number
+              v-model="dishForm.sort"
+              :min="-9999"
+              :max="9999"
+              controls-position="right"
+            />
+          </el-form-item>
+          <div class="switch-pair">
+            <el-form-item label="推荐菜">
+              <el-switch v-model="dishForm.is_recommend" />
+            </el-form-item>
+            <el-form-item label="在售">
+              <el-switch v-model="dishForm.status" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </div>
+        </div>
+
+        <el-form-item label="菜品描述">
+          <el-input
+            v-model="dishForm.description"
+            type="textarea"
+            :rows="2"
+            maxlength="500"
+            placeholder="口味、食材或推荐理由"
+          />
+        </el-form-item>
+        <el-form-item label="图片地址（可选）">
+          <el-input v-model="dishForm.cover_url" placeholder="https://example.com/dish.jpg" />
+        </el-form-item>
+
+        <template v-if="!editingDish">
+          <p class="form-note">新菜品至少需要一个初始规格，创建后还可以继续添加规格。</p>
+          <div class="form-row three">
+            <el-form-item label="初始规格名称">
+              <el-input v-model="dishForm.sku_spec_name" maxlength="100" placeholder="默认" />
+            </el-form-item>
+            <el-form-item label="规格价格（元）">
+              <el-input-number
+                v-model="dishForm.sku_priceYuan"
+                :min="0"
+                :precision="2"
+                :step="1"
+                controls-position="right"
+              />
+            </el-form-item>
+            <el-form-item label="库存（-1 不限）">
+              <el-input-number
+                v-model="dishForm.sku_stock"
+                :min="-1"
+                :step="1"
+                controls-position="right"
+              />
+            </el-form-item>
+          </div>
+        </template>
+      </el-form>
+      <template #footer>
+        <el-button @click="dishDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="dishSubmitting" @click="saveDish">
+          {{ editingDish ? '保存菜品' : '创建菜品' }}
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="skuDialogVisible"
+      :title="editingSku ? `编辑规格 · ${skuDish?.name ?? ''}` : `新增规格 · ${skuDish?.name ?? ''}`"
+      width="min(520px, 94vw)"
+      :close-on-click-modal="false"
+    >
+      <el-form label-position="top" class="edit-form">
+        <el-form-item label="规格名称">
+          <el-input v-model="skuForm.spec_name" maxlength="100" placeholder="例如：大份 / 加辣" />
+        </el-form-item>
+        <div class="form-row three">
+          <el-form-item label="价格（元）">
+            <el-input-number
+              v-model="skuForm.priceYuan"
+              :min="0"
+              :precision="2"
+              :step="1"
+              controls-position="right"
+            />
+          </el-form-item>
+          <el-form-item label="库存（-1 不限）">
+            <el-input-number
+              v-model="skuForm.stock"
+              :min="-1"
+              :step="1"
+              controls-position="right"
+            />
+          </el-form-item>
+          <div class="switch-pair">
+            <el-form-item label="已沽清">
+              <el-switch v-model="skuForm.sold_out" />
+            </el-form-item>
+            <el-form-item label="启用">
+              <el-switch v-model="skuForm.status" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </div>
+        </div>
+      </el-form>
+      <template #footer>
+        <el-button @click="skuDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="skuSubmitting" @click="saveSku">
+          {{ editingSku ? '保存规格' : '创建规格' }}
+        </el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<style scoped>
+.menu-page {
+  display: grid;
+  gap: 20px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.page-heading h2 {
+  margin: 0;
+  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -0.02em;
+}
+
+.heading-desc {
+  margin: 10px 0 0;
+  color: #887668;
+  font-size: 13px;
+}
+
+.error-box {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #f0cabc;
+  border-radius: 10px;
+  color: #aa4627;
+  background: #fff4ec;
+  font-size: 13px;
+}
+
+.menu-layout {
+  display: grid;
+  align-items: start;
+  gap: 18px;
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.category-panel {
+  overflow: hidden;
+  border: 1px solid #e8ddcf;
+  border-radius: 14px;
+  background: rgba(255, 253, 249, 0.9);
+}
+
+.category-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 17px 14px 12px;
+}
+
+.panel-caption {
+  color: #6f5c4e;
+  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.category-list {
+  display: grid;
+  gap: 2px;
+  padding: 0 8px 9px;
+}
+
+.category-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 10px;
+  border: 0;
+  border-radius: 9px;
+  color: #6d5a4b;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.category-item:hover {
+  background: #f8f0e5;
+}
+
+.category-item.active {
+  color: #8d3d1d;
+  background: #ffeadb;
+}
+
+.category-item.disabled .category-main strong {
+  color: #a08b7b;
+  text-decoration: line-through;
+}
+
+.category-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.category-main strong,
+.category-main small {
+  display: block;
+}
+
+.category-main strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-main small {
+  margin-top: 4px;
+  color: #a28f80;
+  font-size: 10px;
+}
+
+.category-item.active .category-main small {
+  color: #b1714e;
+}
+
+.category-arrow {
+  color: #c5af9c;
+  font-size: 12px;
+}
+
+.dish-area {
+  min-width: 0;
+}
+
+.dish-area-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 17px;
+}
+
+.dish-area-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-size: 24px;
+}
+
+.off-tag {
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: #8c7770;
+  background: #efe7e2;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.category-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+.dish-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+}
+
+.dish-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 18px 18px 15px;
+  border: 1px solid #e8dccd;
+  border-radius: 14px;
+  background: rgba(255, 253, 249, 0.94);
+  box-shadow: 0 8px 20px rgba(70, 50, 36, 0.03);
+}
+
+.dish-card.inactive {
+  background: #faf6f0;
+}
+
+.dish-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dish-title {
+  min-width: 0;
+}
+
+.dish-title h4 {
+  margin: 0;
+  color: #3d2d22;
+  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.dish-card.inactive .dish-title h4 {
+  color: #8e7c6f;
+}
+
+.dish-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.badge {
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.badge.recommend {
+  color: #a54723;
+  background: #ffead8;
+}
+
+.badge.on {
+  color: #3d7258;
+  background: #eaf3eb;
+}
+
+.badge.off {
+  color: #917c70;
+  background: #efe7e0;
+}
+
+.badge.neutral {
+  color: #918173;
+  background: #f4ede4;
+}
+
+.dish-price {
+  flex: 0 0 auto;
+  color: #9c4b27;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 20px;
+}
+
+.dish-desc {
+  min-height: 20px;
+  margin: 11px 0 0;
+  color: #978476;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.sku-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px dashed #e9dfd3;
+}
+
+.sku-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f9f3eb;
+}
+
+.sku-main {
+  min-width: 0;
+}
+
+.sku-main strong,
+.sku-main small {
+  display: block;
+}
+
+.sku-main strong {
+  color: #654f3e;
+  font-size: 12px;
+}
+
+.sku-main small {
+  margin-top: 3px;
+  color: #a08d7e;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.sku-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 1px;
+}
+
+.sku-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+.dish-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.dish-foot-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.dish-foot :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+.state-panel {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 52px 20px;
+  border: 1px dashed #e4d6c5;
+  border-radius: 15px;
+  color: #958274;
+  background: rgba(255, 253, 249, 0.66);
+  font-size: 13px;
+  text-align: center;
+}
+
+.state-panel.large {
+  padding: 78px 20px;
+}
+
+.state-mark {
+  display: grid;
+  width: 50px;
+  height: 50px;
+  place-items: center;
+  border-radius: 50%;
+  color: #ca9b78;
+  background: #fff1e2;
+  font-family: Georgia, serif;
+  font-size: 20px;
+}
+
+.state-panel strong {
+  color: #6f5b4b;
+  font-size: 14px;
+}
+
+.state-panel p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.edit-form {
+  padding-top: 2px;
+}
+
+.form-row {
+  display: grid;
+  gap: 13px;
+}
+
+.form-row.two {
+  grid-template-columns: 1fr 1.15fr;
+}
+
+.form-row.three {
+  align-items: start;
+  grid-template-columns: 1fr 1fr 1.05fr;
+}
+
+.switch-pair {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.form-note {
+  margin: 3px 0 13px;
+  padding: 9px 11px;
+  border-left: 2px solid #e3b18e;
+  border-radius: 0 6px 6px 0;
+  color: #966a4d;
+  background: #fff5ea;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.edit-form :deep(.el-form-item) {
+  margin-bottom: 16px;
+}
+
+.edit-form :deep(.el-form-item__label) {
+  padding-bottom: 5px;
+  color: #806c5c;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.edit-form :deep(.el-input-number) {
+  width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .menu-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .category-list {
+    display: flex;
+    overflow-x: auto;
+    padding: 0 10px 10px;
+  }
+
+  .category-item {
+    min-width: 145px;
+    width: auto;
+  }
+
+  .category-arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .page-heading,
+  .dish-area-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .category-actions {
+    justify-content: flex-start;
+  }
+
+  .dish-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-row.two,
+  .form-row.three {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

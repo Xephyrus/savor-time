@@ -1,0 +1,103 @@
+import { apiDelete, apiGet, apiPatch, apiPost } from './http'
+import type {
+  AdminLoginResult,
+  AdminProfile,
+  CreateCategoryPayload,
+  CreateDishPayload,
+  CreateSkuPayload,
+  MenuCategory,
+  MenuDish,
+  MenuSku,
+  OrderListQuery,
+  StoreDashboard,
+  StoreMenuAdmin,
+  StoreOrder,
+  StoreOrderList,
+  StoreTable,
+  StoreTableList,
+  UpdateCategoryPayload,
+  UpdateDishPayload,
+  SkuPayload,
+} from '@/types/admin'
+
+export function loginAdmin(payload: { email: string; password: string }) {
+  return apiPost<AdminLoginResult>('/admin/auth/login', payload)
+}
+
+export function fetchAdminMe() {
+  return apiGet<AdminProfile>('/admin/auth/me')
+}
+
+export function logoutAdmin(refreshToken?: string) {
+  return apiPost<null>('/auth/logout', {
+    refresh_token: refreshToken || undefined,
+  })
+}
+
+export function fetchStoreOrders(query: OrderListQuery) {
+  return apiGet<StoreOrderList>('/store/orders', { params: query })
+}
+
+export function acceptStoreOrder(orderNo: string) {
+  return apiPost<StoreOrder>(`/store/orders/${encodeURIComponent(orderNo)}/accept`)
+}
+
+export function readyStoreOrder(orderNo: string) {
+  return apiPost<StoreOrder>(`/store/orders/${encodeURIComponent(orderNo)}/ready`)
+}
+
+export function completeStoreOrder(orderNo: string) {
+  return apiPost<StoreOrder>(`/store/orders/${encodeURIComponent(orderNo)}/complete`)
+}
+
+export function fetchStoreTables(storeId: number) {
+  return apiGet<StoreTableList>('/store/tables', { params: { store_id: storeId } })
+}
+
+export function cleanStoreTable(tableId: number) {
+  return apiPost<StoreTable>(`/store/tables/${tableId}/clean`)
+}
+
+export function fetchStoreDashboard(storeId: number) {
+  return apiGet<StoreDashboard>('/store/dashboard', { params: { store_id: storeId } })
+}
+
+export function fetchStoreMenu(storeId: number) {
+  return apiGet<StoreMenuAdmin>('/store/menu', { params: { store_id: storeId } })
+}
+
+export function createStoreCategory(payload: CreateCategoryPayload) {
+  return apiPost<MenuCategory>('/store/categories', payload)
+}
+
+export function updateStoreCategory(categoryId: number, payload: UpdateCategoryPayload) {
+  return apiPatch<MenuCategory>(`/store/categories/${categoryId}`, payload)
+}
+
+export function deleteStoreCategory(categoryId: number) {
+  return apiDelete<null>(`/store/categories/${categoryId}`)
+}
+
+export function createStoreDish(payload: CreateDishPayload) {
+  return apiPost<MenuDish>('/store/dishes', payload)
+}
+
+export function updateStoreDish(dishId: number, payload: UpdateDishPayload) {
+  return apiPatch<MenuDish>(`/store/dishes/${dishId}`, payload)
+}
+
+export function deleteStoreDish(dishId: number) {
+  return apiDelete<null>(`/store/dishes/${dishId}`)
+}
+
+export function createStoreSku(dishId: number, payload: CreateSkuPayload) {
+  return apiPost<MenuSku>(`/store/dishes/${dishId}/skus`, payload)
+}
+
+export function updateStoreSku(skuId: number, payload: SkuPayload) {
+  return apiPatch<MenuSku>(`/store/skus/${skuId}`, payload)
+}
+
+export function deleteStoreSku(skuId: number) {
+  return apiDelete<null>(`/store/skus/${skuId}`)
+}

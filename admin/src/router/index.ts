@@ -1,9 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AdminLayout from '@/layouts/AdminLayout.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/LoginView.vue'),
+      meta: { title: '员工登录', public: true },
+    },
     {
       path: '/',
       component: AdminLayout,
@@ -13,7 +20,25 @@ const router = createRouter({
           path: 'dashboard',
           name: 'dashboard',
           component: () => import('@/views/DashboardView.vue'),
-          meta: { title: '项目概览' },
+          meta: { title: '经营概览', permission: 'reports.view' },
+        },
+        {
+          path: 'orders',
+          name: 'orders',
+          component: () => import('@/views/OrdersView.vue'),
+          meta: { title: '订单工作台', permission: 'orders.view' },
+        },
+        {
+          path: 'tables',
+          name: 'tables',
+          component: () => import('@/views/TablesView.vue'),
+          meta: { title: '桌台管理', permission: 'tables.manage' },
+        },
+        {
+          path: 'menu',
+          name: 'menu',
+          component: () => import('@/views/MenuManageView.vue'),
+          meta: { title: '菜单管理', permission: 'menu.manage' },
         },
       ],
     },
@@ -21,9 +46,55 @@ const router = createRouter({
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),
-      meta: { title: '页面不存在' },
+      meta: { title: '页面不存在', public: true },
     },
   ],
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+
+  if (to.meta.public) {
+    if (to.name === 'login' && auth.isAuthenticated) {
+      if (!auth.loaded) {
+        try {
+          await auth.fetchMe()
+        } catch {
+          return true
+        }
+      }
+
+      return auth.firstAllowedPath()
+    }
+
+    return true
+  }
+
+  if (!auth.isAuthenticated) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  if (!auth.loaded) {
+    try {
+      await auth.fetchMe()
+    } catch {
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
+  }
+
+  const permission = typeof to.meta.permission === 'string' ? to.meta.permission : undefined
+
+  if (permission && !auth.can(permission)) {
+    const fallback = auth.firstAllowedPath()
+
+    if (fallback !== '/login' && fallback !== to.path) {
+      return fallback
+    }
+
+    return { name: 'login' }
+  }
+
+  return true
 })
 
 router.afterEach((to) => {

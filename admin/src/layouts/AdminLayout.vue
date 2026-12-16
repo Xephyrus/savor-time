@@ -1,65 +1,105 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
+const auth = useAuthStore()
 const route = useRoute()
+const router = useRouter()
 
-const plannedModules = [
-  { label: '门店与桌台', mark: '门店' },
-  { label: '菜品与规格', mark: '菜品' },
-  { label: '订单与核销', mark: '订单' },
-  { label: '经营数据', mark: '数据' },
+const allModules = [
+  { path: '/dashboard', label: '经营概览', mark: '概览', permission: 'reports.view', index: '01' },
+  { path: '/orders', label: '订单工作台', mark: '订单', permission: 'orders.view', index: '02' },
+  { path: '/tables', label: '桌台管理', mark: '桌台', permission: 'tables.manage', index: '03' },
+  { path: '/menu', label: '菜单管理', mark: '菜单', permission: 'menu.manage', index: '04' },
 ]
+
+const modules = computed(() =>
+  allModules.filter((item) => auth.can(item.permission)),
+)
+
+function onStoreChange(value: number | string) {
+  const storeId = Number(value)
+  auth.setStore(storeId)
+  const permission = typeof route.meta.permission === 'string' ? route.meta.permission : undefined
+
+  if (permission && !auth.can(permission)) {
+    const fallback = auth.firstAllowedPath()
+    if (fallback === '/login') {
+      void handleLogout()
+    } else {
+      void router.replace(fallback)
+    }
+  }
+}
+
+async function handleLogout() {
+  await auth.logout()
+  await router.replace('/login')
+}
 </script>
 
 <template>
   <div class="admin-shell">
     <aside class="sidebar">
-      <RouterLink to="/dashboard" class="brand">
+      <RouterLink :to="auth.firstAllowedPath()" class="brand">
         <span class="brand-mark">S</span>
         <span>
           <strong>SavorTime</strong>
-          <small>好食光 · 管理后台</small>
+          <small>好食光 · 门店工作台</small>
         </span>
       </RouterLink>
 
-      <div class="nav-caption">工作台</div>
+      <div class="nav-caption">门店运营</div>
       <nav class="nav" aria-label="后台导航">
         <RouterLink
-          to="/dashboard"
+          v-for="item in modules"
+          :key="item.path"
+          :to="item.path"
           class="nav-item"
-          :class="{ active: route.path === '/dashboard' }"
+          :class="{ active: route.path === item.path }"
         >
-          <span class="nav-index">01</span>
-          项目概览
+          <span class="nav-index">{{ item.index }}</span>
+          {{ item.label }}
+          <span class="nav-mark">{{ item.mark }}</span>
         </RouterLink>
-        <div
-          v-for="(item, index) in plannedModules"
-          :key="item.label"
-          class="nav-item is-planned"
-          aria-disabled="true"
-        >
-          <span class="nav-index">{{ String(index + 2).padStart(2, '0') }}</span>
-          <span>{{ item.label }}</span>
-          <span class="planned-tag">待开发</span>
-        </div>
       </nav>
 
-      <div class="sidebar-note">
-        <span class="note-kicker">FOUNDATION</span>
-        <strong>先把地基打稳</strong>
-        <p>当前仅开放基础工程与健康检查，业务模块随核心闭环逐步接入。</p>
+      <div class="sidebar-user">
+        <span class="user-avatar">{{ auth.user?.name?.slice(0, 1) || 'S' }}</span>
+        <span class="user-copy">
+          <strong>{{ auth.user?.name || '员工' }}</strong>
+          <small>{{ auth.currentMembership?.role_label || '门店员工' }}</small>
+        </span>
+        <button class="logout-button" type="button" @click="handleLogout">退出</button>
       </div>
     </aside>
 
     <div class="workspace">
       <header class="topbar">
-        <div>
+        <div class="topbar-title">
           <span class="topbar-label">SavorTime / Admin</span>
           <h1>{{ route.meta.title }}</h1>
         </div>
-        <div class="topbar-meta">
-          <span class="dot"></span>
-          项目初始化阶段
+        <div class="topbar-tools">
+          <label class="store-switch">
+            <span>当前门店</span>
+            <el-select
+              :model-value="auth.currentStoreId ?? undefined"
+              size="small"
+              class="store-select"
+              :disabled="auth.memberships.length <= 1"
+              @change="onStoreChange"
+            >
+              <el-option
+                v-for="membership in auth.memberships"
+                :key="membership.store_id"
+                :label="membership.store_name"
+                :value="membership.store_id"
+              />
+            </el-select>
+          </label>
+          <span class="role-pill">{{ auth.currentMembership?.role_label || '门店员工' }}</span>
         </div>
       </header>
 
@@ -79,6 +119,7 @@ const plannedModules = [
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
+  z-index: 2;
   display: flex;
   width: 244px;
   flex-direction: column;
@@ -124,7 +165,7 @@ const plannedModules = [
   margin-top: 3px;
   color: #b9aa9c;
   font-size: 11px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
 }
 
 .nav-caption {
@@ -156,14 +197,14 @@ const plannedModules = [
     background 0.2s;
 }
 
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
 .nav-item.active {
   color: #fff7ed;
   background: rgba(238, 122, 69, 0.22);
   box-shadow: inset 2px 0 0 #f58b51;
-}
-
-.nav-item:not(.is-planned):hover {
-  background: rgba(255, 255, 255, 0.06);
 }
 
 .nav-index {
@@ -176,46 +217,72 @@ const plannedModules = [
   color: #f8a66d;
 }
 
-.is-planned {
-  cursor: default;
-}
-
-.planned-tag {
+.nav-mark {
   margin-left: auto;
-  padding: 3px 5px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-  color: #917f71;
-  font-size: 9px;
-  white-space: nowrap;
+  color: #8d7b6c;
+  font-size: 10px;
 }
 
-.sidebar-note {
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-top: auto;
-  padding: 16px;
+  padding: 13px 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 13px;
   background: rgba(255, 255, 255, 0.035);
 }
 
-.note-kicker {
-  display: block;
-  margin-bottom: 7px;
-  color: #e89b68;
-  font-size: 9px;
+.user-avatar {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: #492816;
+  background: #f2b27f;
+  font-family: Georgia, serif;
   font-weight: 700;
-  letter-spacing: 0.18em;
 }
 
-.sidebar-note strong {
-  font-size: 13px;
+.user-copy {
+  min-width: 0;
+  flex: 1;
 }
 
-.sidebar-note p {
-  margin: 7px 0 0;
-  color: #a59586;
+.user-copy strong,
+.user-copy small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-copy strong {
+  color: #f9ede1;
+  font-size: 12px;
+}
+
+.user-copy small {
+  margin-top: 2px;
+  color: #aa9888;
+  font-size: 10px;
+}
+
+.logout-button {
+  flex: 0 0 auto;
+  padding: 4px 6px;
+  border: 0;
+  color: #c3ae9d;
+  background: transparent;
   font-size: 11px;
-  line-height: 1.75;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  color: #ffc493;
 }
 
 .workspace {
@@ -229,11 +296,11 @@ const plannedModules = [
 
 .topbar {
   display: flex;
-  min-height: 92px;
+  min-height: 88px;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 20px 44px;
+  padding: 18px 44px;
   border-bottom: 1px solid rgba(225, 213, 199, 0.72);
 }
 
@@ -252,31 +319,47 @@ const plannedModules = [
   letter-spacing: 0.01em;
 }
 
-.topbar-meta {
+.topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.store-switch {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #74685f;
-  font-size: 12px;
+  color: #8c7a6b;
+  font-size: 11px;
   white-space: nowrap;
 }
 
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #5e8b6c;
-  box-shadow: 0 0 0 4px rgba(94, 139, 108, 0.12);
+.store-select {
+  width: 165px;
+}
+
+.role-pill {
+  padding: 5px 10px;
+  border: 1px solid #e5d5c4;
+  border-radius: 999px;
+  color: #8a5b3d;
+  background: #fff7ee;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .main-content {
   width: 100%;
-  max-width: 1410px;
+  max-width: 1430px;
   margin: 0 auto;
-  padding: 38px 44px 56px;
+  padding: 34px 44px 56px;
 }
 
 @media (max-width: 920px) {
+  .admin-shell {
+    display: block;
+  }
+
   .sidebar {
     position: static;
     width: 100%;
@@ -284,17 +367,13 @@ const plannedModules = [
     padding: 18px 22px;
   }
 
-  .admin-shell {
-    display: block;
-  }
-
   .brand {
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
 
   .nav-caption,
-  .planned-tag,
-  .sidebar-note {
+  .nav-mark,
+  .sidebar-user {
     display: none;
   }
 
@@ -319,13 +398,14 @@ const plannedModules = [
   }
 }
 
-@media (max-width: 560px) {
-  .topbar-meta {
+@media (max-width: 620px) {
+  .store-switch > span,
+  .role-pill {
     display: none;
   }
 
-  .is-planned {
-    display: none;
+  .store-select {
+    width: 135px;
   }
 }
 </style>

@@ -1,596 +1,555 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { storeToRefs } from 'pinia'
-import { useAppStore } from '@/stores/app'
+import { computed, ref, watch } from 'vue'
+import { fetchStoreDashboard } from '@/api/admin'
+import { ApiError } from '@/api/http'
+import { useAuthStore } from '@/stores/auth'
+import type { StoreDashboard } from '@/types/admin'
+import { formatMoney } from '@/utils/format'
 
-const appStore = useAppStore()
-const { apiStatus, apiMessage, traceId } = storeToRefs(appStore)
+const auth = useAuthStore()
+const dashboard = ref<StoreDashboard | null>(null)
+const loading = ref(false)
+const errorMessage = ref('')
 
-const foundations = [
-  ['后端骨架', 'Laravel 13 · REST API · 统一响应与 traceId'],
-  ['数据地基', 'MySQL 迁移 · 10 张核心表 · 金额按分存储'],
-  ['顾客端', 'UniApp · Vue 3 · TypeScript · Pinia'],
-  ['管理后台', 'Vue 3 · TypeScript · Vite · Element Plus'],
-]
-
-const roadmap = [
-  ['01', '确认主体与支付模式', '单店直连，还是多门店服务商分账'],
-  ['02', '打通点餐核心闭环', '门店桌台 → 菜单 → 购物车 → 下单 → 支付'],
-  ['03', '补齐一致性能力', '订单状态机、幂等、超时关单与打印重试'],
-  ['04', '上线前专项验收', '资质备案、越权、并发压测与支付对账演练'],
-]
-
-onMounted(() => {
-  if (apiStatus.value === 'idle') {
-    void appStore.checkApi()
-  }
+const queueCards = computed(() => {
+  const counts = dashboard.value?.status_counts
+  return [
+    { status: 'PAID', label: '待接单', hint: '新支付订单等待确认', count: counts?.PAID ?? 0 },
+    { status: 'PREPARING', label: '制作中', hint: '后厨正在备餐', count: counts?.PREPARING ?? 0 },
+    { status: 'READY', label: '待取餐 / 出餐', hint: '已出餐等待交付', count: counts?.READY ?? 0 },
+  ]
 })
+
+const tableMetrics = computed(() => {
+  const counts = dashboard.value?.table_counts
+  const total = counts?.total ?? 0
+  return [
+    { label: '空闲', value: counts?.free ?? 0, tone: 'free' },
+    { label: '占用', value: counts?.occupied ?? 0, tone: 'occupied' },
+    { label: '待清台', value: counts?.needs_cleaning ?? 0, tone: 'cleaning' },
+  ].map((item) => ({
+    ...item,
+    percent: total > 0 ? Math.round((item.value / total) * 100) : 0,
+  }))
+})
+
+async function load() {
+  const storeId = auth.currentStoreId
+  if (!storeId) {
+    return
+  }
+
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    dashboard.value = await fetchStoreDashboard(storeId)
+  } catch (error) {
+    errorMessage.value = error instanceof ApiError ? error.message : '经营数据加载失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+watch(
+  () => auth.currentStoreId,
+  () => {
+    dashboard.value = null
+    void load()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <div class="dashboard">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">Savor every bite · Clean every plate</p>
-        <h2>把好味道，留在好时光里。</h2>
-        <p class="hero-desc">
-          好食光的工程地基已经就绪。当前是<strong>可运行的项目骨架</strong>，
-          不包含点餐业务实现，后续按核心闭环逐步生长。
+  <div class="dashboard-page">
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">TODAY AT {{ auth.currentStoreName || '门店' }}</p>
+        <h2>今天的门店脉搏</h2>
+        <p class="heading-desc">
+          {{ dashboard?.date || '正在读取日期' }} · 营业额按已支付订单的支付金额统计。
         </p>
-        <div class="hero-actions">
-          <el-button
-            type="primary"
-            size="large"
-            :loading="apiStatus === 'checking'"
-            @click="appStore.checkApi()"
+      </div>
+      <el-button :loading="loading" @click="load">刷新数据</el-button>
+    </section>
+
+    <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
+
+    <div v-if="dashboard" v-loading="loading" class="dashboard-content">
+      <section class="metric-grid">
+        <article class="metric-card is-primary">
+          <span class="metric-label">今日营业额</span>
+          <strong>{{ formatMoney(dashboard.revenue_amount) }}</strong>
+          <small>已支付 {{ dashboard.paid_order_count }} 单</small>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">今日客单价</span>
+          <strong>{{ formatMoney(dashboard.average_ticket_amount) }}</strong>
+          <small>平均每笔已支付订单</small>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">今日下单</span>
+          <strong>{{ dashboard.order_count }}<i>单</i></strong>
+          <small>含待支付与已关闭订单</small>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">桌台总数</span>
+          <strong>{{ dashboard.table_counts.total }}<i>桌</i></strong>
+          <small>空闲 {{ dashboard.table_counts.free }} · 占用 {{ dashboard.table_counts.occupied }}</small>
+        </article>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Service rhythm</p>
+            <h3>出餐节奏</h3>
+          </div>
+          <RouterLink v-if="auth.can('orders.view')" to="/orders" class="text-link">进入订单工作台 →</RouterLink>
+        </div>
+        <div class="queue-grid">
+          <RouterLink
+            v-for="card in queueCards"
+            :key="card.status"
+            :to="auth.can('orders.view') ? '/orders' : '/dashboard'"
+            class="queue-card"
           >
-            检查 API 状态
-          </el-button>
-          <span class="api-state" :class="`is-${apiStatus}`">
-            <i></i>{{ apiMessage }}
-          </span>
-        </div>
-        <p v-if="traceId" class="trace">TRACE ID · {{ traceId }}</p>
-      </div>
-      <div class="hero-stamp" aria-hidden="true">
-        <span>好食光</span>
-        <small>SAVOR<br />TIME</small>
-      </div>
-    </section>
-
-    <section class="section-block">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Three ends, one foundation</p>
-          <h3>三端分工</h3>
-        </div>
-        <span class="section-note">Monorepo · api / uniapp / admin</span>
-      </div>
-
-      <div class="architecture-grid">
-        <article class="arch-card">
-          <div class="arch-number">API</div>
-          <h4>业务与数据中枢</h4>
-          <p class="arch-stack">Laravel 13 · PHP 8.5 · MySQL · Redis</p>
-          <p class="arch-desc">
-            REST API，分层为 Controller → Service → Repository；统一响应结构与链路追踪。
-          </p>
-          <div class="tags">
-            <el-tag effect="plain" type="warning">/api/health</el-tag>
-            <el-tag effect="plain">traceId</el-tag>
-          </div>
-        </article>
-
-        <article class="arch-card featured">
-          <div class="arch-number">MINI</div>
-          <h4>顾客端 · 商家端</h4>
-          <p class="arch-stack">UniApp · Vue 3 · TypeScript · Pinia</p>
-          <p class="arch-desc">
-            同一工程承载顾客点餐与商家接单，主包保持精简，业务按域分包扩展。
-          </p>
-          <div class="tags">
-            <el-tag effect="plain" type="warning">微信小程序</el-tag>
-            <el-tag effect="plain">H5 预览</el-tag>
-          </div>
-        </article>
-
-        <article class="arch-card">
-          <div class="arch-number">ADMIN</div>
-          <h4>平台 / 总部后台</h4>
-          <p class="arch-stack">Vue 3 · TypeScript · Vite · Element Plus</p>
-          <p class="arch-desc">
-            面向多门店运营、财务对账与系统配置的 PC 管理端，当前已具备布局与路由基础。
-          </p>
-          <div class="tags">
-            <el-tag effect="plain" type="warning">Router</el-tag>
-            <el-tag effect="plain">Pinia</el-tag>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <div class="two-columns">
-      <section class="panel">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">Already in place</p>
-            <h3>本轮已就绪</h3>
-          </div>
-          <span class="count">04</span>
-        </div>
-        <ul class="foundation-list">
-          <li v-for="([title, desc], index) in foundations" :key="title">
-            <span class="check">✓</span>
-            <span class="list-copy">
-              <strong>{{ title }}</strong>
-              <small>{{ desc }}</small>
+            <span class="queue-count">{{ card.count }}</span>
+            <span class="queue-copy">
+              <strong>{{ card.label }}</strong>
+              <small>{{ card.hint }}</small>
             </span>
-            <span class="list-index">{{ String(index + 1).padStart(2, '0') }}</span>
-          </li>
-        </ul>
+            <span class="queue-arrow">↗</span>
+          </RouterLink>
+        </div>
       </section>
 
-      <section class="panel panel-roadmap">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">What comes next</p>
-            <h3>接下来的核心闭环</h3>
+      <div class="lower-grid">
+        <section class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Floor status</p>
+              <h3>桌台状态</h3>
+            </div>
+            <RouterLink v-if="auth.can('tables.manage')" to="/tables" class="text-link">桌台管理 →</RouterLink>
           </div>
-          <span class="count">→</span>
-        </div>
-        <ol class="roadmap">
-          <li v-for="([step, title, desc]) in roadmap" :key="step">
-            <span class="step">{{ step }}</span>
-            <span class="list-copy">
-              <strong>{{ title }}</strong>
-              <small>{{ desc }}</small>
-            </span>
-          </li>
-        </ol>
-        <p class="panel-foot">
-          范围、状态机、幂等与上线门槛以
-          <code>docs/plan.md</code> 和 <code>docs/sql.md</code> 为准。
-        </p>
-      </section>
+          <div class="table-total">
+            <strong>{{ dashboard.table_counts.total }}</strong>
+            <span>张桌台</span>
+          </div>
+          <div v-for="metric in tableMetrics" :key="metric.tone" class="table-metric">
+            <div class="table-metric-label">
+              <span><i class="tone-dot" :class="metric.tone"></i>{{ metric.label }}</span>
+              <strong>{{ metric.value }}</strong>
+            </div>
+            <div class="progress-track">
+              <span :class="metric.tone" :style="{ width: `${metric.percent}%` }"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel dishes-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Popular today</p>
+              <h3>今日热销</h3>
+            </div>
+            <RouterLink v-if="auth.can('menu.manage')" to="/menu" class="text-link">菜单管理 →</RouterLink>
+          </div>
+          <div v-if="dashboard.top_dishes.length === 0" class="empty-note">
+            今天还没有已支付订单，热销榜会在第一笔成交后出现。
+          </div>
+          <ol v-else class="dish-ranking">
+            <li v-for="(dish, index) in dashboard.top_dishes" :key="dish.dish_name">
+              <span class="rank">{{ String(index + 1).padStart(2, '0') }}</span>
+              <span class="rank-name">
+                <strong>{{ dish.dish_name }}</strong>
+                <small>售出 {{ dish.quantity }} 份</small>
+              </span>
+              <strong class="rank-amount">{{ formatMoney(dish.amount) }}</strong>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </div>
+
+    <div v-else-if="loading" class="loading-panel">正在读取今日经营数据…</div>
+    <div v-else class="loading-panel">
+      暂无经营数据。{{ errorMessage ? '请稍后重试。' : '' }}
     </div>
   </div>
 </template>
 
 <style scoped>
-.dashboard {
+.dashboard-page {
   display: grid;
-  gap: 36px;
+  gap: 26px;
 }
 
-.hero {
-  position: relative;
-  display: flex;
-  min-height: 252px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  overflow: hidden;
-  padding: 38px 44px;
-  border: 1px solid #f3d5c0;
-  border-radius: 22px;
-  background:
-    radial-gradient(circle at 84% 18%, rgba(255, 196, 134, 0.52), transparent 28%),
-    linear-gradient(122deg, #fff8ef 0%, #ffe8d8 100%);
-  box-shadow: 0 18px 45px -32px rgba(154, 78, 38, 0.35);
-}
-
-.hero::after {
-  position: absolute;
-  right: 18%;
-  bottom: -89px;
-  width: 218px;
-  height: 218px;
-  border: 1px solid rgba(225, 121, 62, 0.15);
-  border-radius: 50%;
-  content: '';
-}
-
-.hero-copy {
-  position: relative;
-  z-index: 1;
-  max-width: 720px;
-}
-
-.hero h2 {
-  margin: 0 0 13px;
-  color: #352219;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
-  font-size: clamp(27px, 3.15vw, 43px);
-  line-height: 1.3;
-  letter-spacing: -0.025em;
-}
-
-.hero-desc {
-  max-width: 615px;
-  margin: 0;
-  color: #705d50;
-  font-size: 14px;
-  line-height: 1.9;
-}
-
-.hero-desc strong {
-  color: #8d3e1c;
-  font-weight: 600;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  margin-top: 22px;
-}
-
-.hero-actions :deep(.el-button--primary) {
-  --el-button-bg-color: #d85a27;
-  --el-button-border-color: #d85a27;
-  --el-button-hover-bg-color: #bd4c1f;
-  --el-button-hover-border-color: #bd4c1f;
-  --el-button-active-bg-color: #a9431b;
-  --el-button-active-border-color: #a9431b;
-  border-radius: 9px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.api-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #725e50;
-  font-size: 12px;
-}
-
-.api-state i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #b6a597;
-}
-
-.api-state.is-checking i {
-  background: #d79935;
-  animation: pulse 1.2s ease-in-out infinite;
-}
-
-.api-state.is-online {
-  color: #3f6d52;
-}
-
-.api-state.is-online i {
-  background: #4f8c69;
-  box-shadow: 0 0 0 4px rgba(79, 140, 105, 0.12);
-}
-
-.api-state.is-offline {
-  color: #a44a30;
-}
-
-.api-state.is-offline i {
-  background: #c15336;
-}
-
-.trace {
-  margin: 10px 0 0;
-  color: #9d7560;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 10px;
-  letter-spacing: 0.05em;
-  word-break: break-all;
-}
-
-.hero-stamp {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  flex: 0 0 auto;
-  width: 146px;
-  height: 146px;
-  place-content: center;
-  justify-items: center;
-  border: 1px solid rgba(166, 83, 41, 0.38);
-  border-radius: 50%;
-  color: #a44d28;
-  transform: rotate(7deg);
-}
-
-.hero-stamp::before {
-  position: absolute;
-  inset: 8px;
-  border: 1px dashed rgba(166, 83, 41, 0.3);
-  border-radius: 50%;
-  content: '';
-}
-
-.hero-stamp span {
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
-  font-size: 27px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.hero-stamp small {
-  margin-top: 7px;
-  font-family: Georgia, serif;
-  font-size: 10px;
-  line-height: 1.15;
-  letter-spacing: 0.19em;
-  text-align: center;
-}
-
+.page-heading,
 .section-heading,
 .panel-heading {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
-  margin-bottom: 16px;
+}
+
+.page-heading h2 {
+  margin: 0;
+  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -0.02em;
+}
+
+.heading-desc {
+  margin: 10px 0 0;
+  color: #887668;
+  font-size: 13px;
+}
+
+.error-box {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #f0cabc;
+  border-radius: 10px;
+  color: #aa4627;
+  background: #fff4ec;
+  font-size: 13px;
+}
+
+.dashboard-content {
+  display: grid;
+  gap: 26px;
+}
+
+.metric-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.metric-card {
+  display: grid;
+  min-height: 154px;
+  align-content: space-between;
+  gap: 10px;
+  padding: 21px 22px;
+  border: 1px solid #e9ded2;
+  border-radius: 16px;
+  background: rgba(255, 253, 249, 0.88);
+  box-shadow: 0 10px 26px rgba(70, 50, 36, 0.035);
+}
+
+.metric-card.is-primary {
+  border-color: transparent;
+  color: #fff7ed;
+  background: linear-gradient(135deg, #51301e, #b5552b);
+}
+
+.metric-label {
+  color: #867365;
+  font-size: 12px;
+}
+
+.metric-card.is-primary .metric-label,
+.metric-card.is-primary small {
+  color: #e8c9b2;
+}
+
+.metric-card strong {
+  font-family: Georgia, 'Songti SC', serif;
+  font-size: clamp(26px, 2.5vw, 35px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.metric-card strong i {
+  margin-left: 5px;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.metric-card small {
+  color: #938173;
+  font-size: 11px;
 }
 
 .section-heading h3,
 .panel-heading h3 {
   margin: 0;
-  color: #33261e;
   font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
-  font-size: 23px;
+  font-size: 22px;
   letter-spacing: -0.01em;
 }
 
-.section-heading .eyebrow,
-.panel-heading .eyebrow {
-  margin-bottom: 5px;
-  color: #a88572;
-  font-size: 9px;
-}
-
-.section-note,
-.count {
-  color: #99897e;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 10px;
-  letter-spacing: 0.03em;
-}
-
-.architecture-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 15px;
-}
-
-.arch-card {
-  position: relative;
-  min-height: 208px;
-  padding: 23px 22px 20px;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: rgba(255, 253, 249, 0.88);
-  transition:
-    transform 0.25s,
-    box-shadow 0.25s;
-}
-
-.arch-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 15px 32px -25px rgba(63, 38, 23, 0.38);
-}
-
-.arch-card.featured {
-  border-color: #e7b99c;
-  background: linear-gradient(145deg, #fffdf9, #fff3e9);
-}
-
-.arch-number {
-  margin-bottom: 23px;
-  color: #b7663e;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.17em;
-}
-
-.arch-card h4 {
-  margin: 0 0 7px;
-  color: #33261e;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.arch-stack {
-  margin: 0 0 13px;
-  color: #af6746;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 10px;
-  line-height: 1.6;
-}
-
-.arch-desc {
-  margin: 0;
-  color: #7c6c5f;
+.text-link {
+  padding-top: 5px;
+  color: #b25730;
   font-size: 12px;
-  line-height: 1.8;
+  white-space: nowrap;
 }
 
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 15px;
+.text-link:hover {
+  color: #7f381e;
 }
 
-.tags :deep(.el-tag) {
-  height: 22px;
-  padding: 0 7px;
-  border-color: #e8dacc;
-  border-radius: 4px;
-  color: #8c7260;
-  background: transparent;
-  font-size: 10px;
-}
-
-.tags :deep(.el-tag--warning) {
-  border-color: #e9c9b6;
-  color: #a95734;
-}
-
-.two-columns {
+.queue-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.queue-card {
+  display: flex;
+  align-items: center;
   gap: 15px;
+  padding: 18px 20px;
+  border: 1px solid #e9ded2;
+  border-radius: 14px;
+  background: #fffdf9;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.queue-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(70, 50, 36, 0.07);
+}
+
+.queue-count {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  color: #a14723;
+  background: #fff0e3;
+  font-family: Georgia, serif;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.queue-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.queue-copy strong,
+.queue-copy small {
+  display: block;
+}
+
+.queue-copy strong {
+  font-size: 13px;
+}
+
+.queue-copy small {
+  margin-top: 5px;
+  color: #938173;
+  font-size: 11px;
+}
+
+.queue-arrow {
+  color: #b8a594;
+  font-size: 17px;
+}
+
+.lower-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
 }
 
 .panel {
-  padding: 25px 26px 21px;
-  border: 1px solid var(--line);
-  border-radius: 15px;
+  padding: 23px 24px;
+  border: 1px solid #e9ded2;
+  border-radius: 16px;
   background: rgba(255, 253, 249, 0.9);
 }
 
-.panel-roadmap {
-  background: #f1f4ee;
-  border-color: #dce4d9;
+.table-total {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 23px 0 21px;
 }
 
-.panel-heading {
-  align-items: flex-start;
-  margin-bottom: 13px;
+.table-total strong {
+  font-family: Georgia, serif;
+  font-size: 42px;
+  line-height: 1;
 }
 
-.foundation-list,
-.roadmap {
+.table-total span {
+  color: #887668;
+  font-size: 12px;
+}
+
+.table-metric + .table-metric {
+  margin-top: 15px;
+}
+
+.table-metric-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  color: #78685c;
+  font-size: 12px;
+}
+
+.table-metric-label span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tone-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6f9a7f;
+}
+
+.tone-dot.occupied {
+  background: #e17a43;
+}
+
+.tone-dot.cleaning {
+  background: #d4a32c;
+}
+
+.progress-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #f0e7dc;
+}
+
+.progress-track span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: #7ba089;
+}
+
+.progress-track span.occupied {
+  background: #e27a45;
+}
+
+.progress-track span.cleaning {
+  background: #d6a630;
+}
+
+.dish-ranking {
   display: grid;
   gap: 0;
-  margin: 0;
+  margin: 18px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.foundation-list li,
-.roadmap li {
+.dish-ranking li {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 55px;
-  border-bottom: 1px solid rgba(226, 214, 200, 0.67);
+  padding: 11px 0;
+  border-top: 1px solid #f0e8de;
 }
 
-.foundation-list li:last-child,
-.roadmap li:last-child {
-  border-bottom: 0;
+.dish-ranking li:first-child {
+  border-top: 0;
 }
 
-.check {
-  display: grid;
-  flex: 0 0 auto;
-  width: 21px;
-  height: 21px;
-  place-items: center;
-  border: 1px solid #d7baa5;
-  border-radius: 50%;
-  color: #b35e35;
-  font-size: 11px;
-}
-
-.list-copy {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-
-.list-copy strong {
-  color: #4a382c;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.list-copy small {
-  color: #918074;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.list-index {
-  margin-left: auto;
-  color: #c1ad9e;
+.rank {
+  color: #c4a992;
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-size: 11px;
 }
 
-.step {
-  flex: 0 0 auto;
-  color: #709074;
+.rank-name {
+  min-width: 0;
+  flex: 1;
+}
+
+.rank-name strong,
+.rank-name small {
+  display: block;
+}
+
+.rank-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.rank-name small {
+  margin-top: 3px;
+  color: #9b897b;
+  font-size: 11px;
+}
+
+.rank-amount {
   font-family: Georgia, serif;
   font-size: 15px;
-  font-style: italic;
 }
 
-.roadmap .list-copy strong {
-  color: #37503f;
+.empty-note {
+  margin-top: 21px;
+  padding: 20px 16px;
+  border: 1px dashed #e7d7c5;
+  border-radius: 10px;
+  color: #938173;
+  font-size: 12px;
+  line-height: 1.8;
 }
 
-.roadmap .list-copy small {
-  color: #819083;
+.loading-panel {
+  padding: 50px 20px;
+  border: 1px dashed #e3d5c4;
+  border-radius: 14px;
+  color: #948172;
+  background: rgba(255, 253, 249, 0.65);
+  font-size: 13px;
+  text-align: center;
 }
 
-.panel-foot {
-  margin: 15px 0 0;
-  padding-top: 13px;
-  border-top: 1px dashed #d3ded1;
-  color: #839184;
-  font-size: 11px;
-  line-height: 1.75;
-}
-
-code {
-  padding: 2px 5px;
-  border-radius: 3px;
-  color: #56705a;
-  background: rgba(116, 145, 117, 0.12);
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 10px;
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-
-  50% {
-    opacity: 1;
-  }
-}
-
-@media (max-width: 1180px) {
-  .architecture-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .arch-card {
-    min-height: auto;
+@media (max-width: 1120px) {
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 760px) {
-  .hero {
-    align-items: flex-start;
-    padding: 28px 25px;
+  .queue-grid,
+  .lower-grid {
+    grid-template-columns: 1fr;
   }
+}
 
-  .hero-stamp {
-    display: none;
-  }
-
-  .two-columns {
+@media (max-width: 480px) {
+  .metric-grid {
     grid-template-columns: 1fr;
   }
 
-  .section-note {
-    display: none;
+  .page-heading {
+    align-items: center;
+  }
+
+  .heading-desc {
+    max-width: 230px;
+    line-height: 1.7;
   }
 }
 </style>

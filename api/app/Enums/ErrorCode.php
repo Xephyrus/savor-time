@@ -35,6 +35,9 @@ enum ErrorCode: int
     case WechatPayNotConfigured = 50330;
     case InvalidCredentials = 40110;
     case TableCannotClean = 40922;
+    case CategoryNotFound = 40430;
+    case CategoryHasDishes = 40970;
+    case LastSkuCannotDelete = 40971;
 
     public function httpStatus(): int
     {
@@ -43,11 +46,11 @@ enum ErrorCode: int
             self::BadRequest => 400,
             self::Unauthenticated, self::WechatAuthFailed, self::InvalidRefreshToken, self::InvalidCredentials => 401,
             self::Forbidden => 403,
-            self::NotFound, self::StoreUnavailable, self::TableNotFound => 404,
+            self::NotFound, self::StoreUnavailable, self::TableNotFound, self::CategoryNotFound => 404,
             self::MethodNotAllowed => 405,
             self::IdempotencyInProgress, self::TableOccupied, self::TableUnavailable, self::OutOfStock,
             self::OrderCannotCancel, self::InvalidOrderTransition, self::OrderNotPayable, self::OrderExpired,
-            self::TableCannotClean => 409,
+            self::TableCannotClean, self::CategoryHasDishes, self::LastSkuCannotDelete => 409,
             self::ValidationFailed, self::SkuUnavailable, self::CartEmpty => 422,
             self::TooManyRequests => 429,
             self::InternalError => 500,
@@ -89,6 +92,9 @@ enum ErrorCode: int
             self::WechatPayNotConfigured => '微信支付尚未配置',
             self::InvalidCredentials => '邮箱或密码错误',
             self::TableCannotClean => '占用中的桌台不能直接清台',
+            self::CategoryNotFound => '菜品分类不存在或不属于当前门店',
+            self::CategoryHasDishes => '分类下还有菜品，无法删除',
+            self::LastSkuCannotDelete => '菜品至少需要保留一个规格',
         };
     }
 

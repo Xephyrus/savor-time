@@ -10,6 +10,11 @@ use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\MerchantOrderController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\StoreCategoryController;
+use App\Http\Controllers\Api\StoreDashboardController;
+use App\Http\Controllers\Api\StoreDishController;
+use App\Http\Controllers\Api\StoreDishSkuController;
+use App\Http\Controllers\Api\StoreMenuController;
 use App\Http\Controllers\Api\StoreTableController;
 use Illuminate\Support\Facades\Route;
 
@@ -57,4 +62,16 @@ Route::middleware('auth.jwt')->group(function (): void {
 
     Route::get('/store/tables', [StoreTableController::class, 'index'])->name('api.store.tables.index');
     Route::post('/store/tables/{table}/clean', [StoreTableController::class, 'clean'])->name('api.store.tables.clean');
+
+    Route::get('/store/dashboard', StoreDashboardController::class)->name('api.store.dashboard');
+    Route::get('/store/menu', [StoreMenuController::class, 'show'])->name('api.store.menu.show');
+    Route::post('/store/categories', [StoreCategoryController::class, 'store'])->name('api.store.categories.store');
+    Route::patch('/store/categories/{category}', [StoreCategoryController::class, 'update'])->name('api.store.categories.update');
+    Route::delete('/store/categories/{category}', [StoreCategoryController::class, 'destroy'])->name('api.store.categories.destroy');
+    Route::post('/store/dishes', [StoreDishController::class, 'store'])->name('api.store.dishes.store');
+    Route::patch('/store/dishes/{dish}', [StoreDishController::class, 'update'])->name('api.store.dishes.update');
+    Route::delete('/store/dishes/{dish}', [StoreDishController::class, 'destroy'])->name('api.store.dishes.destroy');
+    Route::post('/store/dishes/{dish}/skus', [StoreDishSkuController::class, 'store'])->name('api.store.dishes.skus.store');
+    Route::patch('/store/skus/{sku}', [StoreDishSkuController::class, 'update'])->name('api.store.skus.update');
+    Route::delete('/store/skus/{sku}', [StoreDishSkuController::class, 'destroy'])->name('api.store.skus.destroy');
 });
