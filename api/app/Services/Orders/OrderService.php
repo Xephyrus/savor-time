@@ -18,6 +18,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Services\Cart\CartService;
 use App\Services\Marketing\CouponService;
+use App\Services\Marketing\MemberPointService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -29,6 +30,7 @@ final class OrderService
         private readonly OrderStateMachine $stateMachine,
         private readonly CartService $cart,
         private readonly CouponService $coupons,
+        private readonly MemberPointService $points,
     ) {}
 
     /**
@@ -188,7 +190,16 @@ final class OrderService
                 );
             }
 
-            $discountAmount = $couponResult['discount'] ?? 0;
+            $couponDiscount = $couponResult['discount'] ?? 0;
+            $amountAfterCoupon = $totalAmount - $couponDiscount;
+            $pointsResult = $this->points->resolveForOrder(
+                $user,
+                (int) $store->getKey(),
+                (int) ($data['points_to_use'] ?? 0),
+                $amountAfterCoupon,
+            );
+            $pointsUsed = $pointsResult['points'];
+            $discountAmount = $couponDiscount + $pointsUsed;
             $expiresAt = $now->copy()->addMinutes(max(1, (int) config('savor.order.payment_timeout_minutes', 15)));
             $order = Order::query()->create([
                 'order_no' => $this->generateOrderNo(),
@@ -206,6 +217,8 @@ final class OrderService
                 'refund_amount' => 0,
                 'coupon_id' => $couponResult !== null ? $couponResult['coupon']->getKey() : null,
                 'user_coupon_id' => $couponResult !== null ? $couponResult['user_coupon']->getKey() : null,
+                'points_used' => $pointsUsed,
+                'points_earned' => 0,
                 'remark' => $data['remark'] ?? null,
                 'tableware_count' => (int) ($data['tableware_count'] ?? 0),
                 'dining_count' => (int) ($data['dining_count'] ?? 1),
@@ -214,6 +227,10 @@ final class OrderService
 
             if ($couponResult !== null) {
                 $this->coupons->markUsed($couponResult['user_coupon'], $order);
+            }
+
+            if ($pointsUsed > 0) {
+                $this->points->redeemForOrder($pointsResult['account'], $pointsUsed, $order);
             }
 
             foreach ($lines as $line) {
@@ -346,6 +363,8 @@ final class OrderService
             'order_no' => $order->order_no,
             'pickup_code' => $order->pickup_code,
             'user_coupon_id' => $order->user_coupon_id,
+            'points_used' => $order->points_used,
+            'points_earned' => $order->points_earned,
             'store_id' => $order->store_id,
             'table_id' => $order->table_id,
             'table_no' => $order->table_no,
@@ -496,6 +515,7 @@ final class OrderService
         }
 
         $this->coupons->restoreForOrder($order);
+        $this->points->restoreUsedForClosedOrder($order);
 
         if ($order->table_id === null) {
             return;

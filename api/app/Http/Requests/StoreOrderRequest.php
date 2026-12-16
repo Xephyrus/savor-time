@@ -42,6 +42,7 @@ class StoreOrderRequest extends FormRequest
             'dining_count' => ['nullable', 'integer', 'min:1', 'max:50'],
             'coupon_id' => ['nullable', 'integer', 'min:1'],
             'user_coupon_id' => ['nullable', 'integer', 'min:1'],
+            'points_to_use' => ['nullable', 'integer', 'min:0', 'max:100000000'],
         ];
     }
 

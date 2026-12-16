@@ -109,6 +109,8 @@ export interface CustomerOrder {
   order_no: string
   pickup_code: string | null
   user_coupon_id: number | null
+  points_used: number
+  points_earned: number
   store_id: number
   table_id: number | null
   table_no: string | null
@@ -167,6 +169,24 @@ export interface CreateOrderPayload {
   tableware_count?: number
   dining_count?: number
   user_coupon_id?: number
+  points_to_use?: number
+}
+
+export interface MemberPointTransaction {
+  id: number
+  order_id: number | null
+  points: number
+  type: number
+  type_label: string
+  remark: string | null
+  created_at: string | null
+}
+
+export interface MemberPointSummary {
+  store_id: number
+  points: number
+  lifetime_points: number
+  transactions: MemberPointTransaction[]
 }
 
 export interface CouponSummary {

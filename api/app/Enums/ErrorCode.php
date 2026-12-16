@@ -49,6 +49,7 @@ enum ErrorCode: int
     case CouponExhausted = 42232;
     case CouponClaimLimit = 42233;
     case CouponHasClaims = 40991;
+    case InsufficientPoints = 42240;
 
     public function httpStatus(): int
     {
@@ -66,6 +67,7 @@ enum ErrorCode: int
             self::OrderNotReadyToComplete, self::PickupCodeInvalid => 409,
             self::ValidationFailed, self::SkuUnavailable, self::CartEmpty, self::CouponInvalid,
             self::CouponNotApplicable, self::CouponExhausted, self::CouponClaimLimit => 422,
+            self::InsufficientPoints => 422,
             self::TooManyRequests => 429,
             self::InternalError => 500,
             self::PaymentGatewayError => 502,
@@ -120,6 +122,7 @@ enum ErrorCode: int
             self::CouponExhausted => '优惠券已领完',
             self::CouponClaimLimit => '已达到该优惠券的领取上限',
             self::CouponHasClaims => '优惠券已有领取记录，请改为停用',
+            self::InsufficientPoints => '积分不足或超过本单可用积分',
         };
     }
 

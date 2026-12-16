@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { fetchCart } from '@/api/cart'
 import { fetchMyCoupons } from '@/api/coupon'
+import { fetchMemberPoints } from '@/api/member'
 import { createOrder } from '@/api/order'
 import { ApiRequestError } from '@/api/request'
 import { useAuthStore } from '@/stores/auth'
@@ -10,6 +11,7 @@ import { useDiningStore } from '@/stores/dining'
 import type {
   CartSummary,
   CreateOrderPayload,
+  MemberPointSummary,
   UserCoupon,
 } from '@/types/customer'
 import { formatPrice, generateClientToken } from '@/utils/format'
@@ -34,6 +36,8 @@ const diningCount = ref(2)
 const loadedOnce = ref(false)
 const coupons = ref<UserCoupon[]>([])
 const selectedUserCouponId = ref<number | null>(null)
+const pointsSummary = ref<MemberPointSummary | null>(null)
+const usePoints = ref(false)
 
 const canDineIn = computed(() => dining.context.tableId !== null)
 const items = computed(() => cart.value?.items ?? [])
@@ -50,7 +54,20 @@ const couponDiscount = computed(() => {
   const item = selectedCoupon.value
   return item ? couponDiscountFor(item) : 0
 })
-const payableAmount = computed(() => Math.max(0, totalAmount.value - couponDiscount.value))
+const maxUsablePoints = computed(() => {
+  const balance = pointsSummary.value?.points ?? 0
+
+  if (balance <= 0) {
+    return 0
+  }
+
+  const availableAmount = Math.max(0, totalAmount.value - couponDiscount.value - 1)
+
+  return Math.min(balance, availableAmount)
+})
+const pointsDiscount = computed(() => (usePoints.value ? maxUsablePoints.value : 0))
+const totalDiscount = computed(() => couponDiscount.value + pointsDiscount.value)
+const payableAmount = computed(() => Math.max(0, totalAmount.value - totalDiscount.value))
 
 function goMenu() {
   if (getCurrentPages().length > 1) {
@@ -130,10 +147,43 @@ function chooseCoupon(item: UserCoupon) {
   }
 
   selectedUserCouponId.value = selectedUserCouponId.value === item.id ? null : item.id
+
+  if (maxUsablePoints.value <= 0) {
+    usePoints.value = false
+  }
 }
 
 function goCoupons() {
   uni.navigateTo({ url: '/pages/coupons/coupons' })
+}
+
+async function loadPoints() {
+  const storeId = dining.context.storeId
+
+  if (!storeId || !auth.isLoggedIn) {
+    pointsSummary.value = null
+    usePoints.value = false
+    return
+  }
+
+  try {
+    pointsSummary.value = await fetchMemberPoints(storeId)
+    if (maxUsablePoints.value <= 0) {
+      usePoints.value = false
+    }
+  } catch {
+    pointsSummary.value = null
+    usePoints.value = false
+  }
+}
+
+function togglePoints() {
+  if (maxUsablePoints.value <= 0) {
+    toast('本单暂无可使用的积分')
+    return
+  }
+
+  usePoints.value = !usePoints.value
 }
 
 async function loadCart() {
@@ -166,6 +216,7 @@ async function handleLogin() {
   if (loggedIn) {
     await loadCart()
     await loadCoupons()
+    await loadPoints()
   }
 }
 
@@ -184,6 +235,7 @@ async function initialize() {
 
   await loadCart()
   await loadCoupons()
+  await loadPoints()
 }
 
 function chooseOrderType(type: number) {
@@ -215,6 +267,7 @@ function cartSignature(): string {
     orderType.value,
     cart.value?.total_amount ?? 0,
     selectedUserCouponId.value ?? 0,
+    pointsDiscount.value,
     itemSignature,
   ].join('|')
 }
@@ -292,6 +345,10 @@ async function submitOrder() {
     payload.user_coupon_id = selectedUserCouponId.value
   }
 
+  if (usePoints.value && maxUsablePoints.value > 0) {
+    payload.points_to_use = maxUsablePoints.value
+  }
+
   submitting.value = true
   errorMessage.value = ''
 
@@ -318,6 +375,7 @@ onLoad(() => {
 onShow(() => {
   if (loadedOnce.value && auth.isLoggedIn) {
     void loadCoupons()
+    void loadPoints()
   }
 })
 </script>
@@ -454,6 +512,28 @@ onShow(() => {
         </view>
       </view>
 
+      <view class="section-card">
+        <view class="points-heading">
+          <view>
+            <text class="section-label">积分抵扣</text>
+            <text v-if="pointsSummary" class="points-desc">
+              {{ pointsSummary.points > 0 ? `可用 ${pointsSummary.points} 积分，本单最多抵扣 ${formatPrice(maxUsablePoints)}` : '完成消费后可获得积分' }}
+            </text>
+            <text v-else class="points-desc">积分余额暂时无法读取</text>
+          </view>
+          <view
+            class="points-toggle"
+            :class="{ active: usePoints, disabled: maxUsablePoints <= 0 }"
+            @click="togglePoints"
+          >
+            {{ usePoints ? '已使用' : (maxUsablePoints > 0 ? '使用积分' : '不可用') }}
+          </view>
+        </view>
+        <text v-if="pointsSummary && pointsSummary.points > 0" class="points-note">
+          1 积分抵扣 ¥0.01，订单支付完成后按实付金额每满 ¥1 获得积分（实际以门店积分为准）。
+        </text>
+      </view>
+
       <view v-if="isDineIn" class="section-card">
         <view class="preference-row">
           <view class="preference-copy">
@@ -486,7 +566,7 @@ onShow(() => {
         </view>
         <view class="summary-row">
           <text>优惠</text>
-          <text v-if="couponDiscount > 0" class="summary-discount">-{{ formatPrice(couponDiscount) }}</text>
+          <text v-if="totalDiscount > 0" class="summary-discount">-{{ formatPrice(totalDiscount) }}</text>
           <text v-else class="summary-muted">暂无优惠</text>
         </view>
         <view class="summary-total">
@@ -871,6 +951,54 @@ onShow(() => {
   border-color: #cf6636;
   background: #cf6636;
   font-weight: 700;
+}
+
+.points-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
+}
+
+.points-desc {
+  display: block;
+  margin-top: 8rpx;
+  color: #a18b79;
+  font-size: 22rpx;
+  line-height: 1.55;
+}
+
+.points-toggle {
+  flex: 0 0 auto;
+  padding: 11rpx 21rpx;
+  border: 1rpx solid #d28a5d;
+  border-radius: 999rpx;
+  color: #a04a25;
+  background: #fff6ec;
+  font-size: 23rpx;
+  font-weight: 600;
+}
+
+.points-toggle.active {
+  border-color: #cf6636;
+  color: #fff8ef;
+  background: #cf6636;
+}
+
+.points-toggle.disabled {
+  border-color: #decfc0;
+  color: #ad9d8f;
+  background: #f5eee6;
+}
+
+.points-note {
+  display: block;
+  margin-top: 15rpx;
+  padding-top: 13rpx;
+  border-top: 1rpx dashed #eaded1;
+  color: #a18b79;
+  font-size: 20rpx;
+  line-height: 1.65;
 }
 
 .preference-row {

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\MemberPointController;
 use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\MerchantOrderController;
 use App\Http\Controllers\Api\OrderController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Api\StoreCouponController;
 use App\Http\Controllers\Api\StoreDashboardController;
 use App\Http\Controllers\Api\StoreDishController;
 use App\Http\Controllers\Api\StoreDishSkuController;
+use App\Http\Controllers\Api\StoreMemberPointController;
 use App\Http\Controllers\Api\StoreMenuController;
 use App\Http\Controllers\Api\StorePrintJobController;
 use App\Http\Controllers\Api\StoreReportController;
@@ -46,6 +48,7 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/coupons/{coupon}/claim', [CouponController::class, 'claim'])
         ->middleware('throttle:30,1')
         ->name('api.coupons.claim');
+    Route::get('/member/points', MemberPointController::class)->name('api.member.points');
     Route::get('/admin/auth/me', [AdminAuthController::class, 'me'])->name('api.admin.auth.me');
 
     Route::get('/stores/{store}/cart', [CartController::class, 'show'])->name('api.cart.show');
@@ -85,6 +88,7 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/store/coupons', [StoreCouponController::class, 'store'])->name('api.store.coupons.store');
     Route::patch('/store/coupons/{coupon}', [StoreCouponController::class, 'update'])->name('api.store.coupons.update');
     Route::delete('/store/coupons/{coupon}', [StoreCouponController::class, 'destroy'])->name('api.store.coupons.destroy');
+    Route::post('/store/members/points/adjust', StoreMemberPointController::class)->name('api.store.members.points.adjust');
 
     Route::get('/store/tables', [StoreTableController::class, 'index'])->name('api.store.tables.index');
     Route::post('/store/tables/{table}/clean', [StoreTableController::class, 'clean'])->name('api.store.tables.clean');

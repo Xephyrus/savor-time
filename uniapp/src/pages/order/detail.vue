@@ -470,6 +470,10 @@ onPullDownRefresh(() => {
             <text>优惠</text>
             <text>-{{ formatPrice(order.discount_amount) }}</text>
           </view>
+          <view v-if="order.points_used > 0" class="amount-row points">
+            <text>其中积分抵扣</text>
+            <text>-{{ formatPrice(order.points_used) }}</text>
+          </view>
           <view class="amount-row total">
             <text>应付金额</text>
             <text class="total-value">{{ formatPrice(order.pay_amount) }}</text>
@@ -477,6 +481,10 @@ onPullDownRefresh(() => {
           <view v-if="order.paid_amount > 0" class="amount-row paid">
             <text>已支付</text>
             <text>{{ formatPrice(order.paid_amount) }}</text>
+          </view>
+          <view v-if="order.points_earned > 0" class="amount-row points-earned">
+            <text>本单获得积分</text>
+            <text>+{{ order.points_earned }} 积分</text>
           </view>
         </view>
       </view>

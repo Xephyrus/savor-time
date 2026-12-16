@@ -42,4 +42,8 @@ return [
         'base_retry_seconds' => (int) env('PRINT_RETRY_BASE_SECONDS', 30),
     ],
 
+    'points' => [
+        'earn_per_yuan' => (int) env('POINTS_EARN_PER_YUAN', 1),
+    ],
+
 ];
