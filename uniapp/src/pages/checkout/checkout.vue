@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { fetchCart } from '@/api/cart'
+import { fetchMyCoupons } from '@/api/coupon'
 import { createOrder } from '@/api/order'
 import { ApiRequestError } from '@/api/request'
 import { useAuthStore } from '@/stores/auth'
@@ -9,6 +10,7 @@ import { useDiningStore } from '@/stores/dining'
 import type {
   CartSummary,
   CreateOrderPayload,
+  UserCoupon,
 } from '@/types/customer'
 import { formatPrice, generateClientToken } from '@/utils/format'
 
@@ -30,6 +32,8 @@ const orderType = ref(dining.context.tableId ? 1 : 2)
 const tablewareCount = ref(2)
 const diningCount = ref(2)
 const loadedOnce = ref(false)
+const coupons = ref<UserCoupon[]>([])
+const selectedUserCouponId = ref<number | null>(null)
 
 const canDineIn = computed(() => dining.context.tableId !== null)
 const items = computed(() => cart.value?.items ?? [])
@@ -37,6 +41,16 @@ const totalQuantity = computed(() => cart.value?.total_quantity ?? 0)
 const totalAmount = computed(() => cart.value?.total_amount ?? 0)
 const isDineIn = computed(() => orderType.value === 1 && canDineIn.value)
 const emptyCart = computed(() => loadedOnce.value && !loading.value && items.value.length === 0)
+const selectedCoupon = computed(() =>
+  selectedUserCouponId.value === null
+    ? null
+    : coupons.value.find((item) => item.id === selectedUserCouponId.value) ?? null,
+)
+const couponDiscount = computed(() => {
+  const item = selectedCoupon.value
+  return item ? couponDiscountFor(item) : 0
+})
+const payableAmount = computed(() => Math.max(0, totalAmount.value - couponDiscount.value))
 
 function goMenu() {
   if (getCurrentPages().length > 1) {
@@ -48,6 +62,78 @@ function goMenu() {
 
 function toast(message: string) {
   uni.showToast({ title: message, icon: 'none', duration: 2200 })
+}
+
+function couponDiscountFor(item: UserCoupon): number {
+  if (item.status !== 0 || !item.usable_now || !item.coupon) {
+    return 0
+  }
+
+  if (totalAmount.value < item.coupon.min_order_amount) {
+    return 0
+  }
+
+  return Math.min(item.coupon.amount, Math.max(0, totalAmount.value - 1))
+}
+
+function couponDisabled(item: UserCoupon): boolean {
+  return couponDiscountFor(item) <= 0
+}
+
+function couponMeta(item: UserCoupon): string {
+  const coupon = item.coupon
+
+  if (!coupon || !item.usable_now) {
+    return '已过期或已停用'
+  }
+
+  if (totalAmount.value < coupon.min_order_amount) {
+    return `满 ${formatPrice(coupon.min_order_amount)} 可用`
+  }
+
+  return coupon.min_order_amount > 0
+    ? `满 ${formatPrice(coupon.min_order_amount)} 可用`
+    : '无门槛使用'
+}
+
+async function loadCoupons() {
+  const storeId = dining.context.storeId
+
+  if (!storeId || !auth.isLoggedIn) {
+    coupons.value = []
+    selectedUserCouponId.value = null
+    return
+  }
+
+  try {
+    const result = await fetchMyCoupons(storeId, 'unused')
+    coupons.value = result.items
+
+    if (
+      selectedUserCouponId.value !== null
+      && (
+        selectedCoupon.value === null
+        || couponDisabled(selectedCoupon.value)
+      )
+    ) {
+      selectedUserCouponId.value = null
+    }
+  } catch {
+    // Keep checkout usable even when the coupon list cannot be loaded.
+  }
+}
+
+function chooseCoupon(item: UserCoupon) {
+  if (couponDisabled(item)) {
+    toast(couponMeta(item))
+    return
+  }
+
+  selectedUserCouponId.value = selectedUserCouponId.value === item.id ? null : item.id
+}
+
+function goCoupons() {
+  uni.navigateTo({ url: '/pages/coupons/coupons' })
 }
 
 async function loadCart() {
@@ -79,6 +165,7 @@ async function handleLogin() {
 
   if (loggedIn) {
     await loadCart()
+    await loadCoupons()
   }
 }
 
@@ -96,6 +183,7 @@ async function initialize() {
   }
 
   await loadCart()
+  await loadCoupons()
 }
 
 function chooseOrderType(type: number) {
@@ -126,6 +214,7 @@ function cartSignature(): string {
     dining.context.tableId ?? 0,
     orderType.value,
     cart.value?.total_amount ?? 0,
+    selectedUserCouponId.value ?? 0,
     itemSignature,
   ].join('|')
 }
@@ -195,6 +284,14 @@ async function submitOrder() {
     payload.remark = remark.value.trim()
   }
 
+  if (
+    selectedUserCouponId.value !== null
+    && selectedCoupon.value !== null
+    && !couponDisabled(selectedCoupon.value)
+  ) {
+    payload.user_coupon_id = selectedUserCouponId.value
+  }
+
   submitting.value = true
   errorMessage.value = ''
 
@@ -216,6 +313,12 @@ async function submitOrder() {
 
 onLoad(() => {
   void initialize()
+})
+
+onShow(() => {
+  if (loadedOnce.value && auth.isLoggedIn) {
+    void loadCoupons()
+  }
 })
 </script>
 
@@ -312,6 +415,45 @@ onLoad(() => {
         />
       </view>
 
+      <view class="section-card">
+        <view class="section-heading">
+          <text class="section-label">优惠券</text>
+          <text class="coupon-link" @click="goCoupons">
+            {{ coupons.length > 0 ? '去领更多 →' : '去领券 →' }}
+          </text>
+        </view>
+        <view v-if="coupons.length === 0" class="coupon-empty">
+          暂无可用的优惠券，去领券中心看看有什么优惠吧。
+        </view>
+        <view v-else class="coupon-options">
+          <view
+            v-for="item in coupons"
+            :key="item.id"
+            class="coupon-option"
+            :class="{
+              active: selectedUserCouponId === item.id,
+              disabled: couponDisabled(item),
+            }"
+            @click="chooseCoupon(item)"
+          >
+            <view class="coupon-option-value">
+              <text class="coupon-option-currency">¥</text>
+              <text class="coupon-option-number">{{ ((item.coupon?.amount ?? 0) / 100).toFixed(2) }}</text>
+            </view>
+            <view class="coupon-option-copy">
+              <text class="coupon-option-name">{{ item.coupon?.name || '优惠券' }}</text>
+              <text class="coupon-option-meta">{{ couponMeta(item) }}</text>
+              <text v-if="!couponDisabled(item)" class="coupon-option-save">
+                本单可减 {{ formatPrice(couponDiscountFor(item)) }}
+              </text>
+            </view>
+            <view class="coupon-check" :class="{ checked: selectedUserCouponId === item.id }">
+              {{ selectedUserCouponId === item.id ? '✓' : '' }}
+            </view>
+          </view>
+        </view>
+      </view>
+
       <view v-if="isDineIn" class="section-card">
         <view class="preference-row">
           <view class="preference-copy">
@@ -344,11 +486,12 @@ onLoad(() => {
         </view>
         <view class="summary-row">
           <text>优惠</text>
-          <text class="summary-muted">暂无优惠</text>
+          <text v-if="couponDiscount > 0" class="summary-discount">-{{ formatPrice(couponDiscount) }}</text>
+          <text v-else class="summary-muted">暂无优惠</text>
         </view>
         <view class="summary-total">
           <text>应付合计</text>
-          <text class="total-price">{{ formatPrice(totalAmount) }}</text>
+          <text class="total-price">{{ formatPrice(payableAmount) }}</text>
         </view>
       </view>
 
@@ -360,7 +503,7 @@ onLoad(() => {
         <view class="submit-bar">
           <view class="submit-amount">
             <text class="submit-label">应付</text>
-            <text class="submit-price">{{ formatPrice(totalAmount) }}</text>
+            <text class="submit-price">{{ formatPrice(payableAmount) }}</text>
           </view>
           <button
             class="submit-button"
@@ -621,6 +764,115 @@ onLoad(() => {
   color: #b6a08e;
 }
 
+.coupon-link {
+  color: #b25730;
+  font-size: 23rpx;
+}
+
+.coupon-empty {
+  margin-top: 17rpx;
+  padding: 23rpx 20rpx;
+  border: 1rpx dashed #e6d6c4;
+  border-radius: 16rpx;
+  color: #a18c7b;
+  background: #fff8f1;
+  font-size: 22rpx;
+  line-height: 1.7;
+}
+
+.coupon-options {
+  display: grid;
+  gap: 11rpx;
+  margin-top: 17rpx;
+}
+
+.coupon-option {
+  display: flex;
+  align-items: center;
+  gap: 15rpx;
+  padding: 17rpx 18rpx;
+  border: 1rpx solid #e8d8c6;
+  border-radius: 18rpx;
+  background: #fbf4ea;
+}
+
+.coupon-option.active {
+  border-color: #d27948;
+  background: #fff0e0;
+  box-shadow: inset 0 0 0 1rpx #d27948;
+}
+
+.coupon-option.disabled {
+  opacity: 0.55;
+}
+
+.coupon-option-value {
+  display: flex;
+  width: 118rpx;
+  flex: 0 0 auto;
+  align-items: baseline;
+  justify-content: center;
+  color: #a74c25;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+}
+
+.coupon-option-currency {
+  margin-right: 1rpx;
+  font-size: 21rpx;
+}
+
+.coupon-option-number {
+  font-size: 35rpx;
+}
+
+.coupon-option-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2rpx;
+}
+
+.coupon-option-name {
+  overflow: hidden;
+  color: #5b4130;
+  font-size: 25rpx;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coupon-option-meta {
+  color: #a48d7b;
+  font-size: 20rpx;
+}
+
+.coupon-option-save {
+  color: #a5502a;
+  font-size: 21rpx;
+}
+
+.coupon-check {
+  display: flex;
+  width: 38rpx;
+  height: 38rpx;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 2rpx solid #d3bda9;
+  border-radius: 50%;
+  color: #fff8ef;
+  font-size: 23rpx;
+  box-sizing: border-box;
+}
+
+.coupon-check.checked {
+  border-color: #cf6636;
+  background: #cf6636;
+  font-weight: 700;
+}
+
 .preference-row {
   display: flex;
   align-items: center;
@@ -704,6 +956,11 @@ onLoad(() => {
 
 .summary-muted {
   color: #b19b89;
+}
+
+.summary-discount {
+  color: #a64b25;
+  font-weight: 600;
 }
 
 .summary-total {

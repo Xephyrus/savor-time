@@ -53,6 +53,16 @@
         "backgroundColor": "#fbf5ed",
         "enablePullDownRefresh": true
       }
+    },
+    {
+      "path": "pages/coupons/coupons",
+      "style": {
+        "navigationBarTitleText": "领券中心",
+        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#fbf5ed",
+        "enablePullDownRefresh": true
+      }
     }
   ],
   "globalStyle": {

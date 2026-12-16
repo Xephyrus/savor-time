@@ -56,6 +56,10 @@ function goOrders() {
   uni.navigateTo({ url: '/pages/orders/orders' })
 }
 
+function goCoupons() {
+  uni.navigateTo({ url: '/pages/coupons/coupons' })
+}
+
 function selectCategory(categoryId: number) {
   activeCategoryId.value = categoryId
 }
@@ -260,6 +264,7 @@ onPullDownRefresh(() => {
           </view>
         </view>
         <view class="head-actions">
+          <text class="head-link" @click="goCoupons">领券</text>
           <text class="head-link" @click="goOrders">我的订单</text>
           <text class="head-link" @click="goHome">重新扫码</text>
         </view>

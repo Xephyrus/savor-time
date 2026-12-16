@@ -108,6 +108,7 @@ export interface CustomerOrderItem {
 export interface CustomerOrder {
   order_no: string
   pickup_code: string | null
+  user_coupon_id: number | null
   store_id: number
   table_id: number | null
   table_no: string | null
@@ -165,4 +166,45 @@ export interface CreateOrderPayload {
   remark?: string
   tableware_count?: number
   dining_count?: number
+  user_coupon_id?: number
+}
+
+export interface CouponSummary {
+  id: number
+  name: string
+  type: number
+  type_label: string
+  amount: number
+  min_order_amount: number
+  starts_at: string | null
+  ends_at: string | null
+  status: number
+}
+
+export interface AvailableCoupon extends CouponSummary {
+  store_id: number
+  total_quantity: number
+  per_user_limit: number
+  issued_count: number
+  remaining_count: number | null
+  created_at: string | null
+}
+
+export interface AvailableCouponList {
+  items: AvailableCoupon[]
+}
+
+export interface UserCoupon {
+  id: number
+  coupon_id: number
+  status: number
+  status_label: string
+  order_id: number | null
+  used_at: string | null
+  usable_now: boolean
+  coupon: CouponSummary | null
+}
+
+export interface UserCouponList {
+  items: UserCoupon[]
 }
