@@ -342,6 +342,7 @@ final class OrderService
             'paid_at' => $order->paid_at?->toIso8601String(),
             'completed_at' => $order->completed_at?->toIso8601String(),
             'created_at' => $order->created_at?->toIso8601String(),
+            'version' => $order->version,
             'items' => $order->items->map(static function (OrderItem $item): array {
                 return [
                     'id' => $item->getKey(),

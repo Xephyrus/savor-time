@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\MenuController;
+use App\Http\Controllers\Api\MerchantOrderController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\StoreTableController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('api.health');
@@ -20,10 +23,14 @@ Route::post('/auth/wechat', [AuthController::class, 'wechat'])
 Route::post('/auth/refresh', [AuthController::class, 'refresh'])
     ->middleware('throttle:30,1')
     ->name('api.auth.refresh');
+Route::post('/admin/auth/login', [AdminAuthController::class, 'login'])
+    ->middleware('throttle:10,1')
+    ->name('api.admin.auth.login');
 
 Route::middleware('auth.jwt')->group(function (): void {
     Route::get('/auth/me', [AuthController::class, 'me'])->name('api.auth.me');
     Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
+    Route::get('/admin/auth/me', [AdminAuthController::class, 'me'])->name('api.admin.auth.me');
 
     Route::get('/stores/{store}/cart', [CartController::class, 'show'])->name('api.cart.show');
     Route::put('/stores/{store}/cart/items/{sku}', [CartController::class, 'updateItem'])->name('api.cart.items.update');
@@ -41,4 +48,13 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/orders/{orderNo}/cancel', [OrderController::class, 'cancel'])
         ->middleware('throttle:20,1')
         ->name('api.orders.cancel');
+
+    Route::get('/store/orders', [MerchantOrderController::class, 'index'])->name('api.store.orders.index');
+    Route::get('/store/orders/{orderNo}', [MerchantOrderController::class, 'show'])->name('api.store.orders.show');
+    Route::post('/store/orders/{orderNo}/accept', [MerchantOrderController::class, 'accept'])->name('api.store.orders.accept');
+    Route::post('/store/orders/{orderNo}/ready', [MerchantOrderController::class, 'ready'])->name('api.store.orders.ready');
+    Route::post('/store/orders/{orderNo}/complete', [MerchantOrderController::class, 'complete'])->name('api.store.orders.complete');
+
+    Route::get('/store/tables', [StoreTableController::class, 'index'])->name('api.store.tables.index');
+    Route::post('/store/tables/{table}/clean', [StoreTableController::class, 'clean'])->name('api.store.tables.clean');
 });

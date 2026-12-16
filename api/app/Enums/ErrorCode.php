@@ -33,18 +33,21 @@ enum ErrorCode: int
     case PaymentNotificationInvalid = 40030;
     case PaymentGatewayError = 50210;
     case WechatPayNotConfigured = 50330;
+    case InvalidCredentials = 40110;
+    case TableCannotClean = 40922;
 
     public function httpStatus(): int
     {
         return match ($this) {
             self::Success => 200,
             self::BadRequest => 400,
-            self::Unauthenticated, self::WechatAuthFailed, self::InvalidRefreshToken => 401,
+            self::Unauthenticated, self::WechatAuthFailed, self::InvalidRefreshToken, self::InvalidCredentials => 401,
             self::Forbidden => 403,
             self::NotFound, self::StoreUnavailable, self::TableNotFound => 404,
             self::MethodNotAllowed => 405,
             self::IdempotencyInProgress, self::TableOccupied, self::TableUnavailable, self::OutOfStock,
-            self::OrderCannotCancel, self::InvalidOrderTransition, self::OrderNotPayable, self::OrderExpired => 409,
+            self::OrderCannotCancel, self::InvalidOrderTransition, self::OrderNotPayable, self::OrderExpired,
+            self::TableCannotClean => 409,
             self::ValidationFailed, self::SkuUnavailable, self::CartEmpty => 422,
             self::TooManyRequests => 429,
             self::InternalError => 500,
@@ -84,6 +87,8 @@ enum ErrorCode: int
             self::PaymentNotificationInvalid => '支付通知校验失败',
             self::PaymentGatewayError => '支付服务暂时不可用，请稍后重试',
             self::WechatPayNotConfigured => '微信支付尚未配置',
+            self::InvalidCredentials => '邮箱或密码错误',
+            self::TableCannotClean => '占用中的桌台不能直接清台',
         };
     }
 
