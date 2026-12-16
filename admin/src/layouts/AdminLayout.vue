@@ -17,6 +17,7 @@ const allModules = [
   { path: '/reports', label: '经营报表', mark: '报表', permission: 'reports.view', index: '07' },
   { path: '/print-jobs', label: '打印任务', mark: '打印', permission: 'orders.view', index: '08' },
   { path: '/staff', label: '员工管理', mark: '员工', permission: 'staff.manage', index: '09' },
+  { path: '/store-settings', label: '门店设置', mark: '门店', permission: 'staff.manage', index: '10' },
 ]
 
 const modules = computed(() =>

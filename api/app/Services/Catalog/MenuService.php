@@ -11,6 +11,9 @@ use App\Models\DiningTable;
 use App\Models\Dish;
 use App\Models\DishSku;
 use App\Models\Store;
+use App\Support\Type;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 final class MenuService
@@ -70,6 +73,7 @@ final class MenuService
             $this->cacheKey((int) $store->getKey()),
             max(1, (int) config('savor.menu_cache_seconds', 300)),
             function () use ($store): array {
+                /** @var EloquentCollection<int, Category> $categoryModels */
                 $categoryModels = Category::query()
                     ->where('store_id', $store->getKey())
                     ->where('status', 1)
@@ -77,6 +81,7 @@ final class MenuService
                     ->orderBy('id')
                     ->get();
 
+                /** @var Collection<int|string, EloquentCollection<int, Dish>> $dishesByCategory */
                 $dishesByCategory = Dish::query()
                     ->where('store_id', $store->getKey())
                     ->where('status', 1)
@@ -90,14 +95,19 @@ final class MenuService
                     ->get()
                     ->groupBy('category_id');
 
-                return $categoryModels->map(static function (Category $category) use ($dishesByCategory): array {
-                    $dishes = $dishesByCategory->get($category->getKey(), collect());
+                return $categoryModels->map(static function (mixed $category) use ($dishesByCategory): array {
+                    $category = Type::as($category, Category::class);
+
+                    /** @var EloquentCollection<int, Dish> $dishes */
+                    $dishes = $dishesByCategory->get($category->getKey(), new EloquentCollection);
 
                     return [
                         'id' => $category->getKey(),
                         'name' => $category->name,
                         'sort' => $category->sort,
-                        'dishes' => $dishes->map(static function (Dish $dish): array {
+                        'dishes' => $dishes->map(static function (mixed $dish): array {
+                            $dish = Type::as($dish, Dish::class);
+
                             return [
                                 'id' => $dish->getKey(),
                                 'name' => $dish->name,
@@ -105,7 +115,9 @@ final class MenuService
                                 'cover_url' => $dish->cover_url,
                                 'price' => $dish->price,
                                 'is_recommend' => (bool) $dish->is_recommend,
-                                'skus' => $dish->skus->map(static function (DishSku $sku): array {
+                                'skus' => $dish->skus->map(static function (mixed $sku): array {
+                                    $sku = Type::as($sku, DishSku::class);
+
                                     return [
                                         'id' => $sku->getKey(),
                                         'spec_name' => $sku->spec_name,
@@ -128,7 +140,7 @@ final class MenuService
                 'name' => $store->name,
                 'address' => $store->address,
                 'contact_phone' => $store->contact_phone,
-                'business_hours' => $store->business_hours,
+                'business_hours' => $this->formatBusinessHours($store->business_hours),
             ],
             'table' => $table instanceof DiningTable ? [
                 'id' => $table->getKey(),
@@ -144,6 +156,20 @@ final class MenuService
     public function forget(int $storeId): void
     {
         Cache::forget($this->cacheKey($storeId));
+    }
+
+    private function formatBusinessHours(mixed $hours): ?string
+    {
+        if (! is_array($hours)) {
+            return is_string($hours) && $hours !== '' ? $hours : null;
+        }
+
+        $open = $hours['open'] ?? null;
+        $close = $hours['close'] ?? null;
+
+        return is_string($open) && $open !== '' && is_string($close) && $close !== ''
+            ? "{$open} - {$close}"
+            : null;
     }
 
     private function cacheKey(int $storeId): string

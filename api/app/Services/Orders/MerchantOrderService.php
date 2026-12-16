@@ -13,6 +13,7 @@ use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\Admin\StoreAccessService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 final class MerchantOrderService
@@ -118,7 +119,7 @@ final class MerchantOrderService
             StorePermission::OrdersComplete,
             OrderStatus::Ready,
             OrderStatus::Completed,
-            ['completed_at' => now()],
+            ['completed_at' => new Carbon],
         );
     }
 
@@ -149,7 +150,7 @@ final class MerchantOrderService
             }
 
             $updated = $this->stateMachine->transition($order, OrderStatus::Completed, [
-                'completed_at' => now(),
+                'completed_at' => new Carbon,
             ]);
             $this->markTableNeedsCleaning($updated);
 

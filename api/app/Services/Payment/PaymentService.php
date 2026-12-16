@@ -17,6 +17,7 @@ use App\Services\Marketing\CouponService;
 use App\Services\Marketing\MemberPointService;
 use App\Services\Orders\OrderStateMachine;
 use App\Services\Printing\PrintService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 final class PaymentService
@@ -199,7 +200,7 @@ final class PaymentService
                 throw new BizException(ErrorCode::PaymentNotificationInvalid);
             }
 
-            $now = now();
+            $now = new Carbon;
             $order = $this->stateMachine->transition($order, OrderStatus::Paid, [
                 'paid_amount' => $amount,
                 'paid_at' => $now,

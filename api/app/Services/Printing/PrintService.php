@@ -6,7 +6,9 @@ namespace App\Services\Printing;
 
 use App\Contracts\PrinterGateway;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\PrintJob;
+use App\Support\Type;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -34,7 +36,9 @@ final class PrintService
             'tableware_count' => $order->tableware_count,
             'pay_amount' => $order->pay_amount,
             'remark' => $order->remark,
-            'items' => $order->items->map(static function ($item): array {
+            'items' => $order->items->map(static function (mixed $item): array {
+                $item = Type::as($item, OrderItem::class);
+
                 return [
                     'dish_name' => $item->dish_name,
                     'spec_name' => $item->spec_name,

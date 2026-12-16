@@ -14,8 +14,9 @@ use App\Models\Store;
 use App\Models\User;
 use App\Models\UserCoupon;
 use App\Services\Admin\StoreAccessService;
-use Carbon\Carbon;
+use App\Support\Type;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 final class CouponService
@@ -41,7 +42,7 @@ final class CouponService
 
         return [
             'items' => $query->get()
-                ->map(fn (Coupon $coupon): array => $this->presentCoupon($coupon))
+                ->map(fn (mixed $coupon): array => $this->presentCoupon(Type::as($coupon, Coupon::class)))
                 ->values()
                 ->all(),
         ];
@@ -140,7 +141,9 @@ final class CouponService
             ->get();
 
         return [
-            'items' => $coupons->map(fn (Coupon $coupon): array => $this->presentCoupon($coupon))->all(),
+            'items' => $coupons->map(
+                fn (mixed $coupon): array => $this->presentCoupon(Type::as($coupon, Coupon::class))
+            )->all(),
         ];
     }
 
@@ -218,7 +221,9 @@ final class CouponService
 
         return [
             'items' => $query->get()
-                ->map(fn (UserCoupon $userCoupon): array => $this->presentUserCoupon($userCoupon))
+                ->map(fn (mixed $userCoupon): array => $this->presentUserCoupon(
+                    Type::as($userCoupon, UserCoupon::class)
+                ))
                 ->values()
                 ->all(),
         ];

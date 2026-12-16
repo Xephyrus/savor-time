@@ -70,6 +70,12 @@ const router = createRouter({
           component: () => import('@/views/StaffView.vue'),
           meta: { title: '员工管理', permission: 'staff.manage' },
         },
+        {
+          path: 'store-settings',
+          name: 'store-settings',
+          component: () => import('@/views/StoreSettingsView.vue'),
+          meta: { title: '门店设置', permission: 'staff.manage' },
+        },
       ],
     },
     {

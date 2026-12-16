@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Dish;
 use App\Models\DishSku;
+use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;

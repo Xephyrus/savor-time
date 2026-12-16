@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\StoreCouponController;
 use App\Http\Controllers\Api\StoreDashboardController;
 use App\Http\Controllers\Api\StoreDishController;
 use App\Http\Controllers\Api\StoreDishSkuController;
+use App\Http\Controllers\Api\StoreManagementController;
 use App\Http\Controllers\Api\StoreMemberPointController;
 use App\Http\Controllers\Api\StoreMenuController;
 use App\Http\Controllers\Api\StorePrintJobController;
@@ -50,6 +51,9 @@ Route::middleware('auth.jwt')->group(function (): void {
         ->name('api.coupons.claim');
     Route::get('/member/points', MemberPointController::class)->name('api.member.points');
     Route::get('/admin/auth/me', [AdminAuthController::class, 'me'])->name('api.admin.auth.me');
+    Route::post('/stores', [StoreManagementController::class, 'store'])->name('api.stores.store');
+    Route::get('/store/profile', [StoreManagementController::class, 'show'])->name('api.store.profile.show');
+    Route::patch('/store/profile', [StoreManagementController::class, 'update'])->name('api.store.profile.update');
 
     Route::get('/stores/{store}/cart', [CartController::class, 'show'])->name('api.cart.show');
     Route::put('/stores/{store}/cart/items/{sku}', [CartController::class, 'updateItem'])->name('api.cart.items.update');

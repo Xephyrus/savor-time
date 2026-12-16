@@ -13,6 +13,7 @@ use App\Models\Order;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Admin\StoreAccessService;
+use App\Support\Type;
 use Illuminate\Support\Facades\DB;
 
 final class MemberPointService
@@ -45,7 +46,11 @@ final class MemberPointService
             'store_id' => $storeId,
             'points' => $account?->points ?? 0,
             'lifetime_points' => $account?->lifetime_points ?? 0,
-            'transactions' => $transactions->map(fn (MemberPointTransaction $transaction): array => $this->presentTransaction($transaction))->all(),
+            'transactions' => $transactions->map(
+                fn (mixed $transaction): array => $this->presentTransaction(
+                    Type::as($transaction, MemberPointTransaction::class)
+                )
+            )->all(),
         ];
     }
 

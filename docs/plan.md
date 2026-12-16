@@ -176,6 +176,9 @@ UI 组件库建议：
 - **DTO/校验**：入参用验证器或 DTO，出参不直接返回数据库裸模型（防敏感字段泄露）
 - 数据库迁移：用 Phinx 或 ThinkPHP/Laravel Migration，禁止手动改线上表
 - 兼容性检查：涉及 MySQL 9.7 / Redis 8.8 的特性必须标注“生产最低依赖版本”
+- **日期时间与 Collection 类型约定**（避免 PHP 语言服务 PHP0410 / PHP0447）：详见 [PHP 代码约定](php-conventions.md)
+  - 写入 Eloquent datetime 属性用 `new \Illuminate\Support\Carbon`，查询/比较继续用 `now()`
+  - Eloquent `Collection::map` 回调参数用 `mixed`，再用 `App\Support\Type::as()` 收窄
 
 ### 2. 前端规范（TS / Vue3）
 

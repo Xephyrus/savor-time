@@ -208,6 +208,30 @@ export interface StoreCouponPayload {
   status?: number
 }
 
+export interface StoreProfile {
+  id: number
+  name: string
+  contact_phone: string | null
+  address: string | null
+  business_hours_open: string | null
+  business_hours_close: string | null
+  business_hours: string | null
+  status: number
+}
+
+export interface StoreProfilePayload {
+  name?: string
+  contact_phone?: string | null
+  address?: string | null
+  business_hours_open?: string | null
+  business_hours_close?: string | null
+}
+
+export interface StoreCreateResult {
+  store: StoreProfile
+  role: string
+}
+
 export interface StoreTable {
   id: number
   store_id: number

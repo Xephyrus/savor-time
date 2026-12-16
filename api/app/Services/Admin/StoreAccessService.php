@@ -9,6 +9,7 @@ use App\Enums\StorePermission;
 use App\Exceptions\BizException;
 use App\Models\StoreUser;
 use App\Models\User;
+use App\Support\Type;
 use Illuminate\Support\Collection;
 
 final class StoreAccessService
@@ -84,7 +85,9 @@ final class StoreAccessService
     public function presentMemberships(User $user): array
     {
         return $this->memberships($user)
-            ->map(static function (StoreUser $membership): array {
+            ->map(static function (mixed $membership): array {
+                $membership = Type::as($membership, StoreUser::class);
+
                 return [
                     'store_id' => $membership->store_id,
                     'store_name' => $membership->store?->name,

@@ -31,11 +31,28 @@ Use Laravel helpers and query methods when they communicate intent more directly
 | `Session::get('cart')` | `session('cart')` |
 | `$request->session()->get('cart')` | `session('cart')` |
 | `return Redirect::back()` | `return back()` |
-| `Carbon::now()` | `now()` |
+| `Carbon::now()` in queries / comparisons | `now()` |
 | `->where('column', '=', 1)` | `->where('column', 1)` |
 | `->orderBy('created_at', 'desc')` | `->latest()` |
 | `->orderBy('created_at', 'asc')` | `->oldest()` |
 | `->first()?->name` | `->value('name')` when only that value is needed |
+
+### Datetime values for Eloquent attributes
+
+`now()` returns `Carbon\CarbonInterface`, while Eloquent datetime attributes are typed as `Illuminate\Support\Carbon|null`. Assigning `now()` to a model property triggers PHP language server warning PHP0410.
+
+- Prefer `now()` for query bindings, comparisons, cache TTL, and JWT timestamps.
+- When writing an Eloquent datetime attribute (or a local `$now` that will be persisted as one), use `new \Illuminate\Support\Carbon` and `use Illuminate\Support\Carbon`.
+- Prefer `Illuminate\Support\Carbon` over `Carbon\Carbon` for model-related datetime work.
+
+```php
+use Illuminate\Support\Carbon;
+
+$user->last_login_at = new Carbon;
+$now = new Carbon;
+```
+
+Project detail: `docs/php-conventions.md`.
 
 Use typed request accessors such as `$request->string()`, `$request->integer()`, and `$request->boolean()` when their coercion matches the operation.
 

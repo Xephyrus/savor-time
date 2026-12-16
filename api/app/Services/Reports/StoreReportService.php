@@ -12,7 +12,7 @@ use App\Models\Order;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Admin\StoreAccessService;
-use Carbon\Carbon;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 final class StoreReportService

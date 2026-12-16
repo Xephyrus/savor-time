@@ -13,6 +13,7 @@ use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\Admin\StoreAccessService;
+use App\Support\Type;
 use Illuminate\Support\Facades\DB;
 
 final class TableService
@@ -45,7 +46,9 @@ final class TableService
             ->get();
 
         return [
-            'items' => $tables->map(fn (DiningTable $table): array => $this->presentTable($table))->all(),
+            'items' => $tables->map(
+                fn (mixed $table): array => $this->presentTable(Type::as($table, DiningTable::class))
+            )->all(),
         ];
     }
 

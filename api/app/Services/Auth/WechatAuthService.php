@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Auth;
 
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 final class WechatAuthService
@@ -37,7 +38,7 @@ final class WechatAuthService
         }
 
         $user->unionid = $session['unionid'] ?? $user->unionid;
-        $user->last_login_at = now();
+        $user->last_login_at = new Carbon;
         $user->save();
 
         return $user;

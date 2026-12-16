@@ -1,0 +1,25 @@
+---
+description: PHP/Laravel typing conventions for datetime and Eloquent Collection map callbacks
+globs: api/**/*.php
+alwaysApply: false
+---
+
+# PHP typing conventions
+
+Follow `docs/php-conventions.md`.
+
+## Datetime
+
+- Assign Eloquent datetime attributes with `new \Illuminate\Support\Carbon` (`use Illuminate\Support\Carbon`).
+- Keep using `now()` for queries, comparisons, cache TTL, and JWT timestamps.
+- Prefer `Illuminate\Support\Carbon` over `Carbon\Carbon` for model-related datetime values.
+
+## Eloquent Collection::map
+
+- Callback parameter type: `mixed` (not the concrete model).
+- Narrow with `App\Support\Type::as($value, Model::class)` before use.
+
+## PHP6613 (too many types)
+
+- Keep transaction closures thin; extract named private methods.
+- Split large create/update flows so one method does not accumulate too many local types.

@@ -16,6 +16,9 @@ import type {
   StoreOrder,
   StoreOrderList,
   StoreReport,
+  StoreProfile,
+  StoreProfilePayload,
+  StoreCreateResult,
   StoreCoupon,
   StoreCouponList,
   StoreCouponPayload,
@@ -138,6 +141,18 @@ export function updateStoreCoupon(couponId: number, payload: StoreCouponPayload)
 
 export function deleteStoreCoupon(couponId: number) {
   return apiDelete<null>(`/store/coupons/${couponId}`)
+}
+
+export function fetchStoreProfile(storeId: number) {
+  return apiGet<StoreProfile>('/store/profile', { params: { store_id: storeId } })
+}
+
+export function updateStoreProfile(storeId: number, payload: StoreProfilePayload) {
+  return apiPatch<StoreProfile>('/store/profile', { store_id: storeId, ...payload })
+}
+
+export function createStore(payload: StoreProfilePayload & { name: string }) {
+  return apiPost<StoreCreateResult>('/stores', payload)
 }
 
 export function fetchStoreTables(storeId: number) {

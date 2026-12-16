@@ -1,5 +1,25 @@
 # Collection best practices
 
+## Narrow Eloquent `map` callback types
+
+Some PHP language servers treat Eloquent `Collection` items as `\stdClass`. Typing the callback parameter as a concrete model (for example `User $user`) triggers PHP0447.
+
+In this project:
+
+1. Type the callback parameter as `mixed`.
+2. Narrow immediately with `App\Support\Type::as($value, Model::class)`.
+
+```php
+use App\Support\Type;
+
+$items = $users
+    ->map(fn (mixed $user): array => $this->present(Type::as($user, User::class)))
+    ->values()
+    ->all();
+```
+
+Do not remove the runtime narrow just to silence the warning. Project detail: `docs/php-conventions.md`.
+
 ## Use higher-order messages for simple operations
 
 Explicit closure:
@@ -16,7 +36,7 @@ Concise equivalent:
 $users->each->markAsVip();
 ```
 
-Higher-order messages work with supported collection methods such as `each`, `map`, `filter`, and `sum`. Use an explicit closure when arguments or nontrivial logic would be clearer.
+Higher-order messages work with supported collection methods such as `each`, `map`, `filter`, and `sum`. Use an explicit closure when arguments or nontrivial logic would be clearer. When the collection comes from Eloquent and the language server warns about callable parameter types, prefer the `mixed` + `Type::as()` pattern above instead of a concrete model parameter.
 
 ## Choose between `cursor()` and `lazy()`
 

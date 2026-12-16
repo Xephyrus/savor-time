@@ -14,6 +14,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Services\Admin\StoreAccessService;
 use App\Services\Catalog\MenuService;
+use App\Support\Type;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -53,12 +54,15 @@ final class StoreMenuService
 
         return [
             'store' => ['id' => $store->getKey(), 'name' => $store->name],
-            'categories' => $categories->map(function (Category $category) use ($dishesByCategory): array {
+            'categories' => $categories->map(function (mixed $category) use ($dishesByCategory): array {
+                $category = Type::as($category, Category::class);
                 $dishes = $dishesByCategory->get($category->getKey(), collect());
 
                 return [
                     ...$this->presentCategory($category),
-                    'dishes' => $dishes->map(fn (Dish $dish): array => $this->presentDish($dish))->values()->all(),
+                    'dishes' => $dishes->map(
+                        fn (mixed $dish): array => $this->presentDish(Type::as($dish, Dish::class))
+                    )->values()->all(),
                 ];
             })->values()->all(),
         ];
@@ -287,7 +291,9 @@ final class StoreMenuService
             'is_recommend' => (bool) $dish->is_recommend,
             'status' => $dish->status,
             'sort' => $dish->sort,
-            'skus' => $dish->skus->map(fn (DishSku $sku): array => $this->presentSku($sku))->values()->all(),
+            'skus' => $dish->skus->map(
+                fn (mixed $sku): array => $this->presentSku(Type::as($sku, DishSku::class))
+            )->values()->all(),
         ];
     }
 

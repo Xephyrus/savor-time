@@ -10,6 +10,8 @@ use App\Enums\StoreRole;
 use App\Exceptions\BizException;
 use App\Models\StoreUser;
 use App\Models\User;
+use App\Support\Type;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -23,6 +25,8 @@ final class StaffService
     public function list(User $user, int $storeId): array
     {
         $this->access->authorize($user, $storeId, StorePermission::StaffManage);
+
+        /** @var Collection<int, StoreUser> $memberships */
         $memberships = StoreUser::query()
             ->where('store_id', $storeId)
             ->with('user')
@@ -31,7 +35,7 @@ final class StaffService
 
         return [
             'items' => $memberships
-                ->map(fn (StoreUser $membership): array => $this->present($membership, $user))
+                ->map(fn (mixed $membership): array => $this->present(Type::as($membership, StoreUser::class), $user))
                 ->values()
                 ->all(),
         ];
