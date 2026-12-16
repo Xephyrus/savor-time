@@ -232,6 +232,30 @@ export interface StoreCreateResult {
   role: string
 }
 
+export interface StoreReview {
+  id: number
+  rating: number
+  content: string | null
+  images: string[]
+  reply: string | null
+  replied_at: string | null
+  created_at: string | null
+  order_no: string | null
+  user: {
+    id: number | null
+    nickname: string
+    avatar_url: string | null
+  }
+}
+
+export interface StoreReviewListResult {
+  items: StoreReview[]
+  total: number
+  page: number
+  per_page: number
+  average_rating: number | null
+}
+
 export interface StoreTable {
   id: number
   store_id: number

@@ -1,7 +1,9 @@
 import { request } from './request'
 import type {
   CreateOrderPayload,
+  CreateOrderReviewPayload,
   CustomerOrder,
+  OrderReview,
   OrderListResult,
 } from '@/types/customer'
 
@@ -34,5 +36,22 @@ export function cancelOrder(orderNo: string) {
   return request<CustomerOrder>({
     url: `/orders/${encodeURIComponent(orderNo)}/cancel`,
     method: 'POST',
+  })
+}
+
+export function fetchOrderReview(orderNo: string) {
+  return request<OrderReview | null>({
+    url: `/orders/${encodeURIComponent(orderNo)}/review`,
+  })
+}
+
+export function createOrderReview(
+  orderNo: string,
+  payload: CreateOrderReviewPayload,
+) {
+  return request<OrderReview>({
+    url: `/orders/${encodeURIComponent(orderNo)}/review`,
+    method: 'POST',
+    data: payload as unknown as Record<string, unknown>,
   })
 }

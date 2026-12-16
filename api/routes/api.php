@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\MerchantOrderController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderPickupController;
+use App\Http\Controllers\Api\OrderReviewController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\StoreCategoryController;
 use App\Http\Controllers\Api\StoreCouponController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Api\StoreMemberPointController;
 use App\Http\Controllers\Api\StoreMenuController;
 use App\Http\Controllers\Api\StorePrintJobController;
 use App\Http\Controllers\Api\StoreReportController;
+use App\Http\Controllers\Api\StoreReviewController;
 use App\Http\Controllers\Api\StoreStaffController;
 use App\Http\Controllers\Api\StoreTableController;
 use Illuminate\Support\Facades\Route;
@@ -71,6 +73,11 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/orders/{orderNo}/cancel', [OrderController::class, 'cancel'])
         ->middleware('throttle:20,1')
         ->name('api.orders.cancel');
+    Route::get('/orders/{orderNo}/review', [OrderReviewController::class, 'show'])
+        ->name('api.orders.review.show');
+    Route::post('/orders/{orderNo}/review', [OrderReviewController::class, 'store'])
+        ->middleware('throttle:30,1')
+        ->name('api.orders.review.store');
 
     Route::get('/store/orders', [MerchantOrderController::class, 'index'])->name('api.store.orders.index');
     Route::get('/store/orders/{orderNo}', [MerchantOrderController::class, 'show'])->name('api.store.orders.show');
@@ -79,6 +86,8 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/store/orders/{orderNo}/complete', [MerchantOrderController::class, 'complete'])->name('api.store.orders.complete');
     Route::post('/store/orders/{orderNo}/verify', OrderPickupController::class)->name('api.store.orders.verify');
     Route::post('/store/orders/{orderNo}/refund', [MerchantOrderController::class, 'refund'])->name('api.store.orders.refund');
+    Route::get('/store/reviews', [StoreReviewController::class, 'index'])->name('api.store.reviews.index');
+    Route::post('/store/reviews/{orderReview}/reply', [StoreReviewController::class, 'reply'])->name('api.store.reviews.reply');
 
     Route::get('/store/print-jobs', [StorePrintJobController::class, 'index'])->name('api.store.print-jobs.index');
     Route::post('/store/print-jobs/{printJob}/retry', [StorePrintJobController::class, 'retry'])->name('api.store.print-jobs.retry');

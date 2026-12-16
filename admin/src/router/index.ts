@@ -76,6 +76,12 @@ const router = createRouter({
           component: () => import('@/views/StoreSettingsView.vue'),
           meta: { title: '门店设置', permission: 'staff.manage' },
         },
+        {
+          path: 'reviews',
+          name: 'reviews',
+          component: () => import('@/views/ReviewsView.vue'),
+          meta: { title: '评价管理', permission: 'orders.view' },
+        },
       ],
     },
     {

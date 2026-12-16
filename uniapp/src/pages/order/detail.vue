@@ -5,7 +5,12 @@ import {
   onPullDownRefresh,
   onShow,
 } from '@dcloudio/uni-app'
-import { cancelOrder, fetchOrderDetail } from '@/api/order'
+import {
+  cancelOrder,
+  createOrderReview,
+  fetchOrderDetail,
+  fetchOrderReview,
+} from '@/api/order'
 import { createOrderPayment } from '@/api/payment'
 import { ApiRequestError } from '@/api/request'
 import { useAuthStore } from '@/stores/auth'
@@ -13,6 +18,7 @@ import { useDiningStore } from '@/stores/dining'
 import type {
   CustomerOrder,
   OrderStatus,
+  OrderReview,
   PaymentParams,
 } from '@/types/customer'
 import { formatDateTime, formatPrice } from '@/utils/format'
@@ -26,12 +32,17 @@ const loadedOnce = ref(false)
 const errorMessage = ref('')
 const paying = ref(false)
 const cancelling = ref(false)
+const review = ref<OrderReview | null>(null)
+const reviewRating = ref(5)
+const reviewContent = ref('')
+const reviewSubmitting = ref(false)
 
 const activeStatuses: OrderStatus[] = ['PAID', 'PREPARING', 'READY']
 const isActive = computed(
   () => Boolean(order.value?.status && activeStatuses.includes(order.value.status)),
 )
 const isWaitPay = computed(() => order.value?.status === 'WAIT_PAY')
+const canReview = computed(() => order.value?.status === 'COMPLETED')
 const timelineSteps = [
   { label: '已支付', desc: '门店已收到订单' },
   { label: '制作中', desc: '后厨正在备餐' },
@@ -162,8 +173,13 @@ async function load(showLoading = true) {
 
   errorMessage.value = ''
 
-  try {
-    order.value = await fetchOrderDetail(orderNo.value)
+      try {
+        order.value = await fetchOrderDetail(orderNo.value)
+        if (order.value.status === 'COMPLETED') {
+          await loadReview()
+        } else {
+          review.value = null
+        }
   } catch (error) {
     errorMessage.value = error instanceof ApiRequestError
       ? error.message
@@ -172,6 +188,43 @@ async function load(showLoading = true) {
     loading.value = false
     loadedOnce.value = true
     uni.stopPullDownRefresh()
+  }
+}
+
+async function loadReview() {
+  if (!orderNo.value) {
+    return
+  }
+
+  try {
+    review.value = await fetchOrderReview(orderNo.value)
+  } catch {
+    review.value = null
+  }
+}
+
+async function submitReview() {
+  if (reviewSubmitting.value || !order.value || review.value) {
+    return
+  }
+
+  reviewSubmitting.value = true
+
+  try {
+    const content = reviewContent.value.trim()
+    review.value = await createOrderReview(order.value.order_no, {
+      rating: reviewRating.value,
+      ...(content ? { content } : {}),
+    })
+    uni.showToast({ title: '感谢你的评价', icon: 'none', duration: 2200 })
+  } catch (error) {
+    uni.showToast({
+      title: error instanceof ApiRequestError ? error.message : '评价提交失败，请稍后重试',
+      icon: 'none',
+      duration: 2200,
+    })
+  } finally {
+    reviewSubmitting.value = false
   }
 }
 
@@ -487,6 +540,58 @@ onPullDownRefresh(() => {
             <text>+{{ order.points_earned }} 积分</text>
           </view>
         </view>
+      </view>
+
+      <view v-if="canReview" class="review-card">
+        <view class="review-heading">
+          <view>
+            <text class="review-title">{{ review ? '我的评价' : '这一餐怎么样？' }}</text>
+            <text class="review-subtitle">{{ review ? '感谢你留下的真实感受' : '点击星星评分，帮助门店做得更好' }}</text>
+          </view>
+          <text class="review-stamp">REVIEW</text>
+        </view>
+        <template v-if="review">
+          <view class="review-stars">
+            <text
+              v-for="star in 5"
+              :key="star"
+              class="review-star"
+              :class="{ active: star <= review.rating }"
+            >★</text>
+          </view>
+          <text v-if="review.content" class="review-content">{{ review.content }}</text>
+          <view v-if="review.reply" class="review-reply">
+            <text class="reply-label">商家回复</text>
+            <text class="reply-content">{{ review.reply }}</text>
+          </view>
+          <text v-else class="review-pending">门店还没有回复，我们会继续改进。</text>
+        </template>
+        <template v-else>
+          <view class="review-stars">
+            <text
+              v-for="star in 5"
+              :key="star"
+              class="review-star"
+              :class="{ active: star <= reviewRating }"
+              @click="reviewRating = star"
+            >★</text>
+          </view>
+          <textarea
+            v-model="reviewContent"
+            class="review-input"
+            maxlength="1000"
+            placeholder="说说菜品口味、出餐速度或服务感受（选填）"
+            placeholder-class="review-placeholder"
+            auto-height
+          />
+          <button
+            class="review-submit"
+            :disabled="reviewSubmitting"
+            @click="submitReview"
+          >
+            {{ reviewSubmitting ? '提交中…' : '提交评价' }}
+          </button>
+        </template>
       </view>
 
       <view class="bottom-actions">
@@ -1012,5 +1117,141 @@ onPullDownRefresh(() => {
   margin-top: 0;
   color: #9a6c4e;
   background: #fff5e9;
+}
+
+.review-card {
+  margin-top: 21rpx;
+  padding: 27rpx 28rpx 29rpx;
+  border: 1rpx solid #ead9c7;
+  border-radius: 24rpx;
+  background: #fffaf3;
+  box-shadow: 0 16rpx 35rpx -32rpx rgba(91, 54, 30, 0.42);
+}
+
+.review-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18rpx;
+}
+
+.review-title {
+  display: block;
+  color: #453020;
+  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
+  font-size: 33rpx;
+  font-weight: 700;
+}
+
+.review-subtitle {
+  display: block;
+  margin-top: 7rpx;
+  color: #a18b79;
+  font-size: 22rpx;
+  line-height: 1.55;
+}
+
+.review-stamp {
+  color: #c59a78;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+}
+
+.review-stars {
+  display: flex;
+  gap: 10rpx;
+  margin-top: 20rpx;
+}
+
+.review-star {
+  color: #e5d8ca;
+  font-size: 53rpx;
+  line-height: 1.15;
+  transition: color 0.15s ease;
+}
+
+.review-star.active {
+  color: #d38a3f;
+}
+
+.review-content {
+  display: block;
+  margin-top: 12rpx;
+  color: #5c4635;
+  font-size: 26rpx;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.review-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  margin-top: 19rpx;
+  padding: 17rpx 19rpx;
+  border-left: 3rpx solid #d69466;
+  border-radius: 0 14rpx 14rpx 0;
+  background: #fff1e2;
+}
+
+.reply-label {
+  color: #a1532c;
+  font-size: 21rpx;
+  font-weight: 600;
+}
+
+.reply-content {
+  color: #76533d;
+  font-size: 24rpx;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+.review-pending {
+  display: block;
+  margin-top: 15rpx;
+  color: #a6907d;
+  font-size: 22rpx;
+}
+
+.review-input {
+  display: block;
+  width: 100%;
+  min-height: 125rpx;
+  margin-top: 16rpx;
+  padding: 19rpx 20rpx;
+  border: 1rpx solid #e8d7c3;
+  border-radius: 16rpx;
+  color: #513c2b;
+  background: #fffdf9;
+  font-size: 25rpx;
+  line-height: 1.75;
+  box-sizing: border-box;
+}
+
+.review-placeholder {
+  color: #b6a18e;
+}
+
+.review-submit {
+  height: 77rpx;
+  margin: 19rpx 0 0;
+  padding: 0;
+  border-radius: 999rpx;
+  color: #fff8ef;
+  background: #c45b2f;
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 77rpx;
+}
+
+.review-submit::after {
+  border: 0;
+}
+
+.review-submit[disabled] {
+  opacity: 0.65;
 }
 </style>

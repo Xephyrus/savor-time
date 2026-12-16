@@ -189,6 +189,22 @@ export interface MemberPointSummary {
   transactions: MemberPointTransaction[]
 }
 
+export interface OrderReview {
+  id: number
+  rating: number
+  content: string | null
+  images: string[]
+  reply: string | null
+  replied_at: string | null
+  created_at: string | null
+}
+
+export interface CreateOrderReviewPayload {
+  rating: number
+  content?: string
+  images?: string[]
+}
+
 export interface CouponSummary {
   id: number
   name: string

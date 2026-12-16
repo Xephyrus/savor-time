@@ -19,6 +19,8 @@ import type {
   StoreProfile,
   StoreProfilePayload,
   StoreCreateResult,
+  StoreReview,
+  StoreReviewListResult,
   StoreCoupon,
   StoreCouponList,
   StoreCouponPayload,
@@ -153,6 +155,19 @@ export function updateStoreProfile(storeId: number, payload: StoreProfilePayload
 
 export function createStore(payload: StoreProfilePayload & { name: string }) {
   return apiPost<StoreCreateResult>('/stores', payload)
+}
+
+export function fetchStoreReviews(
+  storeId: number,
+  params: { rating?: number; page?: number; per_page?: number } = {},
+) {
+  return apiGet<StoreReviewListResult>('/store/reviews', {
+    params: { store_id: storeId, ...params },
+  })
+}
+
+export function replyStoreReview(reviewId: number, reply: string) {
+  return apiPost<StoreReview>(`/store/reviews/${reviewId}/reply`, { reply })
 }
 
 export function fetchStoreTables(storeId: number) {

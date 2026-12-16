@@ -15,7 +15,7 @@
 
 SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor** 取“细细品味、享受美味”之意，**Time** 对应“食光／好时光”；它同时作为小程序、后端与管理后台的统一项目代号。
 
-> **当前状态：顾客端小程序点餐、商家端运营、管理后台、全额退款、支付/退款查单补单、打印重试、员工管理、历史经营报表、桌台开台/转台/并台、取餐码核销、KDS 看板、优惠券、会员积分、多门店创建/资料设置、上线前预检/部署清单与通用 HTTP 打印网关已打通；部分退款、分账、具体厂商云打印协议、会员储值、平台级租户与更多营销能力尚未完成。**
+> **当前状态：顾客端小程序点餐、商家端运营、管理后台、全额退款、支付/退款查单补单、打印重试、员工管理、历史经营报表、桌台开台/转台/并台、取餐码核销、KDS 看板、优惠券、会员积分、多门店创建/资料设置、订单评价/商家回复、上线前预检/部署清单与通用 HTTP 打印网关已打通；部分退款、分账、具体厂商云打印协议、会员储值、平台级租户与更多营销能力尚未完成。**
 >
 > 已实现微信登录 / JWT、菜单、购物车、幂等下单、订单查询 / 取消、微信支付 v3 预下单与回调验签解密、支付后打印任务、待支付超时关单、员工门店角色、商家接单 / 出餐 / 完成 / 清台、桌台开台 / 转台 / 并台、菜单与库存管理、经营概览、管理后台、UniApp 顾客端扫码点餐全流程，以及全额退款、退款回调 / 主动查单、待处理支付对账补单、打印任务重试、员工账号、历史经营报表、取餐码核销、KDS 看板、优惠券与会员积分；真实云打印机适配、分账、营销与部分运营能力仍在后续阶段，**当前版本不能直接用于真实收款或生产点餐**。
 
@@ -86,7 +86,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - API 异常统一渲染为 JSON：绑定 `BizException`、参数校验、鉴权、404、405、限流和兜底 500；未知系统错误不向客户端暴露堆栈。
 - 根据 [数据库设计](docs/sql.md) 生成 10 张核心业务表的迁移：`stores`、`tables`、`categories`、`dishes`、`dish_skus`、`orders`、`order_items`、`payment_transactions`、`print_jobs`、`idempotency_records`。
 - 金额字段使用无符号整数“分”；核心业务表带 `store_id`；订单号、桌码、支付单号在 MySQL 使用二进制排序规则。
-- 已按参考项目 `spring-breeze-mall` 的本机开发连接方式初始化 MySQL：共用本机 `127.0.0.1:3306` 实例与本地 `root` 账号，SavorTime 使用独立数据库 `savor_time`（`utf8mb4_0900_ai_ci`），没有改动参考项目的 `breeze` 库。22 个迁移已应用，当前共 24 张表（10 张核心业务表、`store_users`、`coupons`、`user_coupons`、`member_accounts`、`member_point_transactions` 与 9 张 Laravel 框架表）。
+- 已按参考项目 `spring-breeze-mall` 的本机开发连接方式初始化 MySQL：共用本机 `127.0.0.1:3306` 实例与本地 `root` 账号，SavorTime 使用独立数据库 `savor_time`（`utf8mb4_0900_ai_ci`），没有改动参考项目的 `breeze` 库。23 个迁移已应用，当前共 25 张表（10 张核心业务表、`store_users`、`coupons`、`user_coupons`、`member_accounts`、`member_point_transactions`、`order_reviews` 与 9 张 Laravel 框架表）。
 - MySQL 会话时区固定为 `+08:00`，与参考项目 `serverTimezone=Asia/Shanghai` 及 Laravel 的 `APP_TIMEZONE=Asia/Shanghai` 保持一致。
 - `.env.example` 提供 MySQL、Redis、Predis 以及微信小程序 / 微信支付 API v3 的配置占位；真实数据库密码只保存在被 Git 忽略的 `api/.env`，不含在版本库中。
 - 顾客鉴权：`POST /api/auth/wechat` 通过微信 `jscode2session` 换取 openid，首次登录自动建用户；签发独立密钥的 HS256 访问令牌（JWT）与可轮换刷新令牌；退出登录会拉黑当前访问令牌并撤销刷新令牌；刷新令牌与黑名单存于缓存（生产为 Redis）。
@@ -109,20 +109,22 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 历史报表：`GET /api/store/reports?store_id=&start_date=&end_date=` 返回区间订单数、已支付订单数、营业额、退款金额、净营业额、客单价、订单状态分布、每日明细与热销菜品 Top 10；不传日期默认最近 7 天，日期范围最长 366 天。管理后台提供日期范围选择与报表展示。
 - 优惠券：`coupons`（门店优惠券，当前仅固定金额满减券）与 `user_coupons`（用户领取记录）及订单 `user_coupon_id`。员工可用 `GET/POST /api/store/coupons` 与 `PATCH/DELETE /api/store/coupons/{coupon}` 管理优惠券（需要 `marketing.manage`）；顾客可匿名浏览 `GET /api/coupons?store_id=`、登录后领取 `POST /api/coupons/{coupon}/claim` 与查看 `GET /api/coupons/my?store_id=&status=unused|used|all`；领取受有效期、发放总量与每人限领约束。下单可传 `user_coupon_id`，事务内校验归属 / 状态 / 门槛并计算 `discount_amount` 与 `pay_amount`（实付至少 ¥0.01）；待支付订单取消、超时关闭或全额退款成功都会返还优惠券，已领取过的优惠券只能停用不能删除。
 - 会员积分：`member_accounts`（按门店 + 用户保存积分余额与累计积分）与 `member_point_transactions`（获得 / 抵扣 / 返还 / 退款冲销 / 人工调整流水），订单记录 `points_used`、`points_earned`。顾客可查询 `GET /api/member/points?store_id=`（余额、累计积分、最近 20 条流水）；下单可传 `points_to_use`，1 积分抵扣 ¥0.01，至少保留 ¥0.01 实付；支付成功按实付金额每满 ¥1 获得 `POINTS_EARN_PER_YUAN` 积分（默认 1 分）；取消 / 超时关闭返还已用积分，退款成功返还已用积分并冲销已获得积分。门店可用 `POST /api/store/members/points/adjust`（`{store_id,user_id,points_delta,remark?}`，需要 `marketing.manage`）人工调整积分，余额不足时返回 `42240`。
-- 管理后台：新增员工登录页、路由权限守卫、门店切换、经营概览、订单工作台（接单 / 出餐 / 完成取餐 / 核销取餐码 / 全额退款 / 重试退款）、KDS 出餐看板（自动刷新 / 三列视图）、桌台管理（清台 / 开台 / 转台 / 并台）、菜单管理（分类 / 菜品 / 规格 / 价格 / 库存 / 上下架）、优惠券管理页（固定金额满减券的新增、编辑、启停、删除、库存与有效期）、门店设置页（资料 / 营业时间 / 创建新门店）、经营报表页（日期范围、指标、每日明细、热销榜）、打印任务页（状态 / 类型筛选、重打 / 重新排队）和员工管理页（新增、改角色、启停、移除）。前端通过统一 API 客户端携带 JWT，401 会清理本地会话并回到登录页。
+- 管理后台：新增员工登录页、路由权限守卫、门店切换、经营概览、订单工作台（接单 / 出餐 / 完成取餐 / 核销取餐码 / 全额退款 / 重试退款）、KDS 出餐看板（自动刷新 / 三列视图）、桌台管理（清台 / 开台 / 转台 / 并台）、菜单管理（分类 / 菜品 / 规格 / 价格 / 库存 / 上下架）、优惠券管理页（固定金额满减券的新增、编辑、启停、删除、库存与有效期）、评价管理页（评分筛选 / 平均分 / 商家回复）、门店设置页（资料 / 营业时间 / 创建新门店）、经营报表页（日期范围、指标、每日明细、热销榜）、打印任务页（状态 / 类型筛选、重打 / 重新排队）和员工管理页（新增、改角色、启停、移除）。前端通过统一 API 客户端携带 JWT，401 会清理本地会话并回到登录页。
 - 顾客端 UniApp：首页支持扫描桌码、读取小程序码 `scene`、手动粘贴桌码链接 / 32 位桌码；菜单页按分类浏览多规格菜品、展示库存 / 售罄并加入购物车；结算页确认堂食 / 自提、备注、餐具与就餐人数并幂等下单；订单页支持状态筛选与加载更多；订单详情展示出餐进度、菜品与金额，支持待支付订单继续微信支付、取消订单与下拉刷新。访问令牌自动附加，401 时尝试用刷新令牌轮换并重试原请求。
 - `/api/menu` 现在支持只传 `table_token` 自动定位门店与桌台；同时传 `store_id` 与 `table_token` 时会校验二者属于同一门店，否则返回 `40420`。
-- 137 个自动化测试（1229 个断言），覆盖 HTTP 打印 Webhook 签名 / 配置缺失 / 服务失败、上线前预检（环境 / 密钥 / 数据库 / 迁移 / 缓存 / 微信支付配置 / 存储权限）与安全响应头、员工登录 / 权限矩阵 / 命令建号、员工管理越权与最后所有者保护、多门店创建与门店资料编辑 / Owner 权限 / 跨店保护、营业时间展示、商家订单完整流转与越权拒绝、清台限制、桌台开台 / 转台 / 并台及目标冲突与跨店保护、已开台未下单桌台接受顾客订单、取餐码生成与核销 / 权限 / 状态 / 错误码校验、优惠券创建 / 领取 / 限领 / 库存 / 订单折扣 / 幂等 / 取消与超时返还 / 退款返还 / 越权保护、会员积分奖励 / 抵扣 / 余额不足 / 超限 / 取消与超时返还 / 退款返还与冲销 / 人工调整、菜单 CRUD 与缓存失效、经营数据聚合与历史区间报表、按桌码 token 定位门店、退款权限 / 状态 / 幂等 / 回调失败回退、支付与退款查单补单、打印任务列表与重试，以及此前的令牌、菜单、购物车、下单、支付回调加解密、打印、超时关单。
+- 141 个自动化测试（1291 个断言），覆盖订单评价（已完成订单 / 每单一次 / 越权 / 评分筛选 / 商家回复）、HTTP 打印 Webhook 签名 / 配置缺失 / 服务失败、上线前预检（环境 / 密钥 / 数据库 / 迁移 / 缓存 / 微信支付配置 / 存储权限）与安全响应头、员工登录 / 权限矩阵 / 命令建号、员工管理越权与最后所有者保护、多门店创建与门店资料编辑 / Owner 权限 / 跨店保护、营业时间展示、商家订单完整流转与越权拒绝、清台限制、桌台开台 / 转台 / 并台及目标冲突与跨店保护、已开台未下单桌台接受顾客订单、取餐码生成与核销 / 权限 / 状态 / 错误码校验、优惠券创建 / 领取 / 限领 / 库存 / 订单折扣 / 幂等 / 取消与超时返还 / 退款返还 / 越权保护、会员积分奖励 / 抵扣 / 余额不足 / 超限 / 取消与超时返还 / 退款返还与冲销 / 人工调整、菜单 CRUD 与缓存失效、经营数据聚合与历史区间报表、按桌码 token 定位门店、退款权限 / 状态 / 幂等 / 回调失败回退、支付与退款查单补单、打印任务列表与重试，以及此前的令牌、菜单、购物车、下单、支付回调加解密、打印、超时关单。
 
 - 多门店与门店资料：`POST /api/stores`（仅当前已是某门店所有者的账号可调用）创建新门店并自动成为新门店 Owner；`GET /api/store/profile?store_id=` 与 `PATCH /api/store/profile` 维护当前门店名称、电话、地址、营业起止时间；门店时间在公开菜单中以 `HH:mm - HH:mm` 字符串返回。管理后台新增“门店设置”页，可编辑当前门店资料与创建新门店，创建后顶栏门店切换器会刷新。
 
 - 上线前预检：`php artisan savor:preflight` 检查 APP_KEY、独立 JWT_SECRET、运行环境与调试开关、数据库连接、未执行迁移、缓存读写、微信登录 / 支付配置与证书可读性、打印驱动和运行目录权限；`--strict` 会把所有告警视为阻断。应用响应增加 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy` 与 `Permissions-Policy` 基础安全头。详细生产清单见 [上线前检查清单](docs/deployment-checklist.md)。
 
+- 订单评价：`order_reviews` 保存已完成订单的星级（1–5）、文字、图片 URL（可选，最多 9 个）、商家回复与回复时间；每个订单只能评价一次，只有订单本人可提交 / 查看，未完成订单会被拒绝。顾客接口为 `GET/POST /api/orders/{orderNo}/review`；商家用 `GET /api/store/reviews?store_id=&rating=&page=&per_page=` 查看评价 / 平均分，`POST /api/store/reviews/{orderReview}/reply` 回复，需要 `orders.view` 权限。
+
 ### 顾客端 / 商家端（UniApp）
 
 - 初始化可编译的 UniApp 工程，仅保留当前需要的 H5 与微信小程序平台包，避免引入无关端侧依赖。
 - 接入 Pinia、Wot Design Uni（easycom）、统一 `uni.request` 封装与 API 错误类型。
-- 完成顾客端页面：`pages/index/index`（扫码 / 手动输入桌码）、`pages/menu/menu`（分类菜单、多规格、购物车、领券入口）、`pages/coupons/coupons`（领券中心、我的优惠券、领取与去使用）、`pages/checkout/checkout`（确认订单、优惠券选择、积分抵扣、优惠与实付试算）、`pages/orders/orders`（我的订单）、`pages/order/detail`（订单详情、支付、取消与出餐进度、取餐码、积分抵扣 / 奖励）。
+- 完成顾客端页面：`pages/index/index`（扫码 / 手动输入桌码）、`pages/menu/menu`（分类菜单、多规格、购物车、领券入口）、`pages/coupons/coupons`（领券中心、我的优惠券、领取与去使用）、`pages/checkout/checkout`（确认订单、优惠券选择、积分抵扣、优惠与实付试算）、`pages/orders/orders`（我的订单）、`pages/order/detail`（订单详情、支付、取消与出餐进度、取餐码、积分抵扣 / 奖励、完成后评价与商家回复）。
 - 微信登录通过 `uni.login` 获取 code 调用后端 `/api/auth/wechat`；访问令牌、刷新令牌与用户资料保存在本地存储；加入购物车、下单和查看订单时按需登录。
 - 已配置开发环境 API 地址、H5 端口 `5174`、小程序构建输出与 `.env` 示例。
 - 已通过 `vue-tsc --noEmit`、微信小程序构建和 H5 构建。
@@ -144,6 +146,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 会员储值、等级 / 积分商城、套餐、拼团；当前会员积分仅支持按实付获得与下单抵扣。下单需使用 `user_coupon_id` 选择已领取的优惠券，旧的 `coupon_id` 字段明确拒绝。
 - 部分退款、分账、提现与微信账单下载的全量对账；当前退款仅支持全额，`payments:reconcile` 仅主动查询待处理支付 / 退款流水，不下载微信日账单。
 - 具体云打印机厂商的原始协议适配（当前提供通用 HTTP Webhook 作业接口，需要厂商桥接服务或自建打印服务消费）；`PRINT_DRIVER=log` 只是本地模拟驱动，不会向物理打印机出单，打印失败告警也只写应用日志。
+- 评价图片上传与内容审核：当前 API 仅接受图片 URL 字符串，顾客端评价界面只支持文字评分，管理后台可按 URL 展示与查看。
 - 员工交接班、平台级租户管理 / 计费、微信账单下载全量对账。
 - UniApp 商家端（接单 / 核销分包）尚未实现，商家运营目前使用 Web 管理后台；顾客端 H5 只做页面预览，微信登录与支付需使用微信小程序。
 - 真实微信登录 / 支付需在 `api/.env` 配置 `WECHAT_MINI_APP_ID` / `WECHAT_MINI_APP_SECRET`、`WECHAT_PAY_*` 私钥 / 证书路径、商户号、证书序列号、APIv3 密钥和公网 HTTPS `WECHAT_PAY_NOTIFY_URL`；未配置时登录返回 `50320`、支付返回 `50330`。自动化测试使用模拟网关和临时生成的测试证书，不连接真实微信。
@@ -293,7 +296,7 @@ pnpm build:uniapp:h5   # H5 构建，输出位置以 CLI 为准
 | `api/` | `composer validate --strict` | 校验 Composer 配置 |
 | `api/` | `composer check-platform-reqs` | 检查当前 PHP / 扩展是否满足依赖 |
 
-`api/phpunit.xml` 为测试单独配置了内存 SQLite，因此无需先准备 MySQL 测试库。当前 22 个迁移已在本机 **MySQL 9.7.4** 上应用，基础 13 个迁移还曾做过 `migrate:rollback` 验证。为保证 SQLite 测试可运行，少数 MySQL 下允许跨表同名的索引使用了带表名的唯一索引名，业务语义不变。
+`api/phpunit.xml` 为测试单独配置了内存 SQLite，因此无需先准备 MySQL 测试库。当前 23 个迁移已在本机 **MySQL 9.7.4** 上应用，基础 13 个迁移还曾做过 `migrate:rollback` 验证。为保证 SQLite 测试可运行，少数 MySQL 下允许跨表同名的索引使用了带表名的唯一索引名，业务语义不变。
 
 创建后台员工账号示例（在 `api/` 目录执行；`--role` 可选 `owner`、`manager`、`cashier`、`kitchen`）：
 
@@ -329,6 +332,8 @@ php artisan savor:staff owner@example.com --name=店主 --store=1 --role=owner
 | `GET` | `/api/orders/{orderNo}` | 登录：仅可查看自己的订单详情 |
 | `POST` | `/api/orders/{orderNo}/pay` | 登录：为本人待支付订单创建微信 JSAPI 支付参数 |
 | `POST` | `/api/orders/{orderNo}/cancel` | 登录：取消自己的待支付订单 |
+| `GET` | `/api/orders/{orderNo}/review` | 登录：查看自己对该订单的评价，未评价时 `data` 为 null |
+| `POST` | `/api/orders/{orderNo}/review` | 登录：对已完成订单提交评价（星级 1–5、内容、图片 URL），每单一次 |
 | `POST` | `/api/pay/notify` | 微信支付回调：不要求 Bearer，由微信签名校验；成功返回 `{"code":"SUCCESS","message":"成功"}` |
 | `POST` | `/api/admin/auth/login` | 员工后台登录：JSON `{email, password}`，返回 JWT 与门店权限 |
 | `GET` | `/api/admin/auth/me` | 员工登录：当前员工与所属门店角色 / 权限 |
@@ -342,6 +347,8 @@ php artisan savor:staff owner@example.com --name=店主 --store=1 --role=owner
 | `POST` | `/api/store/orders/{orderNo}/complete` | 员工登录：完成 `READY → COMPLETED`，需要 `orders.complete`，桌台转待清台 |
 | `POST` | `/api/store/orders/{orderNo}/verify` | 员工登录：JSON `{pickup_code}` 核销 `READY` 订单，需要 `orders.complete`；成功后完成订单并转待清台 |
 | `POST` | `/api/store/orders/{orderNo}/refund` | 员工登录：发起全额退款，需要 `orders.refund`，可选 JSON `{reason}`；订单进入 `REFUNDING` |
+| `GET` | `/api/store/reviews?store_id=&rating=&page=&per_page=` | 员工登录：门店评价列表、评分筛选与平均分，需要 `orders.view` |
+| `POST` | `/api/store/reviews/{orderReview}/reply` | 员工登录：回复 / 修改评价回复（`{reply}`），需要 `orders.view` |
 | `GET` | `/api/store/print-jobs?store_id=&status=&job_type=&page=&per_page=` | 员工登录：查看门店打印任务列表，需要 `orders.view` |
 | `POST` | `/api/store/print-jobs/{printJob}/retry` | 员工登录：将打印任务重置为待打印并重新排队，需要 `orders.view` |
 | `GET` | `/api/store/reports?store_id=&start_date=&end_date=` | 员工登录：区间经营报表，需要 `reports.view`；默认最近 7 天，最长 366 天 |
