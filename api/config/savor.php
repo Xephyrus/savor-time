@@ -40,6 +40,9 @@ return [
         'driver' => env('PRINT_DRIVER', 'log'),
         'max_retries' => (int) env('PRINT_MAX_RETRIES', 5),
         'base_retry_seconds' => (int) env('PRINT_RETRY_BASE_SECONDS', 30),
+        'webhook_url' => env('PRINT_WEBHOOK_URL'),
+        'webhook_secret' => env('PRINT_WEBHOOK_SECRET'),
+        'webhook_timeout' => (int) env('PRINT_WEBHOOK_TIMEOUT', 10),
     ],
 
     'points' => [

@@ -221,9 +221,27 @@ final class PreflightService
     {
         $driver = (string) config('savor.print.driver', 'log');
 
-        return $driver === 'log'
-            ? $this->check('打印驱动', 'warn', 'PRINT_DRIVER=log 仅模拟打印，不会出真实小票')
-            : $this->check('打印驱动', 'ok', "已配置驱动 {$driver}");
+        if ($driver === 'log') {
+            return $this->check('打印驱动', 'warn', 'PRINT_DRIVER=log 仅模拟打印，不会出真实小票');
+        }
+
+        if ($driver === 'http') {
+            $url = config('savor.print.webhook_url');
+
+            if (! is_string($url) || ! (str_starts_with($url, 'https://') || str_starts_with($url, 'http://'))) {
+                return $this->check('打印驱动', 'fail', 'PRINT_DRIVER=http 需要配置有效的 PRINT_WEBHOOK_URL');
+            }
+
+            $secret = config('savor.print.webhook_secret');
+
+            if (! is_string($secret) || $secret === '') {
+                return $this->check('打印驱动', 'warn', '打印 Webhook 未配置签名密钥');
+            }
+
+            return $this->check('打印驱动', 'ok', 'HTTP 打印 Webhook 已配置');
+        }
+
+        return $this->check('打印驱动', 'ok', "已配置驱动 {$driver}");
     }
 
     /**
