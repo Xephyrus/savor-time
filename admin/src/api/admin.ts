@@ -15,6 +15,10 @@ import type {
   StoreMenuAdmin,
   StoreOrder,
   StoreOrderList,
+  StoreReport,
+  StoreStaffList,
+  StoreStaffMember,
+  StoreRoleKey,
   StoreRefundResult,
   StoreTable,
   StoreTableList,
@@ -72,6 +76,39 @@ export function fetchPrintJobs(query: {
 
 export function retryPrintJob(jobId: number) {
   return apiPost<PrintJob>(`/store/print-jobs/${jobId}/retry`)
+}
+
+export function fetchStoreReport(params: {
+  store_id: number
+  start_date?: string
+  end_date?: string
+}) {
+  return apiGet<StoreReport>('/store/reports', { params })
+}
+
+export function fetchStoreStaff(storeId: number) {
+  return apiGet<StoreStaffList>('/store/staff', { params: { store_id: storeId } })
+}
+
+export function createStoreStaff(payload: {
+  store_id: number
+  name: string
+  email: string
+  password: string
+  role: StoreRoleKey
+}) {
+  return apiPost<StoreStaffMember>('/store/staff', payload)
+}
+
+export function updateStoreStaff(
+  memberId: number,
+  payload: { role?: StoreRoleKey; status?: number },
+) {
+  return apiPatch<StoreStaffMember>(`/store/staff/${memberId}`, payload)
+}
+
+export function deleteStoreStaff(memberId: number) {
+  return apiDelete<null>(`/store/staff/${memberId}`)
 }
 
 export function fetchStoreTables(storeId: number) {

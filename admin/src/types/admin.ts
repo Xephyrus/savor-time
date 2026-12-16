@@ -122,6 +122,56 @@ export interface PrintJobList {
   pagination: Pagination
 }
 
+export type StoreRoleKey = 'owner' | 'manager' | 'cashier' | 'kitchen'
+
+export interface StoreStaffMember {
+  id: number
+  user_id: number
+  name: string | null
+  email: string | null
+  role: StoreRoleKey
+  role_label: string
+  status: number
+  is_self: boolean
+  permissions: string[]
+}
+
+export interface StoreStaffList {
+  items: StoreStaffMember[]
+}
+
+export interface StoreReportSummary {
+  order_count: number
+  paid_order_count: number
+  revenue_amount: number
+  refund_amount: number
+  net_revenue_amount: number
+  average_ticket_amount: number
+  refund_order_count: number
+}
+
+export interface StoreReportDaily {
+  date: string
+  order_count: number
+  paid_order_count: number
+  revenue_amount: number
+  refund_amount: number
+}
+
+export interface StoreReport {
+  store: { id: number; name: string }
+  start_date: string
+  end_date: string
+  summary: StoreReportSummary
+  status_counts: Record<OrderStatus, number>
+  daily: StoreReportDaily[]
+  top_dishes: Array<{
+    dish_name: string
+    quantity: number
+    amount: number
+  }>
+}
+
 export interface StoreTable {
   id: number
   store_id: number

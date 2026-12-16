@@ -16,6 +16,8 @@ use App\Http\Controllers\Api\StoreDishController;
 use App\Http\Controllers\Api\StoreDishSkuController;
 use App\Http\Controllers\Api\StoreMenuController;
 use App\Http\Controllers\Api\StorePrintJobController;
+use App\Http\Controllers\Api\StoreReportController;
+use App\Http\Controllers\Api\StoreStaffController;
 use App\Http\Controllers\Api\StoreTableController;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +66,12 @@ Route::middleware('auth.jwt')->group(function (): void {
 
     Route::get('/store/print-jobs', [StorePrintJobController::class, 'index'])->name('api.store.print-jobs.index');
     Route::post('/store/print-jobs/{printJob}/retry', [StorePrintJobController::class, 'retry'])->name('api.store.print-jobs.retry');
+
+    Route::get('/store/staff', [StoreStaffController::class, 'index'])->name('api.store.staff.index');
+    Route::post('/store/staff', [StoreStaffController::class, 'store'])->name('api.store.staff.store');
+    Route::patch('/store/staff/{storeUser}', [StoreStaffController::class, 'update'])->name('api.store.staff.update');
+    Route::delete('/store/staff/{storeUser}', [StoreStaffController::class, 'destroy'])->name('api.store.staff.destroy');
+    Route::get('/store/reports', StoreReportController::class)->name('api.store.reports');
 
     Route::get('/store/tables', [StoreTableController::class, 'index'])->name('api.store.tables.index');
     Route::post('/store/tables/{table}/clean', [StoreTableController::class, 'clean'])->name('api.store.tables.clean');

@@ -46,6 +46,18 @@ const router = createRouter({
           component: () => import('@/views/PrintJobsView.vue'),
           meta: { title: '打印任务', permission: 'orders.view' },
         },
+        {
+          path: 'reports',
+          name: 'reports',
+          component: () => import('@/views/ReportsView.vue'),
+          meta: { title: '经营报表', permission: 'reports.view' },
+        },
+        {
+          path: 'staff',
+          name: 'staff',
+          component: () => import('@/views/StaffView.vue'),
+          meta: { title: '员工管理', permission: 'staff.manage' },
+        },
       ],
     },
     {

@@ -1,0 +1,533 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { fetchStoreReport } from '@/api/admin'
+import { ApiError } from '@/api/http'
+import { useAuthStore } from '@/stores/auth'
+import type { OrderStatus, StoreReport } from '@/types/admin'
+import { formatMoney } from '@/utils/format'
+
+const auth = useAuthStore()
+const report = ref<StoreReport | null>(null)
+const loading = ref(false)
+const errorMessage = ref('')
+const range = ref<[string, string]>(defaultRange())
+const statusLabels: Record<OrderStatus, string> = {
+  WAIT_PAY: '待支付',
+  PAID: '待接单',
+  PREPARING: '制作中',
+  READY: '待取餐',
+  COMPLETED: '已完成',
+  CLOSED: '已关闭',
+  REFUNDING: '退款中',
+  REFUNDED: '已退款',
+}
+
+function dateString(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function defaultRange(): [string, string] {
+  const end = new Date()
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6)
+  return [dateString(start), dateString(end)]
+}
+
+const metrics = computed(() => {
+  const summary = report.value?.summary
+  if (!summary) {
+    return []
+  }
+
+  return [
+    { label: '订单数', value: `${summary.order_count}`, note: '统计周期内创建' },
+    { label: '已支付订单', value: `${summary.paid_order_count}`, note: `退款订单 ${summary.refund_order_count} 笔` },
+    { label: '营业额', value: formatMoney(summary.revenue_amount), note: '按支付时间统计', primary: true },
+    { label: '退款金额', value: formatMoney(summary.refund_amount), note: '已成功退款' },
+    { label: '净营业额', value: formatMoney(summary.net_revenue_amount), note: '营业额 − 退款' },
+    { label: '客单价', value: formatMoney(summary.average_ticket_amount), note: '平均每笔已支付订单' },
+  ]
+})
+
+const statusEntries = computed(() => {
+  const counts = report.value?.status_counts
+  if (!counts) {
+    return []
+  }
+
+  return (Object.keys(statusLabels) as OrderStatus[])
+    .map((status) => ({
+      status,
+      label: statusLabels[status],
+      count: counts[status] ?? 0,
+    }))
+    .filter((item) => item.count > 0)
+})
+
+async function load() {
+  const storeId = auth.currentStoreId
+  if (!storeId) {
+    return
+  }
+
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    report.value = await fetchStoreReport({
+      store_id: storeId,
+      start_date: range.value[0],
+      end_date: range.value[1],
+    })
+  } catch (error) {
+    errorMessage.value = error instanceof ApiError ? error.message : '经营报表加载失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+function handleRangeUpdate(value: unknown) {
+  if (
+    !Array.isArray(value) ||
+    value.length !== 2 ||
+    typeof value[0] !== 'string' ||
+    typeof value[1] !== 'string'
+  ) {
+    return
+  }
+
+  range.value = [value[0], value[1]]
+  void load()
+}
+
+watch(
+  () => auth.currentStoreId,
+  () => {
+    report.value = null
+    void load()
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <div class="reports-page">
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">INSIGHTS / REPORTS</p>
+        <h2>经营报表</h2>
+        <p class="heading-desc">按支付时间统计营业额与退款，按下单时间统计订单与状态分布。</p>
+      </div>
+      <div class="heading-tools">
+        <el-date-picker
+          :model-value="range"
+          type="daterange"
+          value-format="YYYY-MM-DD"
+          range-separator="至"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          :clearable="false"
+          @update:model-value="handleRangeUpdate"
+        />
+        <el-button :loading="loading" @click="load">刷新报表</el-button>
+      </div>
+    </section>
+
+    <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
+
+    <div v-if="loading && !report" class="state-panel">正在汇总经营数据…</div>
+    <template v-else-if="report">
+      <div class="range-note">
+        <span>{{ report.store.name }}</span>
+        <span>{{ report.start_date }} 至 {{ report.end_date }}</span>
+      </div>
+
+      <section v-loading="loading" class="metric-grid">
+        <article v-for="metric in metrics" :key="metric.label" class="metric-card" :class="{ primary: metric.primary }">
+          <span class="metric-label">{{ metric.label }}</span>
+          <strong>{{ metric.value }}</strong>
+          <small>{{ metric.note }}</small>
+        </article>
+      </section>
+
+      <div class="report-grid">
+        <section class="panel daily-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Daily trend</p>
+              <h3>每日明细</h3>
+            </div>
+            <span class="panel-meta">{{ report.daily.length }} 天</span>
+          </div>
+          <div class="table-scroll">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>下单</th>
+                  <th>已支付</th>
+                  <th>营业额</th>
+                  <th>退款</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in report.daily" :key="row.date">
+                  <td>{{ row.date }}</td>
+                  <td>{{ row.order_count }}</td>
+                  <td>{{ row.paid_order_count }}</td>
+                  <td class="money">{{ formatMoney(row.revenue_amount) }}</td>
+                  <td class="refund">{{ row.refund_amount > 0 ? formatMoney(row.refund_amount) : '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel side-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Status mix</p>
+              <h3>订单状态分布</h3>
+            </div>
+          </div>
+          <div v-if="statusEntries.length === 0" class="empty-note">这个时间范围内没有新订单。</div>
+          <div v-else class="status-list">
+            <div v-for="entry in statusEntries" :key="entry.status" class="status-row">
+              <span>{{ entry.label }}</span>
+              <strong>{{ entry.count }}</strong>
+            </div>
+          </div>
+
+          <div class="panel-heading top-heading">
+            <div>
+              <p class="eyebrow">Top dishes</p>
+              <h3>热销菜品</h3>
+            </div>
+          </div>
+          <div v-if="report.top_dishes.length === 0" class="empty-note">该时间范围内暂无已支付菜品。</div>
+          <ol v-else class="top-list">
+            <li v-for="(dish, index) in report.top_dishes" :key="dish.dish_name">
+              <span class="rank">{{ String(index + 1).padStart(2, '0') }}</span>
+              <span class="dish-copy">
+                <strong>{{ dish.dish_name }}</strong>
+                <small>售出 {{ dish.quantity }} 份</small>
+              </span>
+              <strong class="dish-amount">{{ formatMoney(dish.amount) }}</strong>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </template>
+    <div v-else class="state-panel">暂无报表数据，请点击刷新重试。</div>
+  </div>
+</template>
+
+<style scoped>
+.reports-page {
+  display: grid;
+  gap: 20px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.page-heading h2 {
+  margin: 0;
+  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -0.02em;
+}
+
+.heading-desc {
+  margin: 10px 0 0;
+  color: #887668;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.heading-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.error-box {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #f0cabc;
+  border-radius: 10px;
+  color: #aa4627;
+  background: #fff4ec;
+  font-size: 13px;
+}
+
+.range-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: -5px;
+  color: #8a7565;
+  font-size: 12px;
+}
+
+.metric-grid {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metric-card {
+  display: grid;
+  min-height: 130px;
+  align-content: space-between;
+  gap: 8px;
+  padding: 20px 21px;
+  border: 1px solid #e9ded2;
+  border-radius: 15px;
+  background: rgba(255, 253, 249, 0.9);
+  box-shadow: 0 8px 22px rgba(70, 50, 36, 0.03);
+}
+
+.metric-card.primary {
+  border-color: transparent;
+  color: #fff7ed;
+  background: linear-gradient(135deg, #51301e, #b5552b);
+}
+
+.metric-label {
+  color: #867365;
+  font-size: 12px;
+}
+
+.metric-card.primary .metric-label,
+.metric-card.primary small {
+  color: #e8c9b2;
+}
+
+.metric-card strong {
+  font-family: Georgia, 'Songti SC', serif;
+  font-size: clamp(24px, 2.2vw, 32px);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.metric-card small {
+  color: #938173;
+  font-size: 11px;
+}
+
+.report-grid {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
+}
+
+.panel {
+  padding: 23px 24px;
+  border: 1px solid #e9ded2;
+  border-radius: 16px;
+  background: rgba(255, 253, 249, 0.9);
+}
+
+.panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.panel-heading h3 {
+  margin: 0;
+  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-size: 22px;
+}
+
+.panel-meta {
+  color: #927f70;
+  font-size: 11px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.report-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e7dacd;
+  color: #927f70;
+  font-weight: 500;
+  text-align: right;
+}
+
+.report-table th:first-child,
+.report-table td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.report-table td {
+  padding: 12px;
+  border-bottom: 1px solid #f1e8dd;
+  color: #6c5746;
+  text-align: right;
+}
+
+.report-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.report-table td.money {
+  color: #9d4a25;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+}
+
+.report-table td.refund {
+  color: #9e7a65;
+}
+
+.status-list {
+  display: grid;
+  gap: 0;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1e8dd;
+  color: #776252;
+  font-size: 12px;
+}
+
+.status-row:last-child {
+  border-bottom: 0;
+}
+
+.status-row strong {
+  color: #aa4c25;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+}
+
+.top-heading {
+  margin-top: 23px;
+  padding-top: 20px;
+  border-top: 1px solid #eaded2;
+}
+
+.empty-note {
+  padding: 15px 12px;
+  border: 1px dashed #e6d6c5;
+  border-radius: 9px;
+  color: #9d8b7c;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.top-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.top-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1e8dd;
+}
+
+.top-list li:last-child {
+  border-bottom: 0;
+}
+
+.rank {
+  color: #c4a992;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10px;
+}
+
+.dish-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.dish-copy strong {
+  overflow: hidden;
+  color: #5e4837;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dish-copy small {
+  color: #a08c7b;
+  font-size: 10px;
+}
+
+.dish-amount {
+  color: #6f533f;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 13px;
+}
+
+.state-panel {
+  padding: 60px 20px;
+  border: 1px dashed #e4d6c5;
+  border-radius: 15px;
+  color: #958274;
+  background: rgba(255, 253, 249, 0.66);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 1060px) {
+  .report-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-heading {
+    flex-direction: column;
+  }
+
+  .heading-tools {
+    justify-content: flex-start;
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .metric-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
