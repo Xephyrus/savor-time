@@ -78,6 +78,9 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/orders/{orderNo}/review', [OrderReviewController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('api.orders.review.store');
+    Route::post('/orders/{orderNo}/reorder', [OrderController::class, 'reorder'])
+        ->middleware('throttle:20,1')
+        ->name('api.orders.reorder');
 
     Route::get('/store/orders', [MerchantOrderController::class, 'index'])->name('api.store.orders.index');
     Route::get('/store/orders/{orderNo}', [MerchantOrderController::class, 'show'])->name('api.store.orders.show');

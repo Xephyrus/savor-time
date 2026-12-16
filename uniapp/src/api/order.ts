@@ -2,6 +2,7 @@ import { request } from './request'
 import type {
   CreateOrderPayload,
   CreateOrderReviewPayload,
+  CartSummary,
   CustomerOrder,
   OrderReview,
   OrderListResult,
@@ -53,5 +54,13 @@ export function createOrderReview(
     url: `/orders/${encodeURIComponent(orderNo)}/review`,
     method: 'POST',
     data: payload as unknown as Record<string, unknown>,
+  })
+}
+
+export function reorderOrder(orderNo: string, tableId: number | null) {
+  return request<CartSummary>({
+    url: `/orders/${encodeURIComponent(orderNo)}/reorder`,
+    method: 'POST',
+    data: tableId ? { table_id: tableId } : {},
   })
 }

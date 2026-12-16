@@ -429,6 +429,92 @@ final class OrderService
     /**
      * @return array<string, mixed>
      */
+    public function reorder(User $user, string $orderNo, ?int $tableId): array
+    {
+        $order = Order::query()
+            ->where('order_no', $orderNo)
+            ->where('user_id', $user->getKey())
+            ->with('items')
+            ->first();
+
+        if (! $order instanceof Order) {
+            throw new BizException(ErrorCode::NotFound);
+        }
+
+        $store = Store::query()->find($order->store_id);
+
+        if (! $store instanceof Store || ! $store->isActive()) {
+            throw new BizException(ErrorCode::StoreUnavailable);
+        }
+
+        $table = null;
+
+        if ($tableId !== null) {
+            $table = DiningTable::query()
+                ->whereKey($tableId)
+                ->where('store_id', $store->getKey())
+                ->first();
+
+            if (! $table instanceof DiningTable) {
+                throw new BizException(ErrorCode::TableNotFound);
+            }
+        }
+
+        $existing = $this->cart->quantities($user, $store, $table);
+        $wanted = [];
+        $maxQuantity = max(1, (int) config('savor.cart.max_quantity', 99));
+
+        foreach ($order->items as $item) {
+            $skuId = (int) $item->sku_id;
+            $quantity = ($existing[(string) $skuId] ?? 0) + (int) $item->quantity;
+
+            if ($quantity > $maxQuantity) {
+                throw new BizException(ErrorCode::BadRequest, '购物车菜品数量超过上限');
+            }
+
+            $wanted[$skuId] = $quantity;
+        }
+
+        $skus = DishSku::query()
+            ->with('dish')
+            ->whereIn('id', array_keys($wanted))
+            ->get()
+            ->keyBy('id');
+
+        foreach ($wanted as $skuId => $quantity) {
+            $sku = $skus->get($skuId);
+
+            if (
+                ! $sku instanceof DishSku
+                || ! $sku->dish instanceof Dish
+                || $sku->store_id !== $store->getKey()
+                || $sku->status !== 1
+                || $sku->sold_out !== 0
+                || $sku->dish->store_id !== $store->getKey()
+                || $sku->dish->status !== 1
+            ) {
+                throw new BizException(ErrorCode::SkuUnavailable);
+            }
+
+            if ($sku->stock >= 0 && $quantity > $sku->stock) {
+                throw new BizException(ErrorCode::OutOfStock);
+            }
+        }
+
+        foreach ($wanted as $skuId => $quantity) {
+            $sku = $skus->get($skuId);
+
+            if ($sku instanceof DishSku) {
+                $this->cart->putItem($user, $store, $table, $sku, $quantity);
+            }
+        }
+
+        return $this->cart->summary($user, $store, $table);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public function cancel(User $user, string $orderNo): array
     {
         return DB::transaction(function () use ($user, $orderNo): array {

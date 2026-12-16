@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\OrderListRequest;
+use App\Http\Requests\ReorderRequest;
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\User;
 use App\Services\Orders\OrderService;
@@ -42,6 +43,20 @@ final class OrderController extends Controller
         return ApiResponse::success(
             $this->orders->cancel($this->user($request), $orderNo),
             '订单已取消',
+        );
+    }
+
+    public function reorder(ReorderRequest $request, string $orderNo): JsonResponse
+    {
+        $data = $request->validated();
+
+        return ApiResponse::success(
+            $this->orders->reorder(
+                $this->user($request),
+                $orderNo,
+                isset($data['table_id']) ? (int) $data['table_id'] : null,
+            ),
+            '已按原订单加入购物车',
         );
     }
 

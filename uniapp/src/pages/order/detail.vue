@@ -10,6 +10,7 @@ import {
   createOrderReview,
   fetchOrderDetail,
   fetchOrderReview,
+  reorderOrder,
 } from '@/api/order'
 import { createOrderPayment } from '@/api/payment'
 import { ApiRequestError } from '@/api/request'
@@ -36,6 +37,7 @@ const review = ref<OrderReview | null>(null)
 const reviewRating = ref(5)
 const reviewContent = ref('')
 const reviewSubmitting = ref(false)
+const reordering = ref(false)
 
 const activeStatuses: OrderStatus[] = ['PAID', 'PREPARING', 'READY']
 const isActive = computed(
@@ -43,6 +45,13 @@ const isActive = computed(
 )
 const isWaitPay = computed(() => order.value?.status === 'WAIT_PAY')
 const canReview = computed(() => order.value?.status === 'COMPLETED')
+const canReorder = computed(() =>
+  Boolean(
+    order.value
+    && order.value.items.length > 0
+    && dining.context.storeId === order.value.store_id,
+  ),
+)
 const timelineSteps = [
   { label: '已支付', desc: '门店已收到订单' },
   { label: '制作中', desc: '后厨正在备餐' },
@@ -225,6 +234,28 @@ async function submitReview() {
     })
   } finally {
     reviewSubmitting.value = false
+  }
+}
+
+async function reorder() {
+  if (reordering.value || !order.value || !canReorder.value) {
+    return
+  }
+
+  reordering.value = true
+
+  try {
+    await reorderOrder(order.value.order_no, dining.context.tableId)
+    uni.showToast({ title: '已加入购物车', icon: 'none', duration: 1800 })
+    uni.navigateTo({ url: '/pages/checkout/checkout' })
+  } catch (error) {
+    uni.showToast({
+      title: error instanceof ApiRequestError ? error.message : '加购失败，请稍后重试',
+      icon: 'none',
+      duration: 2200,
+    })
+  } finally {
+    reordering.value = false
   }
 }
 
@@ -593,6 +624,15 @@ onPullDownRefresh(() => {
           </button>
         </template>
       </view>
+
+      <button
+        v-if="canReorder"
+        class="reorder-button"
+        :disabled="reordering"
+        @click="reorder"
+      >
+        {{ reordering ? '正在加入购物车…' : '再来一单' }}
+      </button>
 
       <view class="bottom-actions">
         <button class="secondary-button" @click="goOrders">查看全部订单</button>
@@ -1252,6 +1292,27 @@ onPullDownRefresh(() => {
 }
 
 .review-submit[disabled] {
+  opacity: 0.65;
+}
+
+.reorder-button {
+  height: 82rpx;
+  margin: 21rpx 0 0;
+  padding: 0;
+  border: 1rpx solid #dca57c;
+  border-radius: 999rpx;
+  color: #a24d27;
+  background: #fff4e6;
+  font-size: 27rpx;
+  font-weight: 600;
+  line-height: 82rpx;
+}
+
+.reorder-button::after {
+  border: 0;
+}
+
+.reorder-button[disabled] {
   opacity: 0.65;
 }
 </style>
