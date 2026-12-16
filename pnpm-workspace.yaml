@@ -8,3 +8,45 @@ allowBuilds:
   core-js-pure: false
   esbuild: true
   vue-demi: true
+
+minimumReleaseAgeExclude:
+  - '@vue/language-core@3.4.2'
+  - vue-tsc@3.4.2
+  - '@babel/code-frame@7.29.20'
+  - '@babel/core@7.29.20'
+  - '@babel/generator@7.29.20'
+  - '@babel/helper-module-transforms@7.29.20'
+  - '@babel/helper-string-parser@7.29.20'
+  - '@babel/helper-validator-identifier@7.29.20'
+  - '@babel/helpers@7.29.20'
+  - '@babel/parser@7.29.20'
+  - '@babel/traverse@7.29.20'
+  - '@babel/types@7.29.20'
+
+overrides:
+  '@savor-time/uniapp>vite': '6.4.6'
+  '@dcloudio/vite-plugin-uni>vite': '6.4.6'
+  '@vitejs/plugin-basic-ssl@1.2.0>vite': '6.4.6'
+  '@vitejs/plugin-legacy@5.3.2>vite': '6.4.6'
+  '@vitejs/plugin-vue@5.2.4>vite': '6.4.6'
+  '@vitejs/plugin-vue-jsx@3.1.0>vite': '6.4.6'
+  '@vue/shared@3.4.21': '3.4.38'
+  '@vue/compiler-core@3.4.21': '3.4.38'
+  '@vue/compiler-dom@3.4.21': '3.4.38'
+  '@vue/compiler-sfc@3.4.21': '3.4.38'
+  '@vue/compiler-ssr@3.4.21': '3.4.38'
+  '@vue/server-renderer@3.4.21': '3.4.38'
+  '@intlify/core-base@9.1.9': '9.14.5'
+  '@babel/core@7.25.2': '7.29.20'
+  adm-zip@0.5.16: '0.6.1'
+  esbuild@0.20.2: '0.25.12'
+  express@4.20.0: '4.22.3'
+  jpeg-js@0.3.7: '0.4.4'
+  postcss@8.5.6: '8.5.35'
+  postcss-selector-parser@6.1.2: '6.1.5'
+  source-map-js@1.2.1: '1.2.2'
+  ws@8.18.0: '8.23.2'
+
+peerDependencyRules:
+  allowedVersions:
+    vite: '6.4.6'

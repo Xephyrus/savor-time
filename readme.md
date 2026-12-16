@@ -8,7 +8,7 @@
 [![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com/)
 [![UniApp Vue 3](https://img.shields.io/badge/UniApp-Vue%203-2B9939?style=flat-square)](https://uniapp.dcloud.net.cn/)
 [![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
-[![TypeScript 4.9 / 6.0](https://img.shields.io/badge/TypeScript-4.9%20%7C%206.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript 6.0](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![MySQL 9.7](https://img.shields.io/badge/MySQL-9.7-4479A1?style=flat-square&logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Redis 8.8](https://img.shields.io/badge/Redis-8.8-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
@@ -26,14 +26,16 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 | 模块 | 目录 | 已落地的选型 |
 | --- | --- | --- |
 | REST API | `api/` | PHP 8.5.13、Laravel 13、MySQL、Redis、Predis 3.8、PHPUnit 12、Laravel Pint、Laravel Boost |
-| 顾客端 / 商家端小程序 | `uniapp/` | UniApp（Vue 3.4 + TypeScript 4.9 + Vite 5.2 + Pinia 2.1）、Wot Design Uni |
+| 顾客端 / 商家端小程序 | `uniapp/` | UniApp（Vue 3.4.38 + TypeScript 6.0 + Vite 6.4.6 + Pinia 2.2.4）、Wot Design Uni |
 | 平台管理后台 | `admin/` | Vue 3.5 + TypeScript 6 + Vite 8.4 + Pinia 4 + Vue Router 4 + Element Plus 2.14 + Axios |
 | 前端工作区 | 根目录 | pnpm workspace |
 
 版本选择说明：
 
 - Laravel 13 是规划文档允许的选型之一，当前 PHP 8.5 环境可正常运行；`api/composer.json` 把 Composer 平台 PHP 固定为 `8.5.13`，避免本地解析出偏离生产基线的依赖。
-- UniApp 使用官方 `vite-ts` 模板对应的 `@dcloudio/* 3.0.0-5030920261208003`，保留其要求的 Vite 5.2.8、Vue 3.4.21、TypeScript 4.9 与 `vue-tsc` 版本，不强行升级到与 `vite-plugin-uni` 不兼容的新主版本。
+- UniApp 使用官方 `vue3` tag 上当前的 `@dcloudio/* 3.0.0-5030920261208003`（2026-12-08 构建）；其内部编译器仍锁定 Vue 3.4.21、`@vue/*` 3.4.21 与 `vite` 5.2.8 peer 声明。项目已升级至 Vue 3.4.38（3.4 最新补丁）、TypeScript 6.0.3、`vue-tsc` 3.4.2、`@vue/tsconfig` 0.9.1、Pinia 2.2.4、vue-i18n 11.5.1。
+- `pnpm-workspace.yaml` 中的 scoped overrides 仅作用于 UniApp 旧版传递依赖：将 Vite 提升到 6.4.6、DCloud 锁定的 `@vue/*` 3.4.21 对齐到 3.4.38，并修复 DCloud CLI 传递的 esbuild / express / postcss / ws / jimp 等已知问题。这些是经过 H5 开发服务器、微信小程序 / H5 生产构建与类型检查验证的兼容覆盖；DCloud 发布新版本后应重新评估并移除不必要的 override。
+- 升级后 `pnpm audit --registry=https://registry.npmjs.org` 中 Vite 公告已清零；仍有 DCloud 上游构建链的 `@intlify` 9 / `@vue/server-renderer` 3.4 / `phin` 告警，需要 DCloud 更新依赖或后续单独验证 Vue 3.5 兼容后再消除。不要直接把 UniApp 的 Vue 升到 3.5 或移除这里的 override，否则可能与 DCloud 编译器不兼容。
 - 规划文档建议 Predis 2.x；初始化时 2.x 被 Composer 报告安全公告并阻止安装，因此改用安全版本 **Predis 3.8**。本地无需 `ext-redis`，生产也可改用 `phpredis >= 6.2`。
 - 小程序 UI 选用 Wot Design Uni，管理后台选用 Element Plus。
 
@@ -159,7 +161,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - PHP **8.5.13**（与 `composer.json` 平台基线一致），启用 `mbstring`、`fileinfo`、`intl`、`sodium`、`openssl`、`curl`、`zip`、`pdo_mysql`、`mysqlnd` 等扩展。
 - Composer 2.x。
 - MySQL 8.0+（本地验证使用 9.7.4；生产建议按规划选择 8.4 LTS 或受支持的 9.x）；Redis 7.4+（本地验证使用 8.8.1）。
-- Node.js ≥ 20.19（本地验证使用 24.22.1）、pnpm **12.23.0**（已写入 `packageManager`）。
+- Node.js ≥ 22（本地验证使用 24.22.1，CI 使用 Node 24）、pnpm **12.23.0**（已写入 `packageManager`）。
 - 预览微信小程序需安装微信开发者工具。
 
 检查 PHP 扩展：
