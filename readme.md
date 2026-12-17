@@ -270,7 +270,9 @@ pnpm dev:uniapp:h5
 pnpm dev:uniapp
 ```
 
-然后把 `uniapp/dist/dev/mp-weixin` 导入微信开发者工具。请先在 `uniapp/src/manifest.json` 的 `mp-weixin.appid` 中填入自己的小程序 AppID；初始化值留空。`urlCheck` 在开发配置中关闭，便于访问本地 HTTP API；真机调试必须把 `uniapp/.env.development` 的 `VITE_API_BASE_URL` 改为手机可访问的局域网 HTTPS 地址（或已配置的 HTTPS 合法域名），并在微信公众平台配置 request 合法域名。发布前替换 `uniapp/.env.production` 中的示例域名 `https://api.example.com/api`。
+然后把 `uniapp/dist/dev/mp-weixin` 导入微信开发者工具。确认 `uniapp/src/manifest.json` 的 `mp-weixin.appid` 与后端 `WECHAT_MINI_APP_ID` 一致（可按自己的小程序替换）。`urlCheck` 在开发配置中关闭，便于访问本地 HTTP API；局域网真机调试把 `uniapp/.env.development` 的 `VITE_API_BASE_URL` 改为电脑的局域网地址（如 `http://192.168.1.5:8000/api`），并让后端监听 `0.0.0.0:8000`。开发阶段可关闭 `urlCheck` 做局域网 HTTP 联调；发布前替换 `uniapp/.env.production` 中的示例域名 `https://api.example.com/api`，并使用已配置的 HTTPS 合法域名与 request 合法域名。
+
+> **微信开发者工具代理设置（授权失败排查）**：在微信开发者工具的代理设置中勾选“**不使用任何代理**”。如果开发者工具开启了系统代理，即使局域网后端可达，也可能无法完成微信授权登录：后端日志会出现 `wechat.auth.jscode2session_failed`（`errcode=40029 invalid code`）。真机不受电脑系统代理影响，因此会出现“真机可以、开发者工具授权不了”的情况。修改后重启或重新编译开发者工具再试。
 
 管理后台生产环境默认请求同源 `/api`，由 Nginx 等网关把 `/api` 转发到 Laravel；如前后端分域名，请修改 `admin/.env.production` 的 `VITE_API_BASE_URL` 并配置 HTTPS / CORS。
 
