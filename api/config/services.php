@@ -40,6 +40,8 @@ return [
     'wechat' => [
         'mini_app_id' => env('WECHAT_MINI_APP_ID'),
         'mini_app_secret' => env('WECHAT_MINI_APP_SECRET'),
+        // 本地/模拟器未配置 AppSecret 时可开启；生产环境必须为 false。
+        'mini_mock' => (bool) env('WECHAT_MINI_MOCK', false),
         'pay' => [
             'mch_id' => env('WECHAT_PAY_MCH_ID'),
             'sub_mch_id' => env('WECHAT_PAY_SUB_MCH_ID'),

@@ -2,6 +2,9 @@ packages:
   - admin
   - uniapp
 
+ignoredOptionalDependencies:
+  - sass-embedded
+
 allowBuilds:
   '@parcel/watcher': false
   core-js: false
@@ -22,6 +25,24 @@ minimumReleaseAgeExclude:
   - '@babel/parser@7.29.20'
   - '@babel/traverse@7.29.20'
   - '@babel/types@7.29.20'
+  - sass-embedded-all-unknown@2.1.0
+  - sass-embedded-android-arm64@2.1.0
+  - sass-embedded-android-arm@2.1.0
+  - sass-embedded-android-riscv64@2.1.0
+  - sass-embedded-android-x64@2.1.0
+  - sass-embedded-darwin-arm64@2.1.0
+  - sass-embedded-darwin-x64@2.1.0
+  - sass-embedded-linux-arm64@2.1.0
+  - sass-embedded-linux-arm@2.1.0
+  - sass-embedded-linux-musl-arm@2.1.0
+  - sass-embedded-linux-musl-riscv64@2.1.0
+  - sass-embedded-linux-musl-x64@2.1.0
+  - sass-embedded-linux-x64@2.1.0
+  - sass-embedded-unknown-all@2.1.0
+  - sass-embedded-win32-arm64@2.1.0
+  - sass-embedded-win32-x64@2.1.0
+  - sass-embedded@2.1.0
+  - sass@2.1.0
 
 overrides:
   '@savor-time/uniapp>vite': '6.4.6'

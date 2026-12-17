@@ -93,6 +93,22 @@ class PreflightCommandTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_mock_wechat_login_is_blocked_by_preflight_in_production(): void
+    {
+        $this->app->detectEnvironment(static fn (): string => 'production');
+        config([
+            'app.key' => 'base64:test-app-key',
+            'app.env' => 'production',
+            'app.debug' => false,
+            'savor.jwt.secret' => 'test-jwt-secret-not-production',
+            'services.wechat.mini_mock' => true,
+        ]);
+
+        $this->artisan('savor:preflight')
+            ->expectsOutputToContain('[FAIL] 微信登录: WECHAT_MINI_MOCK 已开启')
+            ->assertFailed();
+    }
+
     private function temporaryFile(string $prefix, string $contents): string
     {
         $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.$prefix.bin2hex(random_bytes(4)).'.pem';

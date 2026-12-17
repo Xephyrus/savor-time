@@ -19,6 +19,7 @@ class AuthControllerTest extends TestCase
         config([
             'services.wechat.mini_app_id' => 'wx-test-appid',
             'services.wechat.mini_app_secret' => 'wx-test-secret',
+            'services.wechat.mini_mock' => false,
         ]);
         Http::preventStrayRequests();
         Http::fake([
@@ -73,6 +74,7 @@ class AuthControllerTest extends TestCase
         config([
             'services.wechat.mini_app_id' => null,
             'services.wechat.mini_app_secret' => null,
+            'services.wechat.mini_mock' => false,
         ]);
         Http::preventStrayRequests();
 
@@ -82,11 +84,54 @@ class AuthControllerTest extends TestCase
             ->assertJsonPath('message', '微信登录尚未配置');
     }
 
+    public function test_wechat_login_uses_mock_session_when_enabled(): void
+    {
+        config([
+            'services.wechat.mini_app_id' => null,
+            'services.wechat.mini_app_secret' => null,
+            'services.wechat.mini_mock' => true,
+        ]);
+        Http::preventStrayRequests();
+
+        $response = $this->postJson('/api/auth/wechat', [
+            'code' => 'devtools-mock-code',
+            'nickname' => '本地调试',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('code', 0)
+            ->assertJsonPath('data.user.nickname', '本地调试');
+        $this->assertDatabaseHas('users', [
+            'openid' => 'mock_'.substr(hash('sha256', 'devtools-mock-code'), 0, 28),
+            'nickname' => '本地调试',
+        ]);
+        Http::assertNothingSent();
+    }
+
+    public function test_mock_session_is_ignored_in_production(): void
+    {
+        $this->app->detectEnvironment(static fn (): string => 'production');
+        config([
+            'services.wechat.mini_app_id' => null,
+            'services.wechat.mini_app_secret' => null,
+            'services.wechat.mini_mock' => true,
+        ]);
+        Http::preventStrayRequests();
+
+        $this->postJson('/api/auth/wechat', ['code' => 'devtools-mock-code'])
+            ->assertStatus(503)
+            ->assertJsonPath('code', 50320);
+        $this->assertDatabaseMissing('users', [
+            'openid' => 'mock_'.substr(hash('sha256', 'devtools-mock-code'), 0, 28),
+        ]);
+    }
+
     public function test_wechat_provider_failure_returns_401_envelope(): void
     {
         config([
             'services.wechat.mini_app_id' => 'wx-test-appid',
             'services.wechat.mini_app_secret' => 'wx-test-secret',
+            'services.wechat.mini_mock' => false,
         ]);
         Http::preventStrayRequests();
         Http::fake([
@@ -99,7 +144,7 @@ class AuthControllerTest extends TestCase
         $this->postJson('/api/auth/wechat', ['code' => 'invalid-code'])
             ->assertUnauthorized()
             ->assertJsonPath('code', 40120)
-            ->assertJsonPath('message', '微信登录失败，请重试');
+            ->assertJsonPath('message', '微信登录凭证无效。请确认开发者工具已绑定真实 AppID（非游客模式）后重试');
     }
 
     public function test_refresh_rotates_tokens_and_logout_revokes_them(): void

@@ -5,6 +5,8 @@ dist/
 dist-ssr/
 unpackage/
 .pnpm-store/
+# 本仓库使用根目录 pnpm-lock.yaml，忽略 npm 生成的冗余锁文件
+package-lock.json
 
 # Environment and local secrets
 .env

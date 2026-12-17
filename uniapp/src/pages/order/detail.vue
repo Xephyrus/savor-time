@@ -22,7 +22,10 @@ import type {
   OrderReview,
   PaymentParams,
 } from '@/types/customer'
+import { useSafeArea } from '@/composables/useSafeArea'
 import { formatDateTime, formatPrice } from '@/utils/format'
+
+const { cssVars: safeAreaVars } = useSafeArea()
 
 const auth = useAuthStore()
 const dining = useDiningStore()
@@ -259,12 +262,11 @@ async function reorder() {
   }
 }
 
-async function handleLogin() {
-  const loggedIn = await auth.ensureLogin()
-
-  if (loggedIn) {
-    await load(true)
-  }
+function handleLogin() {
+  const query = orderNo.value
+    ? `/pages/order/detail?orderNo=${encodeURIComponent(orderNo.value)}`
+    : '/pages/orders/orders'
+  auth.requireLogin(query)
 }
 
 function delay(milliseconds: number): Promise<void> {
@@ -390,8 +392,12 @@ onLoad((options) => {
   const shouldAutoPay = options?.autoPay === '1'
 
   void (async () => {
-    if (!auth.isLoggedIn) {
-      await auth.ensureLogin()
+    const redirect = orderNo.value
+      ? `/pages/order/detail?orderNo=${encodeURIComponent(orderNo.value)}`
+      : '/pages/orders/orders'
+
+    if (!auth.requireLogin(redirect)) {
+      return
     }
 
     await load(true)
@@ -414,7 +420,7 @@ onPullDownRefresh(() => {
 </script>
 
 <template>
-  <view class="detail-page">
+  <view class="detail-page" :style="safeAreaVars">
     <view v-if="loading && !order" class="state-panel">
       <text class="state-mark">单</text>
       <text class="state-title">正在读取订单…</text>
@@ -424,7 +430,7 @@ onPullDownRefresh(() => {
       <text class="state-mark">登</text>
       <text class="state-title">登录后查看订单详情</text>
       <text class="state-desc">登录后可以查看出餐进度、继续支付或取消待支付订单。</text>
-      <button class="state-button" @click="handleLogin">微信一键登录</button>
+      <button class="state-button" @click="handleLogin">微信授权登录</button>
     </view>
 
     <view v-else-if="errorMessage && !order" class="state-panel">
@@ -645,7 +651,10 @@ onPullDownRefresh(() => {
 <style lang="scss" scoped>
 .detail-page {
   min-height: 100vh;
-  padding: 28rpx 28rpx calc(55rpx + env(safe-area-inset-bottom));
+  padding: 28rpx 28rpx 55rpx;
+  padding-bottom: calc(55rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(55rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(55rpx + var(--safe-area-bottom, 0px));
   background:
     radial-gradient(circle at 100% 0, rgba(242, 172, 113, 0.12), transparent 32%),
     #fbf5ed;

@@ -14,9 +14,12 @@ import type {
   MemberPointSummary,
   UserCoupon,
 } from '@/types/customer'
+import { useSafeArea } from '@/composables/useSafeArea'
 import { formatPrice, generateClientToken } from '@/utils/format'
 
 const ATTEMPT_KEY = 'savor_checkout_attempt'
+const { cssVars: safeAreaVars, dockStyle } = useSafeArea()
+const submitDockStyle = dockStyle(22)
 
 interface CheckoutAttempt {
   token: string
@@ -210,27 +213,17 @@ async function loadCart() {
   }
 }
 
-async function handleLogin() {
-  const loggedIn = await auth.ensureLogin()
-
-  if (loggedIn) {
-    await loadCart()
-    await loadCoupons()
-    await loadPoints()
-  }
+function handleLogin() {
+  auth.requireLogin('/pages/checkout/checkout')
 }
 
 async function initialize() {
   loading.value = true
 
-  if (!auth.isLoggedIn) {
-    const loggedIn = await auth.ensureLogin()
-
-    if (!loggedIn) {
-      loading.value = false
-      loadedOnce.value = true
-      return
-    }
+  if (!auth.requireLogin('/pages/checkout/checkout')) {
+    loading.value = false
+    loadedOnce.value = true
+    return
   }
 
   await loadCart()
@@ -304,14 +297,8 @@ async function submitOrder() {
     return
   }
 
-  if (!auth.isLoggedIn) {
-    const loggedIn = await auth.ensureLogin()
-
-    if (!loggedIn) {
-      return
-    }
-
-    await loadCart()
+  if (!auth.requireLogin('/pages/checkout/checkout')) {
+    return
   }
 
   const storeId = dining.context.storeId
@@ -373,7 +360,12 @@ onLoad(() => {
 })
 
 onShow(() => {
-  if (loadedOnce.value && auth.isLoggedIn) {
+  if (!auth.requireLogin('/pages/checkout/checkout')) {
+    return
+  }
+
+  if (loadedOnce.value) {
+    void loadCart()
     void loadCoupons()
     void loadPoints()
   }
@@ -381,12 +373,12 @@ onShow(() => {
 </script>
 
 <template>
-  <view class="checkout-page">
+  <view class="checkout-page" :style="safeAreaVars">
     <view v-if="!auth.isLoggedIn && loadedOnce && !loading" class="state-panel">
       <text class="state-mark">登</text>
       <text class="state-title">微信登录后继续结算</text>
       <text class="state-desc">登录只用于保存购物车与订单，我们不会向你发送无关消息。</text>
-      <button class="state-button" @click="handleLogin">微信一键登录</button>
+      <button class="state-button" @click="handleLogin">微信授权登录</button>
       <button class="state-button ghost" @click="goMenu">返回菜单</button>
     </view>
 
@@ -579,7 +571,7 @@ onShow(() => {
         购物车中有售罄、下架或库存不足的菜品，请返回菜单调整后再提交订单。
       </view>
 
-      <view class="submit-dock">
+      <view class="submit-dock" :style="submitDockStyle">
         <view class="submit-bar">
           <view class="submit-amount">
             <text class="submit-label">应付</text>
@@ -607,7 +599,10 @@ onShow(() => {
 <style lang="scss" scoped>
 .checkout-page {
   min-height: 100vh;
-  padding: 28rpx 28rpx calc(178rpx + env(safe-area-inset-bottom));
+  padding: 28rpx 28rpx 178rpx;
+  padding-bottom: calc(178rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(178rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(178rpx + var(--safe-area-bottom, 0px));
   background:
     radial-gradient(circle at 100% 0, rgba(242, 172, 113, 0.12), transparent 32%),
     #fbf5ed;
@@ -1116,7 +1111,11 @@ onShow(() => {
   bottom: 0;
   left: 0;
   z-index: 20;
-  padding: 0 25rpx calc(22rpx + env(safe-area-inset-bottom));
+  padding: 0 25rpx 22rpx;
+  padding-bottom: calc(22rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(22rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(22rpx + var(--safe-area-bottom, 0px));
+  box-sizing: border-box;
 }
 
 .submit-bar {

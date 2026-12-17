@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { logoutCustomer, wechatLogin } from '@/api/auth'
 import { ApiRequestError } from '@/api/request'
 import type { CustomerUser } from '@/types/customer'
+import { isCurrentRoute, safeReLaunch } from '@/utils/navigate'
 import {
   clearAuthStorage,
   getAccessToken,
@@ -10,6 +11,23 @@ import {
   getStoredUser,
   saveAuthSession,
 } from '@/utils/session'
+
+export type WechatLoginProfile = {
+  nickname?: string
+  avatarUrl?: string
+}
+
+function isPublicAvatarUrl(value: string | undefined): value is string {
+  return !!value && /^https?:\/\//i.test(value)
+}
+
+function buildLoginUrl(redirect?: string) {
+  const target = redirect && redirect.startsWith('/pages/')
+    ? redirect
+    : '/pages/index/index'
+
+  return `/pages/login/login?redirect=${encodeURIComponent(target)}`
+}
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(getAccessToken())
@@ -23,52 +41,63 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   })
 
-  async function loginWithWechat() {
-    const loginResult = await new Promise<{ code?: string }>((resolve, reject) => {
-      uni.login({
-        provider: 'weixin',
-        success: resolve,
-        fail: reject,
-      })
-    })
-
-    if (!loginResult.code) {
-      throw new ApiRequestError('未获取到微信登录凭证', 40120)
-    }
-
-    const session = await wechatLogin(loginResult.code)
-    saveAuthSession(session)
-    token.value = session.access_token
-    user.value = session.user
-
-    return session
-  }
-
-  async function ensureLogin(): Promise<boolean> {
-    if (isLoggedIn.value) {
-      return true
-    }
-
+  async function loginWithWechat(profile: WechatLoginProfile = {}) {
     if (loggingIn.value) {
-      return false
+      throw new ApiRequestError('登录进行中，请稍候', 40120)
     }
 
     loggingIn.value = true
 
     try {
-      await loginWithWechat()
-      return true
-    } catch (error) {
-      if (error instanceof ApiRequestError) {
-        uni.showToast({ title: error.message, icon: 'none' })
-      } else {
-        uni.showToast({ title: '微信登录未完成，请在小程序中重试', icon: 'none' })
+      const loginResult = await new Promise<{ code?: string }>((resolve, reject) => {
+        uni.login({
+          provider: 'weixin',
+          success: resolve,
+          fail: reject,
+        })
+      })
+
+      if (!loginResult.code) {
+        throw new ApiRequestError('未获取到微信登录凭证', 40120)
       }
 
-      return false
+      const session = await wechatLogin(
+        loginResult.code,
+        profile.nickname?.trim() || undefined,
+        isPublicAvatarUrl(profile.avatarUrl) ? profile.avatarUrl : undefined,
+      )
+      saveAuthSession(session)
+      token.value = session.access_token
+      user.value = session.user
+
+      return session
     } finally {
       loggingIn.value = false
     }
+  }
+
+  /** 未登录时强制进入授权页（延迟 reLaunch，避免启动期路由竞态）。 */
+  function requireLogin(redirect = '/pages/index/index'): boolean {
+    if (isLoggedIn.value) {
+      return true
+    }
+
+    // 已在登录页时不要再次 reLaunch，否则会触发 routeDone webviewId 错误。
+    if (isCurrentRoute('/pages/login/login')) {
+      return false
+    }
+
+    safeReLaunch(buildLoginUrl(redirect))
+    return false
+  }
+
+  function openLoginPage(redirect?: string) {
+    requireLogin(redirect)
+  }
+
+  /** 业务页兜底：不再静默登录，未登录则跳转授权页。 */
+  async function ensureLogin(redirect = '/pages/index/index'): Promise<boolean> {
+    return requireLogin(redirect)
   }
 
   async function logout() {
@@ -82,6 +111,7 @@ export const useAuthStore = defineStore('auth', () => {
       clearAuthStorage()
       token.value = ''
       user.value = null
+      safeReLaunch('/pages/login/login')
     }
   }
 
@@ -97,6 +127,8 @@ export const useAuthStore = defineStore('auth', () => {
     loggingIn,
     isLoggedIn,
     loginWithWechat,
+    requireLogin,
+    openLoginPage,
     ensureLogin,
     logout,
     clearLocalSession,

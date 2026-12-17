@@ -12,10 +12,13 @@ import type {
   MenuDish,
   MenuSku,
 } from '@/types/customer'
+import { useSafeArea } from '@/composables/useSafeArea'
 import { formatPrice } from '@/utils/format'
 
 const auth = useAuthStore()
 const dining = useDiningStore()
+const { cssVars: safeAreaVars, dockStyle } = useSafeArea()
+const cartDockStyle = dockStyle(22)
 const menu = ref<MenuData | null>(null)
 const loading = ref(false)
 const errorMessage = ref('')
@@ -189,14 +192,8 @@ async function incrementSku(sku: MenuSku) {
     return
   }
 
-  if (!auth.isLoggedIn) {
-    const loggedIn = await auth.ensureLogin()
-
-    if (!loggedIn) {
-      return
-    }
-
-    await loadCart()
+  if (!auth.requireLogin('/pages/menu/menu')) {
+    return
   }
 
   await applyQuantity(sku, quantityOf(sku.id) + 1)
@@ -223,14 +220,8 @@ async function goCheckout() {
     return
   }
 
-  if (!auth.isLoggedIn) {
-    const loggedIn = await auth.ensureLogin()
-
-    if (!loggedIn) {
-      return
-    }
-
-    await loadCart()
+  if (!auth.requireLogin('/pages/menu/menu')) {
+    return
   }
 
   uni.navigateTo({ url: '/pages/checkout/checkout' })
@@ -238,10 +229,19 @@ async function goCheckout() {
 
 onLoad((options) => {
   dining.setFromParams((options ?? {}) as Record<string, unknown>)
+
+  if (!auth.requireLogin('/pages/menu/menu')) {
+    return
+  }
+
   void loadMenu()
 })
 
 onShow(() => {
+  if (!auth.requireLogin('/pages/menu/menu')) {
+    return
+  }
+
   if (menu.value) {
     void loadMenu(false)
   }
@@ -253,7 +253,7 @@ onPullDownRefresh(() => {
 </script>
 
 <template>
-  <view class="menu-page">
+  <view class="menu-page" :style="safeAreaVars">
     <view v-if="menu" class="store-head">
       <view class="store-head-main">
         <view class="store-brand">
@@ -393,7 +393,7 @@ onPullDownRefresh(() => {
       </view>
     </view>
 
-    <view v-if="menu" class="cart-dock">
+    <view v-if="menu" class="cart-dock" :style="cartDockStyle">
       <view class="cart-bar" :class="{ empty: totalQuantity === 0 }">
         <view class="cart-summary" @click="goOrders">
           <view class="cart-icon">
@@ -426,7 +426,9 @@ onPullDownRefresh(() => {
 <style lang="scss" scoped>
 .menu-page {
   min-height: 100vh;
+  padding-bottom: calc(190rpx + constant(safe-area-inset-bottom));
   padding-bottom: calc(190rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(190rpx + var(--safe-area-bottom, 0px));
   background:
     radial-gradient(circle at 100% 0, rgba(242, 172, 113, 0.12), transparent 32%),
     #fbf5ed;
@@ -954,7 +956,11 @@ onPullDownRefresh(() => {
   bottom: 0;
   left: 0;
   z-index: 20;
-  padding: 0 25rpx calc(22rpx + env(safe-area-inset-bottom));
+  padding: 0 25rpx 22rpx;
+  padding-bottom: calc(22rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(22rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(22rpx + var(--safe-area-bottom, 0px));
+  box-sizing: border-box;
 }
 
 .cart-bar {

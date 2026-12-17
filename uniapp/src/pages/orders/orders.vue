@@ -11,12 +11,14 @@ import { ApiRequestError } from '@/api/request'
 import { useAuthStore } from '@/stores/auth'
 import { useDiningStore } from '@/stores/dining'
 import type { CustomerOrder, OrderStatus } from '@/types/customer'
+import { useSafeArea } from '@/composables/useSafeArea'
 import { formatDateTime, formatPrice } from '@/utils/format'
 
 type TabKey = 'all' | 'active' | 'history'
 
 const auth = useAuthStore()
 const dining = useDiningStore()
+const { cssVars: safeAreaVars } = useSafeArea()
 const tabs: Array<{ key: TabKey; label: string }> = [
   { key: 'all', label: '全部' },
   { key: 'active', label: '进行中' },
@@ -125,26 +127,24 @@ function changeTab(tab: TabKey) {
   void load(true)
 }
 
-async function handleLogin() {
-  const loggedIn = await auth.ensureLogin()
-
-  if (loggedIn) {
-    await load(true)
-  }
+function handleLogin() {
+  auth.requireLogin('/pages/orders/orders')
 }
 
 onLoad(() => {
-  void (async () => {
-    if (!auth.isLoggedIn) {
-      await auth.ensureLogin()
-    }
+  if (!auth.requireLogin('/pages/orders/orders')) {
+    return
+  }
 
-    await load(true)
-  })()
+  void load(true)
 })
 
 onShow(() => {
-  if (loadedOnce.value && auth.isLoggedIn) {
+  if (!auth.requireLogin('/pages/orders/orders')) {
+    return
+  }
+
+  if (loadedOnce.value) {
     void load(true)
   }
 })
@@ -159,7 +159,7 @@ onReachBottom(() => {
 </script>
 
 <template>
-  <view class="orders-page">
+  <view class="orders-page" :style="safeAreaVars">
     <view class="top-card">
       <text class="top-kicker">YOUR SAVOR MOMENTS</text>
       <text class="top-title">我的订单</text>
@@ -195,7 +195,7 @@ onReachBottom(() => {
       <text class="state-mark">登</text>
       <text class="state-title">登录后查看订单</text>
       <text class="state-desc">在微信小程序中登录后，就能看到点餐记录和出餐进度。</text>
-      <button class="state-button" @click="handleLogin">微信一键登录</button>
+      <button class="state-button" @click="handleLogin">微信授权登录</button>
     </view>
 
     <view v-else-if="loadedOnce && orders.length === 0" class="state-panel">
@@ -248,7 +248,11 @@ onReachBottom(() => {
 <style lang="scss" scoped>
 .orders-page {
   min-height: 100vh;
-  padding: 28rpx 28rpx calc(55rpx + env(safe-area-inset-bottom));
+  padding: 28rpx 28rpx 55rpx;
+  padding-bottom: calc(55rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(55rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(55rpx + var(--safe-area-bottom, 0px));
+  box-sizing: border-box;
   background:
     radial-gradient(circle at 100% 0, rgba(242, 172, 113, 0.12), transparent 32%),
     #fbf5ed;

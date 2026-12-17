@@ -11,7 +11,7 @@ php artisan savor:preflight
 php artisan savor:preflight --strict
 ```
 
-- 预检覆盖：`APP_KEY`、独立 `JWT_SECRET`、运行环境与调试开关、数据库连接、未执行迁移、缓存读写、微信登录、微信支付商户配置/证书/通知地址、打印驱动和运行目录可写性。
+- 预检覆盖：`APP_KEY`、独立 `JWT_SECRET`、运行环境与调试开关、数据库连接、未执行迁移、缓存读写、微信登录（含本地模拟登录开关）、微信支付商户配置/证书/通知地址、打印驱动和运行目录可写性。
 - 普通模式只在阻断级错误返回非 0；`--strict` 会把告警（例如本地环境、SQLite、缺少微信配置、日志模拟打印）也视为失败。
 - 预检不会打印任何密钥、证书或密码内容。
 
@@ -42,6 +42,7 @@ php artisan savor:preflight --strict
 ## 5. 微信登录与支付
 
 - 配置真实的 `WECHAT_MINI_APP_ID` / `WECHAT_MINI_APP_SECRET`，确认小程序 appid 与后端一致。
+- 生产环境必须设置 `WECHAT_MINI_MOCK=false`。后端在 production 环境会强制忽略该开关，`savor:preflight` 也会在检测到模拟登录开启时阻断；不要依赖误配被忽略。本地 / 测试联调时若配置 `WECHAT_MINI_MOCK=true`，不得用于真实账号与支付验收。
 - 配置 `WECHAT_PAY_MCH_ID`、`WECHAT_PAY_SERIAL_NO`、`WECHAT_PAY_PRIVATE_KEY_PATH`、`WECHAT_PAY_API_V3_KEY`、`WECHAT_PAY_PLATFORM_CERT_PATH`、`WECHAT_PAY_NOTIFY_URL`。
 - `WECHAT_PAY_NOTIFY_URL` 必须是微信可访问的公网 HTTPS 地址，指向 `/api/pay/notify`；该接口同时处理支付与退款通知。
 - 商户私钥与平台证书放在 Web 根目录之外、仅 PHP 进程可读；APIv3 密钥长度为 32 位。私钥、密钥、AppSecret 不得进入仓库或日志。

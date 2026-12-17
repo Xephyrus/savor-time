@@ -1,5 +1,7 @@
 # SavorTime / 好食光
 
+<p align="center"><img src="assets/brand-144x144.png" alt="SavorTime 好食光" width="120" height="120" /></p>
+
 > **Savor every bite. Clean every plate.**  
 > 品味每一口，吃光每一盘。
 
@@ -15,7 +17,7 @@
 
 SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor** 取“细细品味、享受美味”之意，**Time** 对应“食光／好时光”；它同时作为小程序、后端与管理后台的统一项目代号。
 
-> **当前状态：顾客端小程序点餐、商家端运营、管理后台、全额退款、支付/退款查单补单、打印重试、员工管理、历史经营报表、桌台开台/转台/并台、取餐码核销、KDS 看板、优惠券、会员积分、多门店创建/资料设置、订单评价/商家回复、上线前预检/部署清单与通用 HTTP 打印网关已打通；部分退款、分账、具体厂商云打印协议、会员储值、平台级租户与更多营销能力尚未完成。**
+> **当前状态：顾客端小程序点餐、商家端运营、管理后台、全额退款、支付/退款查单补单、打印重试、员工管理、历史经营报表、桌台开台/转台/并台、取餐码核销、KDS 看板、优惠券、会员积分、多门店创建/资料设置、订单评价/商家回复、上线前预检/部署清单、通用 HTTP 打印网关、独立微信授权登录页、本地模拟登录与局域网真机联调已打通；部分退款、分账、具体厂商云打印协议、会员储值、平台级租户与更多营销能力尚未完成。**
 >
 > 已实现微信登录 / JWT、菜单、购物车、幂等下单、订单查询 / 取消、微信支付 v3 预下单与回调验签解密、支付后打印任务、待支付超时关单、员工门店角色、商家接单 / 出餐 / 完成 / 清台、桌台开台 / 转台 / 并台、菜单与库存管理、经营概览、管理后台、UniApp 顾客端扫码点餐全流程，以及全额退款、退款回调 / 主动查单、待处理支付对账补单、打印任务重试、员工账号、历史经营报表、取餐码核销、KDS 看板、优惠券与会员积分；真实云打印机适配、分账、营销与部分运营能力仍在后续阶段，**当前版本不能直接用于真实收款或生产点餐**。
 
@@ -50,17 +52,19 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 │   │   ├── Http/                # 控制器、traceId 中间件
 │   │   └── Support/             # 统一响应 ApiResponse
 │   ├── config/                  # 数据库、Redis、微信服务配置
-│   ├── database/migrations/     # 框架表 + 10 张核心业务表
+│   ├── database/migrations/     # 业务表与框架表迁移
 │   ├── routes/api.php
 │   ├── tests/Feature/           # 健康检查、traceId、异常响应、表结构测试
 │   └── .env.example
 ├── uniapp/                      # UniApp 顾客端 / 商家端共用工程
 │   ├── src/api/                 # uni.request 统一请求层
 │   ├── src/pages/index/         # 初始化欢迎页与 API 检查
+│   ├── src/pages/login/         # 微信授权登录页（头像 / 昵称）
 │   ├── src/stores/              # Pinia 状态
 │   ├── src/types/               # 共享接口类型
 │   ├── src/manifest.json        # 小程序 AppID 等配置
-│   └── src/pages.json           # 页面与 easycom 配置
+│   ├── src/pages.json           # 页面与 easycom 配置
+│   └── scripts/patch-mp-vendor.mjs # 微信小程序构建产物兼容补丁
 ├── admin/                       # Vue 3 平台管理后台
 │   ├── src/api/                 # Axios 请求层
 │   ├── src/layouts/             # 后台骨架布局
@@ -72,7 +76,9 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 │   ├── sql.md                   # 核心库表与状态机设计
 │   ├── php-conventions.md       # PHP / Laravel 类型与语言服务约定
 │   ├── design-tokens.md         # 品牌色 / Design Tokens（admin 已落地）
-│   └── ui-guidelines.md         # 管理后台 UI 可读性与字体规范
+│   ├── ui-guidelines.md         # 管理后台 UI 可读性与字体规范
+│   └── deployment-checklist.md  # 上线前预检 / 部署 / 安全清单
+├── assets/                      # 品牌素材（README 标志等）
 ├── package.json                 # 根工作区脚本
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
@@ -117,7 +123,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 管理后台：新增员工登录页、路由权限守卫、门店切换、经营概览、订单工作台（接单 / 出餐 / 完成取餐 / 核销取餐码 / 全额退款 / 重试退款）、KDS 出餐看板（自动刷新 / 三列视图）、桌台管理（清台 / 开台 / 转台 / 并台）、菜单管理（分类 / 菜品 / 规格 / 价格 / 库存 / 上下架）、优惠券管理页（固定金额满减券的新增、编辑、启停、删除、库存与有效期）、评价管理页（评分筛选 / 平均分 / 商家回复）、门店设置页（资料 / 营业时间 / 创建新门店）、经营报表页（日期范围、指标、每日明细、热销榜）、打印任务页（状态 / 类型筛选、重打 / 重新排队）和员工管理页（新增、改角色、启停、移除）。前端通过统一 API 客户端携带 JWT，401 会清理本地会话并回到登录页。
 - 顾客端 UniApp：首页支持扫描桌码、读取小程序码 `scene`、手动粘贴桌码链接 / 32 位桌码；菜单页按分类浏览多规格菜品、展示库存 / 售罄并加入购物车；结算页确认堂食 / 自提、备注、餐具与就餐人数并幂等下单；订单页支持状态筛选与加载更多；订单详情展示出餐进度、菜品与金额，支持待支付订单继续微信支付、取消订单与下拉刷新。访问令牌自动附加，401 时尝试用刷新令牌轮换并重试原请求。
 - `/api/menu` 现在支持只传 `table_token` 自动定位门店与桌台；同时传 `store_id` 与 `table_token` 时会校验二者属于同一门店，否则返回 `40420`。
-- 144 个自动化测试（1309 个断言），覆盖再来一单（归属 / 购物车合并 / 规格不可售 / 库存不足 / 无部分写入）、订单评价（已完成订单 / 每单一次 / 越权 / 评分筛选 / 商家回复）、HTTP 打印 Webhook 签名 / 配置缺失 / 服务失败、上线前预检（环境 / 密钥 / 数据库 / 迁移 / 缓存 / 微信支付配置 / 存储权限）与安全响应头、员工登录 / 权限矩阵 / 命令建号、员工管理越权与最后所有者保护、多门店创建与门店资料编辑 / Owner 权限 / 跨店保护、营业时间展示、商家订单完整流转与越权拒绝、清台限制、桌台开台 / 转台 / 并台及目标冲突与跨店保护、已开台未下单桌台接受顾客订单、取餐码生成与核销 / 权限 / 状态 / 错误码校验、优惠券创建 / 领取 / 限领 / 库存 / 订单折扣 / 幂等 / 取消与超时返还 / 退款返还 / 越权保护、会员积分奖励 / 抵扣 / 余额不足 / 超限 / 取消与超时返还 / 退款返还与冲销 / 人工调整、菜单 CRUD 与缓存失效、经营数据聚合与历史区间报表、按桌码 token 定位门店、退款权限 / 状态 / 幂等 / 回调失败回退、支付与退款查单补单、打印任务列表与重试，以及此前的令牌、菜单、购物车、下单、支付回调加解密、打印、超时关单。
+- 150 个自动化测试（1329 个断言），覆盖独立微信登录页与模拟登录（本地可用、生产强制禁用并由预检阻断）、安全响应头、再来一单（归属 / 购物车合并 / 规格不可售 / 库存不足 / 无部分写入）、订单评价（已完成订单 / 每单一次 / 越权 / 评分筛选 / 商家回复）、HTTP 打印 Webhook 签名 / 配置缺失 / 服务失败、上线前预检（环境 / 密钥 / 数据库 / 迁移 / 缓存 / 微信支付配置 / 存储权限）、员工登录 / 权限矩阵 / 命令建号、员工管理越权与最后所有者保护、多门店创建与门店资料编辑 / Owner 权限 / 跨店保护、营业时间展示、商家订单完整流转与越权拒绝、清台限制、桌台开台 / 转台 / 并台及目标冲突与跨店保护、已开台未下单桌台接受顾客订单、取餐码生成与核销 / 权限 / 状态 / 错误码校验、优惠券创建 / 领取 / 限领 / 库存 / 订单折扣 / 幂等 / 取消与超时返还 / 退款返还 / 越权保护、会员积分奖励 / 抵扣 / 余额不足 / 超限 / 取消与超时返还 / 退款返还与冲销 / 人工调整、菜单 CRUD 与缓存失效、经营数据聚合与历史区间报表、按桌码 token 定位门店、退款权限 / 状态 / 幂等 / 回调失败回退、支付与退款查单补单、打印任务列表与重试，以及此前的令牌、菜单、购物车、下单、支付回调加解密、打印、超时关单。
 
 - 多门店与门店资料：`POST /api/stores`（仅当前已是某门店所有者的账号可调用）创建新门店并自动成为新门店 Owner；`GET /api/store/profile?store_id=` 与 `PATCH /api/store/profile` 维护当前门店名称、电话、地址、营业起止时间；门店时间在公开菜单中以 `HH:mm - HH:mm` 字符串返回。管理后台新增“门店设置”页，可编辑当前门店资料与创建新门店，创建后顶栏门店切换器会刷新。
 
@@ -131,9 +137,10 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 初始化可编译的 UniApp 工程，仅保留当前需要的 H5 与微信小程序平台包，避免引入无关端侧依赖。
 - 接入 Pinia、Wot Design Uni（easycom）、统一 `uni.request` 封装与 API 错误类型。
 - 完成顾客端页面：`pages/index/index`（扫码 / 手动输入桌码）、`pages/menu/menu`（分类菜单、多规格、购物车、领券入口）、`pages/coupons/coupons`（领券中心、我的优惠券、领取与去使用）、`pages/checkout/checkout`（确认订单、优惠券选择、积分抵扣、优惠与实付试算）、`pages/orders/orders`（我的订单）、`pages/order/detail`（订单详情、支付、取消与出餐进度、取餐码、积分抵扣 / 奖励、完成后评价与商家回复、再来一单）。
-- 微信登录通过 `uni.login` 获取 code 调用后端 `/api/auth/wechat`；访问令牌、刷新令牌与用户资料保存在本地存储；加入购物车、下单和查看订单时按需登录。
-- 已配置开发环境 API 地址、H5 端口 `5174`、小程序构建输出与 `.env` 示例。
-- 已通过 `vue-tsc --noEmit`、微信小程序构建和 H5 构建。
+- 微信登录：新增独立 `/pages/login/login` 授权页（可选头像、昵称），`uni.login` 获取 code 后调用 `/api/auth/wechat`；访问令牌、刷新令牌与用户资料保存在本地存储，加入购物车、下单、领券与查看订单前由路由守卫跳转授权页并携带 `redirect`。跳转使用延迟 `reLaunch` 合并，避免微信 `routeDone webviewId` 报错；请求层兼容字符串 / 对象响应封装并区分超时与代理网络提示。
+- 移动端适配：使用 `getWindowInfo` / `getDeviceInfo` 与 CSS `env()` / `constant()` 处理刘海与底部安全区，固定底栏使用 JS 兜底；页面导航统一走安全跳转工具。微信小程序构建后自动运行 `scripts/patch-mp-vendor.mjs`，清理已知 `getSystemInfoSync` 回退引用以减少基础库弃用提示（只改构建产物，不改 `node_modules`）。
+- 本地联调：支持在 `api/.env` 使用 `WECHAT_MINI_MOCK=true`（或 local 环境留空 AppSecret 自动模拟）跳过微信服务器换取 mock openid；生产环境强制禁用，`savor:preflight` 会阻断。`uniapp/.env.development` 默认指向局域网地址，`pnpm api:serve` 监听 `0.0.0.0:8000`。
+- 已配置开发环境 API 地址、H5 端口 `5174`、小程序构建输出与 `.env` 示例；已通过 `vue-tsc --noEmit`、微信小程序构建、H5 构建与 GitHub Actions。
 
 > 本地 H5 适合做页面预览：可带 `store_id` 或 `table_token` 查询参数直接进入菜单；H5 不支持真实微信登录与微信支付，完整流程需在微信小程序中运行，并由后端配置真实的微信登录与支付凭据。
 
@@ -158,7 +165,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 评价图片上传与内容审核：当前 API 仅接受图片 URL 字符串，顾客端评价界面只支持文字评分，管理后台可按 URL 展示与查看。
 - 员工交接班、平台级租户管理 / 计费、微信账单下载全量对账。
 - UniApp 商家端（接单 / 核销分包）尚未实现，商家运营目前使用 Web 管理后台；顾客端 H5 只做页面预览，微信登录与支付需使用微信小程序。
-- 真实微信登录 / 支付需在 `api/.env` 配置 `WECHAT_MINI_APP_ID` / `WECHAT_MINI_APP_SECRET`、`WECHAT_PAY_*` 私钥 / 证书路径、商户号、证书序列号、APIv3 密钥和公网 HTTPS `WECHAT_PAY_NOTIFY_URL`；未配置时登录返回 `50320`、支付返回 `50330`。自动化测试使用模拟网关和临时生成的测试证书，不连接真实微信。
+- 真实微信登录 / 支付需在 `api/.env` 配置 `WECHAT_MINI_APP_ID` / `WECHAT_MINI_APP_SECRET`、`WECHAT_PAY_*` 私钥 / 证书路径、商户号、证书序列号、APIv3 密钥和公网 HTTPS `WECHAT_PAY_NOTIFY_URL`；未配置且未启用本地模拟登录时登录返回 `50320`、支付返回 `50330`。`WECHAT_MINI_MOCK` 只适用于本地 / 测试，生产环境即使误配也会被忽略并被 `savor:preflight` 阻断。自动化测试使用模拟网关和临时生成的测试证书，不连接真实微信。
 
 ## 本地启动
 
@@ -215,13 +222,15 @@ CREATE DATABASE IF NOT EXISTS `savor_time`
 
 ```bash
 php artisan migrate
-php artisan serve --host=127.0.0.1 --port=8000
+php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-也可以回到项目根目录执行 `pnpm api:serve`。验证服务：
+也可以回到项目根目录执行 `pnpm api:serve`（监听 `0.0.0.0:8000`，供局域网真机访问），或在 `api/` 下执行 `composer run serve`。本机验证服务：
 
 ```bash
 curl http://127.0.0.1:8000/api/health
+# 局域网真机 / 开发者工具可访问（替换为电脑实际 IP）
+curl http://192.168.1.5:8000/api/health
 ```
 
 实际返回示例（`timestamp`、`traceId` 会随请求变化）：
@@ -274,6 +283,8 @@ pnpm dev:uniapp
 
 > **微信开发者工具代理设置（授权失败排查）**：在微信开发者工具的代理设置中勾选“**不使用任何代理**”。如果开发者工具开启了系统代理，即使局域网后端可达，也可能无法完成微信授权登录：后端日志会出现 `wechat.auth.jscode2session_failed`（`errcode=40029 invalid code`）。真机不受电脑系统代理影响，因此会出现“真机可以、开发者工具授权不了”的情况。修改后重启或重新编译开发者工具再试。
 
+> **本地模拟微信登录（仅联调）**：在 `api/.env` 设置 `WECHAT_MINI_MOCK=true` 后重启 API，后端会为任意 code 生成确定的 mock openid，不再请求微信；`APP_ENV=local` 且未填 `WECHAT_MINI_APP_SECRET` 时也会自动使用模拟登录。登录页仍会先调用 `uni.login`，适合开发者工具无法取得真实 openid 时做完整点餐联调。该模式不支持真实微信身份、手机号或支付；**生产环境强制禁用，`savor:preflight` 会阻断开启的模拟登录**。不要将真实 AppSecret 写入仓库或日志。
+
 管理后台生产环境默认请求同源 `/api`，由 Nginx 等网关把 `/api` 转发到 Laravel；如前后端分域名，请修改 `admin/.env.production` 的 `VITE_API_BASE_URL` 并配置 HTTPS / CORS。
 
 ### 4. 生产构建
@@ -284,7 +295,7 @@ pnpm build:uniapp      # 输出 uniapp/dist/build/mp-weixin
 pnpm build:uniapp:h5   # H5 构建，输出位置以 CLI 为准
 ```
 
-根命令 `pnpm build` 会递归执行两个前端工作区的 `build`（管理后台 + 微信小程序）。
+根命令 `pnpm build` 会递归执行两个前端工作区的 `build`（管理后台 + 微信小程序）。UniApp 微信小程序生产构建（`build` / `build:mp-weixin`）会自动运行 `uniapp/scripts/patch-mp-vendor.mjs`，清理 `common/vendor.js` 中已知的 `getSystemInfoSync` 回退引用，以减少开发者工具的基础库弃用提示；该步骤只处理构建产物，不会修改 `node_modules`。UniApp 仍依赖 DCloud 编译链的 Sass legacy API，`vite.config.ts` 已设置 `SASS_SILENCE_DEPRECATIONS` 与 `scss.preprocessorOptions` 兼容选项；升级依赖后 H5 构建仍可能出现 `legacy-js-api` 提示，需关注上游迁移。
 
 ## 常用命令
 
@@ -293,7 +304,7 @@ pnpm build:uniapp:h5   # H5 构建，输出位置以 CLI 为准
 | 根目录 | `pnpm typecheck` | 检查管理后台与 UniApp 的 TypeScript / Vue 类型 |
 | 根目录 | `pnpm build` | 构建管理后台与微信小程序 |
 | 根目录 | `pnpm dev:admin` | 启动管理后台开发服务（默认 `http://127.0.0.1:5173`） |
-| 根目录 | `pnpm api:serve` | 启动 Laravel 开发服务 `127.0.0.1:8000` |
+| 根目录 | `pnpm api:serve` | 启动 Laravel 开发服务 `0.0.0.0:8000`（可被局域网真机访问） |
 | 根目录 | `pnpm api:test` | 运行后端测试 |
 | `api/` | `php artisan test --compact` | 运行后端测试 |
 | `api/` | `php artisan route:list --except-vendor` | 查看业务路由 |

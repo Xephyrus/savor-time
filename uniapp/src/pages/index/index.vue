@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
+import { useSafeArea } from '@/composables/useSafeArea'
 import { useAuthStore } from '@/stores/auth'
 import { useDiningStore } from '@/stores/dining'
+import { safeNavigateTo } from '@/utils/navigate'
 
 const auth = useAuthStore()
 const dining = useDiningStore()
+const { cssVars: safeAreaVars } = useSafeArea()
 
 const continueLabel = computed(() => {
   const { storeName, tableNo } = dining.context
@@ -20,11 +23,11 @@ function goMenu() {
     return
   }
 
-  uni.navigateTo({ url: '/pages/menu/menu' })
+  safeNavigateTo('/pages/menu/menu')
 }
 
 function goOrders() {
-  uni.navigateTo({ url: '/pages/orders/orders' })
+  safeNavigateTo('/pages/orders/orders')
 }
 
 function handleDiningCode(raw: string) {
@@ -69,12 +72,14 @@ function goStoreMenu() {
     return
   }
 
-  uni.navigateTo({ url: '/pages/menu/menu' })
+  safeNavigateTo('/pages/menu/menu')
 }
 
-onLoad((options) => {
-  const params = (options ?? {}) as Record<string, unknown>
+async function handleLogout() {
+  await auth.logout()
+}
 
+function resolveDiningFromLaunch(params: Record<string, unknown>): boolean {
   if (typeof params.scene === 'string' && params.scene !== '') {
     let scene = params.scene
     try {
@@ -84,23 +89,40 @@ onLoad((options) => {
     }
 
     if (dining.setFromCode(scene)) {
-      goMenu()
-      return
+      return true
     }
   }
 
-  if (dining.setFromParams(params)) {
-    goMenu()
+  return dining.setFromParams(params)
+}
+
+onLoad((options) => {
+  const params = (options ?? {}) as Record<string, unknown>
+  const openedFromCode = resolveDiningFromLaunch(params)
+  const redirect = openedFromCode || dining.hasContext
+    ? '/pages/menu/menu'
+    : '/pages/index/index'
+
+  if (!auth.requireLogin(redirect)) {
+    return
+  }
+
+  // 推迟跳转，避免与首页自身挂载抢同一 webview。
+  if (openedFromCode || dining.hasContext) {
+    setTimeout(() => goMenu(), 80)
   }
 })
 
 onShow(() => {
-  // The context is restored from storage when the store is created.
+  // onLoad 已处理未登录跳转；onShow 仅兜底，且登录页上不再二次 reLaunch。
+  if (!auth.isLoggedIn) {
+    auth.requireLogin(dining.hasContext ? '/pages/menu/menu' : '/pages/index/index')
+  }
 })
 </script>
 
 <template>
-  <view class="home-page">
+  <view class="home-page" :style="safeAreaVars">
     <view class="hero">
       <view class="hero-orbit orbit-one"></view>
       <view class="hero-orbit orbit-two"></view>
@@ -177,10 +199,10 @@ onShow(() => {
       </view>
 
       <view class="account-line">
-        <text v-if="auth.isLoggedIn" class="account-note">
+        <text class="account-note">
           已登录{{ auth.user?.nickname ? ` · ${auth.user.nickname}` : '' }}
         </text>
-        <text v-else class="account-note">加入购物车时会自动完成微信登录</text>
+        <text class="account-action" @click="handleLogout">退出登录</text>
       </view>
 
       <view class="home-footer">
@@ -194,10 +216,13 @@ onShow(() => {
 <style lang="scss" scoped>
 .home-page {
   min-height: 100vh;
+  padding-bottom: calc(54rpx + constant(safe-area-inset-bottom));
   padding-bottom: calc(54rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(54rpx + var(--safe-area-bottom, 0px));
   background:
     radial-gradient(circle at 100% 0, rgba(242, 167, 105, 0.14), transparent 38%),
     #fbf5ed;
+  box-sizing: border-box;
 }
 
 .hero {
@@ -568,13 +593,24 @@ onShow(() => {
 }
 
 .account-line {
+  display: flex;
   margin-top: 22rpx;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14rpx;
   text-align: center;
 }
 
 .account-note {
   color: #aa9381;
   font-size: 22rpx;
+}
+
+.account-action {
+  color: #b0562f;
+  font-size: 22rpx;
+  text-decoration: underline;
 }
 
 .home-footer {

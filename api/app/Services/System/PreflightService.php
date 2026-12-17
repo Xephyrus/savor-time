@@ -155,6 +155,12 @@ final class PreflightService
      */
     private function checkWechatLogin(): array
     {
+        if ((bool) config('services.wechat.mini_mock')) {
+            return app()->environment('production')
+                ? $this->check('微信登录', 'fail', 'WECHAT_MINI_MOCK 已开启，模拟登录仅用于本地联调，生产必须关闭')
+                : $this->check('微信登录', 'warn', 'WECHAT_MINI_MOCK 已开启，模拟登录仅用于本地联调');
+        }
+
         $appId = config('services.wechat.mini_app_id');
         $secret = config('services.wechat.mini_app_secret');
 

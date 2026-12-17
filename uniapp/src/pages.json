@@ -7,6 +7,15 @@
   },
   "pages": [
     {
+      "path": "pages/login/login",
+      "style": {
+        "navigationBarTitleText": "微信登录",
+        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#fbf5ed"
+      }
+    },
+    {
       "path": "pages/index/index",
       "style": {
         "navigationBarTitleText": "好食光",

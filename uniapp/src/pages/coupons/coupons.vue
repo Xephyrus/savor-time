@@ -15,9 +15,11 @@ import type {
   UserCoupon,
   UserCouponList,
 } from '@/types/customer'
+import { useSafeArea } from '@/composables/useSafeArea'
 import { formatDateTime, formatPrice } from '@/utils/format'
 
 const auth = useAuthStore()
+const { cssVars: safeAreaVars } = useSafeArea()
 const dining = useDiningStore()
 const available = ref<AvailableCoupon[]>([])
 const myCoupons = ref<UserCoupon[]>([])
@@ -108,15 +110,8 @@ async function claim(coupon: AvailableCoupon) {
     return
   }
 
-  if (!auth.isLoggedIn) {
-    const loggedIn = await auth.ensureLogin()
-    if (!loggedIn) {
-      return
-    }
-    await load(false)
-    if (!canClaim(coupon)) {
-      return
-    }
+  if (!auth.requireLogin('/pages/coupons/coupons')) {
+    return
   }
 
   claimingId.value = coupon.id
@@ -132,11 +127,8 @@ async function claim(coupon: AvailableCoupon) {
   }
 }
 
-async function handleLogin() {
-  const loggedIn = await auth.ensureLogin()
-  if (loggedIn) {
-    await load(false)
-  }
+function handleLogin() {
+  auth.requireLogin('/pages/coupons/coupons')
 }
 
 function useCoupon() {
@@ -152,10 +144,18 @@ function goHome() {
 }
 
 onLoad(() => {
+  if (!auth.requireLogin('/pages/coupons/coupons')) {
+    return
+  }
+
   void load(true)
 })
 
 onShow(() => {
+  if (!auth.requireLogin('/pages/coupons/coupons')) {
+    return
+  }
+
   if (loadedOnce.value) {
     void load(false)
   }
@@ -167,7 +167,7 @@ onPullDownRefresh(() => {
 </script>
 
 <template>
-  <view class="coupons-page">
+  <view class="coupons-page" :style="safeAreaVars">
     <view class="coupon-hero">
       <text class="hero-kicker">SAVE A LITTLE, SAVOR MORE</text>
       <text class="hero-title">领券中心</text>
@@ -249,7 +249,7 @@ onPullDownRefresh(() => {
       <view v-if="!auth.isLoggedIn" class="empty-card my-empty">
         <text class="my-empty-title">登录后查看已领取的优惠券</text>
         <text class="my-empty-desc">在微信小程序中登录后，即可领取并管理您的优惠券。</text>
-        <button class="state-button" @click="handleLogin">微信一键登录</button>
+        <button class="state-button" @click="handleLogin">微信授权登录</button>
       </view>
       <view v-else-if="visibleMine.length === 0" class="empty-card">
         {{ mineTab === 'unused' ? '还没有未使用的优惠券，去上方领一张吧。' : '还没有已使用的优惠券记录。' }}
@@ -288,7 +288,10 @@ onPullDownRefresh(() => {
 <style lang="scss" scoped>
 .coupons-page {
   min-height: 100vh;
-  padding: 28rpx 28rpx calc(56rpx + env(safe-area-inset-bottom));
+  padding: 28rpx 28rpx 56rpx;
+  padding-bottom: calc(56rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(56rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(56rpx + var(--safe-area-bottom, 0px));
   background:
     radial-gradient(circle at 100% 0, rgba(242, 172, 113, 0.13), transparent 32%),
     #fbf5ed;

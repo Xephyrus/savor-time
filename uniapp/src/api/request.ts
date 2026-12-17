@@ -71,14 +71,14 @@ function send<T>(options: RequestOptions): Promise<T> {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       success: (response) => {
-        const envelope = response.data as ApiEnvelope<T> | null
+        const envelope = parseEnvelope<T>(response.data)
 
         if (
           response.statusCode >= 200 &&
           response.statusCode < 300 &&
           envelope?.code === 0
         ) {
-          resolve(envelope.data)
+          resolve(envelope.data as T)
           return
         }
 
@@ -90,11 +90,37 @@ function send<T>(options: RequestOptions): Promise<T> {
           ),
         )
       },
-      fail: () => {
-        reject(new ApiRequestError('网络开小差了，请确认 API 已启动', -1))
+      fail: (error) => {
+        const detail = typeof error?.errMsg === 'string' ? error.errMsg : ''
+        const hint = detail.includes('timeout')
+          ? '请求超时，请确认手机与电脑同一 Wi‑Fi，且 API 已用 0.0.0.0:8000 启动'
+          : '网络请求失败。若开了 Clash 等代理，请对 192.168.1.5 / localhost 设直连，或暂时关闭系统代理'
+
+        console.error('[api]', baseUrl + options.url, detail || error)
+        reject(new ApiRequestError(hint, -1))
       },
     })
   })
+}
+
+function parseEnvelope<T>(raw: unknown): ApiEnvelope<T> | null {
+  if (raw == null) {
+    return null
+  }
+
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw) as ApiEnvelope<T>
+    } catch {
+      return null
+    }
+  }
+
+  if (typeof raw === 'object') {
+    return raw as ApiEnvelope<T>
+  }
+
+  return null
 }
 
 function buildQuery(query?: Record<string, QueryValue>): string {
@@ -139,10 +165,10 @@ function refreshAccessToken(): Promise<boolean> {
         'Content-Type': 'application/json',
       },
       success: (response) => {
-        const envelope = response.data as ApiEnvelope<{
+        const envelope = parseEnvelope<{
           access_token: string
           refresh_token: string
-        }> | null
+        }>(response.data)
 
         if (
           response.statusCode >= 200 &&
