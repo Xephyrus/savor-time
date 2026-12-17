@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus'
 import {
   createStore,
   fetchStoreProfile,
@@ -178,7 +178,7 @@ watch(
         <h2>门店设置</h2>
         <p class="heading-desc">维护当前门店的基础信息与营业时间；多门店所有者可以在这里创建新门店。</p>
       </div>
-      <el-button :loading="loading" @click="load">刷新</el-button>
+      <el-button class="refresh-button" :loading="loading" @click="load">刷新</el-button>
     </section>
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
@@ -291,14 +291,14 @@ watch(
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
 
 .heading-desc {
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -306,10 +306,10 @@ watch(
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
@@ -322,9 +322,9 @@ watch(
 
 .panel {
   padding: 24px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: rgba(255, 253, 249, 0.9);
+  background: var(--surface);
 }
 
 .panel-heading {
@@ -337,18 +337,18 @@ watch(
 
 .panel-heading h3 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 22px;
 }
 
 .role-pill,
 .store-count {
   padding: 4px 9px;
-  border: 1px solid #e5d5c4;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: #8a5b3d;
-  background: #fff7ee;
-  font-size: 11px;
+  color: var(--ink-muted);
+  background: var(--accent-soft);
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -361,10 +361,10 @@ watch(
 .form-hint {
   margin: 0;
   padding: 10px 12px;
-  border-left: 2px solid #e2b08c;
+  border-left: 2px solid var(--accent);
   border-radius: 0 7px 7px 0;
-  color: #946246;
-  background: #fff5ea;
+  color: var(--ink-soft);
+  background: var(--accent-soft);
   font-size: 12px;
   line-height: 1.75;
 }
@@ -377,7 +377,7 @@ watch(
 
 .create-copy {
   margin: 0;
-  color: #867363;
+  color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.9;
 }
@@ -387,7 +387,7 @@ watch(
   gap: 12px;
   margin: 22px 0 24px;
   padding: 0;
-  color: #655040;
+  color: var(--ink-soft);
   font-size: 12px;
   list-style: none;
 }
@@ -399,8 +399,8 @@ watch(
 }
 
 .create-list li span {
-  color: #c18b67;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
   font-style: italic;
 }
 

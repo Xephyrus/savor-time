@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import {
+  ElButton,
+  ElDialog,
+  ElForm,
+  ElFormItem,
+  ElMessage,
+  ElOption,
+  ElSelect,
+} from 'element-plus'
 import {
   cleanStoreTable,
   fetchStoreTables,
@@ -178,7 +186,7 @@ watch(
         <h2>桌台管理</h2>
         <p class="heading-desc">查看桌台占用与待清台状态，用餐结束后及时清台。</p>
       </div>
-      <el-button :loading="loading" @click="load">刷新桌台</el-button>
+      <el-button class="refresh-button" :loading="loading" @click="load">刷新桌台</el-button>
     </section>
 
     <section class="summary-strip">
@@ -311,23 +319,23 @@ watch(
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
 
 .heading-desc {
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
 }
 
 .summary-strip {
   display: grid;
   overflow: hidden;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(255, 253, 249, 0.88);
+  background: var(--surface);
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
@@ -335,7 +343,7 @@ watch(
   display: grid;
   gap: 10px;
   padding: 19px 23px;
-  border-left: 1px solid #eee3d8;
+  border-left: 1px solid var(--line);
 }
 
 .summary-cell:first-child {
@@ -346,12 +354,12 @@ watch(
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #897668;
+  color: var(--ink-muted);
   font-size: 12px;
 }
 
 .summary-cell strong {
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 27px;
   line-height: 1;
 }
@@ -361,24 +369,24 @@ watch(
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #7ca08a;
+  background: var(--brand-light);
 }
 
 .dot.occupied {
-  background: #e2824d;
+  background: var(--accent);
 }
 
 .dot.cleaning {
-  background: #d6a72f;
+  background: var(--warning);
 }
 
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
@@ -393,20 +401,20 @@ watch(
   min-height: 157px;
   flex-direction: column;
   padding: 19px 20px 16px;
-  border: 1px solid #e5d8ca;
+  border: 1px solid var(--line);
   border-radius: 15px;
-  background: #fffdf9;
-  box-shadow: 0 8px 20px rgba(70, 50, 36, 0.03);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .table-card.occupied {
-  border-color: #ebd0bd;
-  background: #fffaf4;
+  border-color: var(--line-strong);
+  background: var(--surface);
 }
 
 .table-card.cleaning {
-  border-color: #eadbb5;
-  background: #fffdf3;
+  border-color: var(--warning);
+  background: var(--warning-soft);
 }
 
 .table-head {
@@ -417,8 +425,8 @@ watch(
 }
 
 .table-no {
-  color: #332318;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -427,27 +435,27 @@ watch(
 .table-pill {
   padding: 4px 8px;
   border-radius: 999px;
-  color: #46705a;
-  background: #eaf3eb;
-  font-size: 10px;
+  color: var(--brand);
+  background: var(--brand-soft);
+  font-size: var(--text-xs);
 }
 
 .occupied .table-pill {
-  color: #a44c25;
-  background: #ffeadc;
+  color: var(--danger);
+  background: var(--accent-soft);
 }
 
 .cleaning .table-pill {
-  color: #8a6213;
-  background: #fff1ca;
+  color: var(--accent-dark);
+  background: var(--warning-soft);
 }
 
 .table-info {
   display: flex;
   gap: 8px 13px;
   margin-top: 10px;
-  color: #968374;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .table-action {
@@ -460,8 +468,8 @@ watch(
 }
 
 .table-note {
-  color: #a08d7d;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .state-panel {
@@ -469,9 +477,9 @@ watch(
   justify-items: center;
   gap: 9px;
   padding: 64px 20px;
-  border: 1px dashed #e4d6c5;
+  border: 1px dashed var(--line);
   border-radius: 15px;
-  color: #958274;
+  color: var(--ink-muted);
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
@@ -483,14 +491,14 @@ watch(
   height: 50px;
   place-items: center;
   border-radius: 50%;
-  color: #ca9b78;
-  background: #fff1e2;
-  font-family: Georgia, serif;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-family: var(--font-sans);
   font-size: 20px;
 }
 
 .state-panel strong {
-  color: #6f5b4b;
+  color: var(--ink-soft);
   font-size: 14px;
 }
 
@@ -517,32 +525,32 @@ watch(
   gap: 8px;
   margin-bottom: 17px;
   padding: 14px 16px;
-  border: 1px solid #ecdfd2;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #8d7867;
-  background: #fff8f0;
+  color: var(--ink-muted);
+  background: var(--accent-soft);
   font-size: 12px;
 }
 
 .action-summary strong {
-  color: #4a3527;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 22px;
 }
 
 .action-summary small {
   margin-left: auto;
-  color: #a18d7c;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .action-hint {
   margin: 0;
   padding: 10px 12px;
-  border-left: 2px solid #e2b08c;
+  border-left: 2px solid var(--accent);
   border-radius: 0 7px 7px 0;
-  color: #946246;
-  background: #fff5ea;
+  color: var(--ink-soft);
+  background: var(--accent-soft);
   font-size: 12px;
   line-height: 1.75;
 }
@@ -557,7 +565,7 @@ watch(
   }
 
   .summary-cell:nth-child(n + 3) {
-    border-top: 1px solid #eee3d8;
+    border-top: 1px solid var(--line);
   }
 
   .page-heading {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { ElButton, ElDatePicker, ElScrollbar } from 'element-plus'
 import { fetchStoreReport } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -131,7 +132,7 @@ watch(
           :clearable="false"
           @update:model-value="handleRangeUpdate"
         />
-        <el-button :loading="loading" @click="load">刷新报表</el-button>
+        <el-button class="refresh-button" :loading="loading" @click="load">刷新报表</el-button>
       </div>
     </section>
 
@@ -161,7 +162,7 @@ watch(
             </div>
             <span class="panel-meta">{{ report.daily.length }} 天</span>
           </div>
-          <div class="table-scroll">
+          <el-scrollbar class="table-scroll">
             <table class="report-table">
               <thead>
                 <tr>
@@ -182,7 +183,7 @@ watch(
                 </tr>
               </tbody>
             </table>
-          </div>
+          </el-scrollbar>
         </section>
 
         <section class="panel side-panel">
@@ -239,14 +240,14 @@ watch(
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
 
 .heading-desc {
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -262,10 +263,10 @@ watch(
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
@@ -275,7 +276,7 @@ watch(
   justify-content: space-between;
   gap: 14px;
   margin-bottom: -5px;
-  color: #8a7565;
+  color: var(--ink-muted);
   font-size: 12px;
 }
 
@@ -291,38 +292,38 @@ watch(
   align-content: space-between;
   gap: 8px;
   padding: 20px 21px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 15px;
-  background: rgba(255, 253, 249, 0.9);
-  box-shadow: 0 8px 22px rgba(70, 50, 36, 0.03);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .metric-card.primary {
   border-color: transparent;
-  color: #fff7ed;
-  background: linear-gradient(135deg, #51301e, #b5552b);
+  color: var(--on-dark);
+  background: linear-gradient(135deg, var(--brand-dark), var(--brand));
 }
 
 .metric-label {
-  color: #867365;
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
 .metric-card.primary .metric-label,
 .metric-card.primary small {
-  color: #e8c9b2;
+  color: var(--on-dark-muted);
 }
 
 .metric-card strong {
-  font-family: Georgia, 'Songti SC', serif;
+  font-family: var(--font-sans);
   font-size: clamp(24px, 2.2vw, 32px);
   letter-spacing: -0.03em;
   line-height: 1.1;
 }
 
 .metric-card small {
-  color: #938173;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .report-grid {
@@ -334,9 +335,9 @@ watch(
 
 .panel {
   padding: 23px 24px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: rgba(255, 253, 249, 0.9);
+  background: var(--surface);
 }
 
 .panel-heading {
@@ -349,30 +350,31 @@ watch(
 
 .panel-heading h3 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 22px;
 }
 
 .panel-meta {
-  color: #927f70;
-  font-size: 11px;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
 }
 
 .table-scroll {
-  overflow-x: auto;
+  max-height: 420px;
 }
 
 .report-table {
   width: 100%;
+  min-width: 520px;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
 .report-table th {
   padding: 10px 12px;
-  border-bottom: 1px solid #e7dacd;
-  color: #927f70;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
   font-weight: 500;
   text-align: right;
 }
@@ -385,8 +387,8 @@ watch(
 
 .report-table td {
   padding: 12px;
-  border-bottom: 1px solid #f1e8dd;
-  color: #6c5746;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
   text-align: right;
 }
 
@@ -395,13 +397,13 @@ watch(
 }
 
 .report-table td.money {
-  color: #9d4a25;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--danger);
+  font-family: var(--font-sans);
   font-weight: 600;
 }
 
 .report-table td.refund {
-  color: #9e7a65;
+  color: var(--ink-muted);
 }
 
 .status-list {
@@ -414,8 +416,8 @@ watch(
   align-items: center;
   justify-content: space-between;
   padding: 10px 0;
-  border-bottom: 1px solid #f1e8dd;
-  color: #776252;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
@@ -424,22 +426,22 @@ watch(
 }
 
 .status-row strong {
-  color: #aa4c25;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--accent-dark);
+  font-family: var(--font-sans);
   font-size: 16px;
 }
 
 .top-heading {
   margin-top: 23px;
   padding-top: 20px;
-  border-top: 1px solid #eaded2;
+  border-top: 1px solid var(--line);
 }
 
 .empty-note {
   padding: 15px 12px;
-  border: 1px dashed #e6d6c5;
+  border: 1px dashed var(--line);
   border-radius: 9px;
-  color: #9d8b7c;
+  color: var(--ink-muted);
   font-size: 12px;
   line-height: 1.7;
 }
@@ -456,7 +458,7 @@ watch(
   align-items: center;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid #f1e8dd;
+  border-bottom: 1px solid var(--line);
 }
 
 .top-list li:last-child {
@@ -464,9 +466,9 @@ watch(
 }
 
 .rank {
-  color: #c4a992;
+  color: var(--ink-muted);
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .dish-copy {
@@ -478,28 +480,28 @@ watch(
 
 .dish-copy strong {
   overflow: hidden;
-  color: #5e4837;
+  color: var(--ink-soft);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .dish-copy small {
-  color: #a08c7b;
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .dish-amount {
-  color: #6f533f;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
   font-size: 13px;
 }
 
 .state-panel {
   padding: 60px 20px;
-  border: 1px dashed #e4d6c5;
+  border: 1px dashed var(--line);
   border-radius: 15px;
-  color: #958274;
+  color: var(--ink-muted);
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;

@@ -33,7 +33,7 @@ php artisan savor:preflight --strict
 ## 4. Web 服务与调度
 
 - Web 根目录应指向 `api/public`，PHP 版本与 `composer.json` 平台基线一致，启用所需扩展。
-- 配置 HTTPS 终止、HSTS、访问日志与请求体大小限制；应用已发送基础安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`），HSTS/CSP 可在反向代理层按实际情况补充。
+- 配置 HTTPS 终止、HSTS、访问日志与请求体大小限制；应用已发送基础安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`），并移除 `X-Powered-By`。在 PHP 运行时 `php.ini` / PHP-FPM 配置中设置 `expose_php=Off` 并重启 PHP-FPM；若反向代理会追加该头，也需在代理层移除。HSTS/CSP 可在反向代理层按实际情况补充。
 - 配置 Laravel 调度器每分钟运行：`* * * * * cd /path/to/api && php artisan schedule:run >> /dev/null 2>&1`。
 - 确认三条计划任务运行：`orders:close-expired`、`print:process`、`payments:reconcile`。
 - 不要依赖开发命令 `schedule:work` 作为长期生产调度器。

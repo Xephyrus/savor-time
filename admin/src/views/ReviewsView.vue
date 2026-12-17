@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import {
+  ElAvatar,
+  ElButton,
+  ElDialog,
+  ElImage,
+  ElInput,
+  ElMessage,
+  ElPagination,
+} from 'element-plus'
 import {
   fetchStoreReviews,
   replyStoreReview,
@@ -127,7 +135,7 @@ watch(
         <h2>评价管理</h2>
         <p class="heading-desc">查看顾客对菜品与服务的真实反馈，及时回复维护门店口碑。</p>
       </div>
-      <el-button :loading="loading" @click="load">刷新</el-button>
+      <el-button class="refresh-button" :loading="loading" @click="load">刷新</el-button>
     </section>
 
     <section class="rating-summary">
@@ -269,14 +277,14 @@ watch(
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
 
 .heading-desc {
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -287,11 +295,11 @@ watch(
   justify-content: space-between;
   gap: 24px;
   padding: 21px 24px;
-  border: 1px solid #ead8c4;
+  border: 1px solid var(--line);
   border-radius: 16px;
   background:
     radial-gradient(circle at 0 0, rgba(239, 173, 116, 0.18), transparent 35%),
-    #fffaf3;
+    var(--surface);
 }
 
 .average-block {
@@ -301,8 +309,8 @@ watch(
 }
 
 .average-number {
-  color: #9d4d27;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--danger);
+  font-family: var(--font-sans);
   font-size: 47px;
   font-weight: 700;
   line-height: 1;
@@ -317,24 +325,24 @@ watch(
 
 .summary-stars span,
 .review-stars span {
-  color: #e2d4c4;
+  color: var(--line);
   font-size: 19px;
 }
 
 .summary-stars span.active,
 .review-stars span.active {
-  color: #d08a40;
+  color: var(--accent);
 }
 
 .summary-label {
   margin: 4px 0 0;
-  color: #a08a78;
+  color: var(--ink-muted);
   font-size: 12px;
 }
 
 .summary-note p {
   margin: 2px 0;
-  color: #947c67;
+  color: var(--ink-muted);
   font-size: 12px;
   line-height: 1.75;
 }
@@ -354,23 +362,23 @@ watch(
 
 .rating-tab {
   padding: 7px 13px;
-  border: 1px solid #e7dacb;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: #8b7766;
-  background: #fffaf4;
+  color: var(--ink-muted);
+  background: var(--surface);
   font-size: 12px;
   cursor: pointer;
 }
 
 .rating-tab.active {
-  border-color: #d5976c;
-  color: #9e4a24;
-  background: #ffead8;
+  border-color: var(--accent);
+  color: var(--danger);
+  background: var(--accent-soft);
   font-weight: 600;
 }
 
 .total-note {
-  color: #978273;
+  color: var(--ink-muted);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -378,10 +386,10 @@ watch(
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
@@ -390,9 +398,9 @@ watch(
   justify-items: center;
   gap: 9px;
   padding: 58px 20px;
-  border: 1px dashed #e4d6c5;
+  border: 1px dashed var(--line);
   border-radius: 15px;
-  color: #958274;
+  color: var(--ink-muted);
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
@@ -404,14 +412,14 @@ watch(
   height: 50px;
   place-items: center;
   border-radius: 50%;
-  color: #c29370;
-  background: #fff0e0;
-  font-family: Georgia, serif;
+  color: var(--ink-muted);
+  background: var(--brand-soft);
+  font-family: var(--font-sans);
   font-size: 20px;
 }
 
 .state-panel strong {
-  color: #6f5b4b;
+  color: var(--ink-soft);
   font-size: 14px;
 }
 
@@ -427,10 +435,10 @@ watch(
 
 .review-card {
   padding: 19px 21px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 15px;
   background: rgba(255, 253, 249, 0.94);
-  box-shadow: 0 8px 20px rgba(70, 50, 36, 0.03);
+  box-shadow: var(--shadow-sm);
 }
 
 .review-top {
@@ -447,35 +455,35 @@ watch(
 }
 
 .reviewer strong {
-  color: #473425;
+  color: var(--ink);
   font-size: 13px;
 }
 
 .review-meta {
   margin: 4px 0 0;
-  color: #a18d7c;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .rating-number {
   margin-left: 5px;
-  color: #b17a4d;
-  font-family: Georgia, serif;
+  color: var(--accent);
+  font-family: var(--font-sans);
   font-size: 16px;
   font-weight: 700;
 }
 
 .review-content {
   margin: 15px 0 0;
-  color: #594433;
+  color: var(--ink-soft);
   font-size: 14px;
   line-height: 1.8;
   white-space: pre-wrap;
 }
 
 .review-content.muted {
-  color: #a48f7d;
-  font-size: 12px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .review-images {
@@ -495,35 +503,35 @@ watch(
 .reply-block {
   margin-top: 16px;
   padding: 12px 14px;
-  border-left: 2px solid #d89a6e;
+  border-left: 2px solid var(--accent);
   border-radius: 0 9px 9px 0;
-  background: #fff4e8;
+  background: var(--brand-soft);
 }
 
 .reply-block.empty {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-left-color: #e3d4c3;
-  background: #fbf6ef;
+  border-left-color: var(--line-strong);
+  background: var(--paper);
 }
 
 .reply-heading {
   margin: 0;
-  color: #9e542e;
+  color: var(--danger);
   font-size: 12px;
   font-weight: 600;
 }
 
 .reply-heading span {
   margin-left: 6px;
-  color: #b39a85;
+  color: var(--ink-muted);
   font-weight: 400;
 }
 
 .reply-content {
   margin: 6px 0 9px;
-  color: #77533b;
+  color: var(--ink-soft);
   font-size: 12px;
   line-height: 1.75;
   white-space: pre-wrap;
@@ -539,12 +547,12 @@ watch(
   margin-bottom: 14px;
   padding: 13px 14px;
   border-radius: 10px;
-  background: #fff7ee;
+  background: var(--accent-soft);
 }
 
 .dialog-review p {
   margin: 8px 0 0;
-  color: #65503e;
+  color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
 }

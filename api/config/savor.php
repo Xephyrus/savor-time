@@ -23,6 +23,13 @@ return [
         'refresh_ttl_days' => (int) env('JWT_REFRESH_TTL_DAYS', 30),
     ],
 
+    'admin_seed' => [
+        'email' => env('ADMIN_SEED_EMAIL', 'admin@example.com'),
+        'name' => env('ADMIN_SEED_NAME', '管理后台管理员'),
+        'password' => env('ADMIN_SEED_PASSWORD'),
+        'store_id' => (int) env('ADMIN_SEED_STORE_ID', 1),
+    ],
+
     'menu_cache_seconds' => (int) env('MENU_CACHE_SECONDS', 300),
 
     'cart' => [

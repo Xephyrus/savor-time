@@ -8,9 +8,63 @@
       name="description"
       content="SavorTime 好食光点餐平台管理后台"
     />
+    <style>
+      #boot-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        color: #3f4742;
+        background: #f2f4f2;
+        font: 500 14px/1.5 system-ui, sans-serif;
+        opacity: 1;
+        transition: opacity 180ms ease;
+      }
+
+      #boot-loading.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .boot-loading-spinner {
+        width: 34px;
+        height: 34px;
+        border: 3px solid #d9e0db;
+        border-top-color: #2f6a4e;
+        border-radius: 50%;
+        animation: boot-spin 800ms linear infinite;
+      }
+
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #boot-loading,
+        .boot-loading-spinner {
+          transition: none;
+          animation: none;
+        }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <title>SavorTime · 管理后台</title>
   </head>
   <body>
+    <div id="boot-loading" role="status" aria-live="polite">
+      <span class="boot-loading-spinner" aria-hidden="true"></span>
+      <span>正在加载管理后台</span>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

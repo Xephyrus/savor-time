@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  ElButton,
+  ElDatePicker,
+  ElDialog,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElInputNumber,
+  ElMessage,
+  ElMessageBox,
+  ElSwitch,
+} from 'element-plus'
 import {
   createStoreCoupon,
   deleteStoreCoupon,
@@ -241,7 +252,7 @@ watch(
         </p>
       </div>
       <div class="heading-tools">
-        <el-button :loading="loading" @click="load">刷新</el-button>
+        <el-button class="refresh-button" :loading="loading" @click="load">刷新</el-button>
         <el-button type="primary" @click="openCreate">＋ 新增优惠券</el-button>
       </div>
     </section>
@@ -390,7 +401,7 @@ watch(
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
@@ -398,7 +409,7 @@ watch(
 .heading-desc {
   max-width: 700px;
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -419,30 +430,30 @@ watch(
   display: flex;
   gap: 5px;
   padding: 5px;
-  border: 1px solid #e8ddd1;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f0e8de;
+  background: var(--paper);
 }
 
 .status-tab {
   padding: 8px 14px;
   border: 0;
   border-radius: 8px;
-  color: #826f60;
+  color: var(--ink-soft);
   background: transparent;
   font-size: 12px;
   cursor: pointer;
 }
 
 .status-tab.active {
-  color: #9b421f;
-  background: #fffaf3;
+  color: var(--accent-dark);
+  background: var(--surface);
   box-shadow: 0 2px 8px rgba(90, 55, 30, 0.08);
   font-weight: 600;
 }
 
 .total-note {
-  color: #927f70;
+  color: var(--ink-soft);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -450,10 +461,10 @@ watch(
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
@@ -467,14 +478,14 @@ watch(
   align-items: center;
   gap: 19px;
   padding: 18px 21px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 15px;
   background: rgba(255, 253, 249, 0.94);
-  box-shadow: 0 8px 20px rgba(70, 50, 36, 0.03);
+  box-shadow: var(--shadow-sm);
 }
 
 .coupon-card.inactive {
-  background: #f8f3ec;
+  background: var(--paper);
 }
 
 .coupon-ticket {
@@ -484,20 +495,20 @@ watch(
   justify-items: center;
   gap: 4px;
   padding: 15px 10px;
-  border-right: 1px dashed #e3cdb9;
-  color: #9e4821;
+  border-right: 1px dashed var(--line);
+  color: var(--danger);
 }
 
 .ticket-amount {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--font-sans);
   font-size: 28px;
   font-weight: 700;
   line-height: 1.1;
 }
 
 .ticket-threshold {
-  color: #a58a74;
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -517,8 +528,8 @@ watch(
 
 .coupon-title-row h3 {
   margin: 0;
-  color: #423022;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 20px;
 }
 
@@ -526,30 +537,30 @@ watch(
 .status-pill {
   padding: 3px 7px;
   border-radius: 5px;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .type-tag {
-  color: #9d4b26;
-  background: #ffeadb;
+  color: var(--danger);
+  background: var(--accent-soft);
 }
 
 .status-pill.on {
-  color: #3d7158;
-  background: #e8f3eb;
+  color: var(--brand);
+  background: var(--brand-soft);
 }
 
 .status-pill.off {
-  color: #917c70;
-  background: #efe7e0;
+  color: var(--ink-muted);
+  background: var(--paper);
 }
 
 .coupon-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 5px 15px;
-  color: #9a8777;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .coupon-actions {
@@ -564,9 +575,9 @@ watch(
   justify-items: center;
   gap: 9px;
   padding: 64px 20px;
-  border: 1px dashed #e4d6c5;
+  border: 1px dashed var(--line);
   border-radius: 15px;
-  color: #958274;
+  color: var(--ink-muted);
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
@@ -578,14 +589,14 @@ watch(
   height: 50px;
   place-items: center;
   border-radius: 50%;
-  color: #ca9b78;
-  background: #fff1e2;
-  font-family: Georgia, serif;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-family: var(--font-sans);
   font-size: 20px;
 }
 
 .state-panel strong {
-  color: #6f5b4b;
+  color: var(--ink-soft);
   font-size: 14px;
 }
 
@@ -610,10 +621,10 @@ watch(
 .form-hint {
   margin: 0;
   padding: 10px 12px;
-  border-left: 2px solid #e2b08c;
+  border-left: 2px solid var(--accent);
   border-radius: 0 7px 7px 0;
-  color: #946246;
-  background: #fff5ea;
+  color: var(--ink-soft);
+  background: var(--accent-soft);
   font-size: 12px;
   line-height: 1.75;
 }

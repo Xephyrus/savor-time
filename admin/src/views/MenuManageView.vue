@@ -1,6 +1,19 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  ElButton,
+  ElDialog,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElInputNumber,
+  ElMessage,
+  ElMessageBox,
+  ElOption,
+  ElScrollbar,
+  ElSelect,
+  ElSwitch,
+} from 'element-plus'
 import {
   createStoreCategory,
   createStoreDish,
@@ -109,6 +122,7 @@ async function promptCategoryName(title: string, initialValue = ''): Promise<str
     const result = await ElMessageBox.prompt('请输入分类名称', title, {
       confirmButtonText: '保存',
       cancelButtonText: '取消',
+      closeOnClickModal: false,
       inputValue: initialValue,
       inputPlaceholder: '例如：招牌主食',
       inputValidator: (value: string) => {
@@ -490,7 +504,7 @@ watch(
         <h2>菜单管理</h2>
         <p class="heading-desc">管理分类、菜品、规格、价格与库存；变更后顾客菜单缓存会自动刷新。</p>
       </div>
-      <el-button :loading="loading" @click="load">刷新菜单</el-button>
+      <el-button class="refresh-button" :loading="loading" @click="load">刷新菜单</el-button>
     </section>
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
@@ -508,25 +522,27 @@ watch(
           <span class="panel-caption">分类</span>
           <el-button size="small" @click="addCategory">＋ 新增</el-button>
         </div>
-        <div class="category-list">
-          <button
-            v-for="category in menu.categories"
-            :key="category.id"
-            type="button"
-            class="category-item"
-            :class="{
-              active: selectedCategory?.id === category.id,
-              disabled: category.status === 0,
-            }"
-            @click="selectCategory(category.id)"
-          >
-            <span class="category-main">
-              <strong>{{ category.name }}</strong>
-              <small>{{ category.dishes.length }} 道菜 · {{ category.status === 1 ? '启用' : '停用' }}</small>
-            </span>
-            <span class="category-arrow">→</span>
-          </button>
-        </div>
+        <el-scrollbar class="category-scroll">
+          <div class="category-list">
+            <button
+              v-for="category in menu.categories"
+              :key="category.id"
+              type="button"
+              class="category-item"
+              :class="{
+                active: selectedCategory?.id === category.id,
+                disabled: category.status === 0,
+              }"
+              @click="selectCategory(category.id)"
+            >
+              <span class="category-main">
+                <strong>{{ category.name }}</strong>
+                <small>{{ category.dishes.length }} 道菜 · {{ category.status === 1 ? '启用' : '停用' }}</small>
+              </span>
+              <span class="category-arrow">→</span>
+            </button>
+          </div>
+        </el-scrollbar>
       </aside>
 
       <section v-if="selectedCategory" class="dish-area">
@@ -548,13 +564,14 @@ watch(
           </div>
         </header>
 
-        <div v-if="selectedCategory.dishes.length === 0" class="state-panel">
+        <div v-if="selectedCategory.dishes.length === 0" class="state-panel dish-empty">
+          <span class="state-mark" aria-hidden="true">菜</span>
           <strong>这个分类还没有菜品</strong>
-          <p>点击「新增菜品」，为它添加第一道好味道。</p>
-          <el-button type="primary" @click="openCreateDish">新增菜品</el-button>
+          <p>使用右上角的「＋新增菜品」为这个分类添加第一道菜。</p>
         </div>
 
-        <div v-else class="dish-grid">
+        <el-scrollbar v-else class="dish-scroll">
+        <div class="dish-grid">
           <article
             v-for="dish in selectedCategory.dishes"
             :key="dish.id"
@@ -604,6 +621,7 @@ watch(
             </footer>
           </article>
         </div>
+        </el-scrollbar>
       </section>
 
       <section v-else class="dish-area">
@@ -775,39 +793,40 @@ watch(
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
 
 .heading-desc {
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
 }
 
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
 .menu-layout {
   display: grid;
   align-items: start;
-  gap: 18px;
-  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 22px;
+  grid-template-columns: minmax(230px, 250px) minmax(0, 1fr);
 }
 
 .category-panel {
   overflow: hidden;
-  border: 1px solid #e8ddcf;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(255, 253, 249, 0.9);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .category-head {
@@ -815,20 +834,25 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 17px 14px 12px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .panel-caption {
-  color: #6f5c4e;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
   font-size: 18px;
   font-weight: 700;
 }
 
+.category-scroll {
+  max-height: min(68vh, 640px);
+}
+
 .category-list {
   display: grid;
-  gap: 2px;
-  padding: 0 8px 9px;
+  gap: 4px;
+  padding: 9px;
 }
 
 .category-item {
@@ -839,23 +863,24 @@ watch(
   padding: 11px 10px;
   border: 0;
   border-radius: 9px;
-  color: #6d5a4b;
+  color: var(--ink-soft);
   background: transparent;
   text-align: left;
   cursor: pointer;
 }
 
 .category-item:hover {
-  background: #f8f0e5;
+  background: var(--paper);
 }
 
 .category-item.active {
-  color: #8d3d1d;
-  background: #ffeadb;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .category-item.disabled .category-main strong {
-  color: #a08b7b;
+  color: var(--ink-muted);
   text-decoration: line-through;
 }
 
@@ -878,16 +903,16 @@ watch(
 
 .category-main small {
   margin-top: 4px;
-  color: #a28f80;
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .category-item.active .category-main small {
-  color: #b1714e;
+  color: var(--accent);
 }
 
 .category-arrow {
-  color: #c5af9c;
+  color: var(--ink-muted);
   font-size: 12px;
 }
 
@@ -895,12 +920,18 @@ watch(
   min-width: 0;
 }
 
+.dish-scroll {
+  max-height: min(72vh, 900px);
+}
+
 .dish-area-head {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 18px;
-  margin-bottom: 17px;
+  margin-bottom: 15px;
+  padding: 0 2px 14px;
+  border-bottom: 1px solid var(--line);
 }
 
 .dish-area-head h3 {
@@ -908,25 +939,26 @@ watch(
   align-items: center;
   gap: 9px;
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 24px;
 }
 
 .off-tag {
   padding: 3px 6px;
   border-radius: 4px;
-  color: #8c7770;
-  background: #efe7e2;
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 10px;
+  color: var(--ink-muted);
+  background: var(--paper);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
   font-weight: 400;
 }
 
 .category-actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 7px;
+  gap: 8px;
 }
 
 .category-actions :deep(.el-button + .el-button) {
@@ -944,14 +976,14 @@ watch(
   min-width: 0;
   flex-direction: column;
   padding: 18px 18px 15px;
-  border: 1px solid #e8dccd;
+  border: 1px solid var(--line);
   border-radius: 14px;
   background: rgba(255, 253, 249, 0.94);
-  box-shadow: 0 8px 20px rgba(70, 50, 36, 0.03);
+  box-shadow: var(--shadow-sm);
 }
 
 .dish-card.inactive {
-  background: #faf6f0;
+  background: var(--paper);
 }
 
 .dish-head {
@@ -967,14 +999,14 @@ watch(
 
 .dish-title h4 {
   margin: 0;
-  color: #3d2d22;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 18px;
   line-height: 1.35;
 }
 
 .dish-card.inactive .dish-title h4 {
-  color: #8e7c6f;
+  color: var(--ink-muted);
 }
 
 .dish-badges {
@@ -987,41 +1019,41 @@ watch(
 .badge {
   padding: 3px 6px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: var(--text-xs);
   line-height: 1.2;
 }
 
 .badge.recommend {
-  color: #a54723;
-  background: #ffead8;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
 }
 
 .badge.on {
-  color: #3d7258;
-  background: #eaf3eb;
+  color: var(--brand);
+  background: var(--brand-soft);
 }
 
 .badge.off {
-  color: #917c70;
-  background: #efe7e0;
+  color: var(--ink-muted);
+  background: var(--paper);
 }
 
 .badge.neutral {
-  color: #918173;
-  background: #f4ede4;
+  color: var(--ink-muted);
+  background: var(--paper);
 }
 
 .dish-price {
   flex: 0 0 auto;
-  color: #9c4b27;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--accent-dark);
+  font-family: var(--font-sans);
   font-size: 20px;
 }
 
 .dish-desc {
   min-height: 20px;
   margin: 11px 0 0;
-  color: #978476;
+  color: var(--ink-muted);
   font-size: 12px;
   line-height: 1.65;
 }
@@ -1031,7 +1063,7 @@ watch(
   gap: 7px;
   margin-top: 13px;
   padding-top: 12px;
-  border-top: 1px dashed #e9dfd3;
+  border-top: 1px dashed var(--line);
 }
 
 .sku-row {
@@ -1041,7 +1073,7 @@ watch(
   gap: 8px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #f9f3eb;
+  background: var(--paper);
 }
 
 .sku-main {
@@ -1054,14 +1086,14 @@ watch(
 }
 
 .sku-main strong {
-  color: #654f3e;
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
 .sku-main small {
   margin-top: 3px;
-  color: #a08d7e;
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 
@@ -1099,9 +1131,9 @@ watch(
   justify-items: center;
   gap: 9px;
   padding: 52px 20px;
-  border: 1px dashed #e4d6c5;
+  border: 1px dashed var(--line);
   border-radius: 15px;
-  color: #958274;
+  color: var(--ink-muted);
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
@@ -1111,20 +1143,38 @@ watch(
   padding: 78px 20px;
 }
 
+.dish-empty {
+  display: grid;
+  width: min(100%, 760px);
+  min-height: 250px;
+  margin-inline: auto;
+  align-content: center;
+  padding: 32px 24px;
+  border-style: solid;
+  background:
+    radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--accent-soft) 70%, transparent), transparent 62%),
+    var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.dish-empty p {
+  max-width: 34em;
+}
+
 .state-mark {
   display: grid;
   width: 50px;
   height: 50px;
   place-items: center;
   border-radius: 50%;
-  color: #ca9b78;
-  background: #fff1e2;
-  font-family: Georgia, serif;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-family: var(--font-sans);
   font-size: 20px;
 }
 
 .state-panel strong {
-  color: #6f5b4b;
+  color: var(--ink-soft);
   font-size: 14px;
 }
 
@@ -1161,10 +1211,10 @@ watch(
 .form-note {
   margin: 3px 0 13px;
   padding: 9px 11px;
-  border-left: 2px solid #e3b18e;
+  border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
-  color: #966a4d;
-  background: #fff5ea;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
   font-size: 12px;
   line-height: 1.7;
 }
@@ -1175,7 +1225,7 @@ watch(
 
 .edit-form :deep(.el-form-item__label) {
   padding-bottom: 5px;
-  color: #806c5c;
+  color: var(--ink-soft);
   font-size: 12px;
   line-height: 1.3;
 }
@@ -1189,9 +1239,14 @@ watch(
     grid-template-columns: 1fr;
   }
 
+  .category-scroll {
+    max-height: none;
+  }
+
   .category-list {
     display: flex;
-    overflow-x: auto;
+    width: max-content;
+    min-width: 100%;
     padding: 0 10px 10px;
   }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { ElButton } from 'element-plus'
 import { fetchStoreDashboard } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -71,7 +72,7 @@ watch(
           {{ dashboard?.date || '正在读取日期' }} · 营业额按已支付订单的支付金额统计。
         </p>
       </div>
-      <el-button :loading="loading" @click="load">刷新数据</el-button>
+      <el-button class="refresh-button" :loading="loading" @click="load">刷新数据</el-button>
     </section>
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
@@ -198,24 +199,24 @@ watch(
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
 
 .heading-desc {
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
 }
 
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
@@ -236,30 +237,32 @@ watch(
   align-content: space-between;
   gap: 10px;
   padding: 21px 22px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: rgba(255, 253, 249, 0.88);
-  box-shadow: 0 10px 26px rgba(70, 50, 36, 0.035);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .metric-card.is-primary {
   border-color: transparent;
-  color: #fff7ed;
-  background: linear-gradient(135deg, #51301e, #b5552b);
+  color: var(--on-dark-strong);
+  background: linear-gradient(145deg, var(--brand-dark) 0%, var(--brand) 58%, var(--brand-light) 100%);
+  box-shadow: 0 12px 28px rgba(31, 77, 56, 0.22);
 }
 
 .metric-label {
-  color: #867365;
-  font-size: 12px;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 .metric-card.is-primary .metric-label,
 .metric-card.is-primary small {
-  color: #e8c9b2;
+  color: var(--on-dark-muted);
 }
 
 .metric-card strong {
-  font-family: Georgia, 'Songti SC', serif;
+  font-family: var(--font-sans);
   font-size: clamp(26px, 2.5vw, 35px);
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -268,7 +271,7 @@ watch(
 
 .metric-card strong i {
   margin-left: 5px;
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-style: normal;
   font-weight: 400;
@@ -276,27 +279,28 @@ watch(
 }
 
 .metric-card small {
-  color: #938173;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .section-heading h3,
 .panel-heading h3 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 22px;
   letter-spacing: -0.01em;
 }
 
 .text-link {
   padding-top: 5px;
-  color: #b25730;
-  font-size: 12px;
+  color: var(--brand);
+  font-size: var(--text-xs);
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .text-link:hover {
-  color: #7f381e;
+  color: var(--brand-dark);
 }
 
 .queue-grid {
@@ -311,9 +315,9 @@ watch(
   align-items: center;
   gap: 15px;
   padding: 18px 20px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fffdf9;
+  background: var(--surface);
   transition:
     transform 0.2s,
     box-shadow 0.2s;
@@ -321,7 +325,7 @@ watch(
 
 .queue-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 24px rgba(70, 50, 36, 0.07);
+  box-shadow: var(--shadow-md);
 }
 
 .queue-count {
@@ -331,9 +335,9 @@ watch(
   flex: 0 0 auto;
   place-items: center;
   border-radius: 12px;
-  color: #a14723;
-  background: #fff0e3;
-  font-family: Georgia, serif;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+  font-family: var(--font-sans);
   font-size: 25px;
   font-weight: 700;
 }
@@ -354,12 +358,12 @@ watch(
 
 .queue-copy small {
   margin-top: 5px;
-  color: #938173;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .queue-arrow {
-  color: #b8a594;
+  color: var(--ink-muted);
   font-size: 17px;
 }
 
@@ -371,9 +375,9 @@ watch(
 
 .panel {
   padding: 23px 24px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: rgba(255, 253, 249, 0.9);
+  background: var(--surface);
 }
 
 .table-total {
@@ -384,13 +388,13 @@ watch(
 }
 
 .table-total strong {
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 42px;
   line-height: 1;
 }
 
 .table-total span {
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
@@ -403,7 +407,7 @@ watch(
   align-items: center;
   justify-content: space-between;
   margin-bottom: 7px;
-  color: #78685c;
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
@@ -417,22 +421,22 @@ watch(
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #6f9a7f;
+  background: var(--brand-light);
 }
 
 .tone-dot.occupied {
-  background: #e17a43;
+  background: var(--accent);
 }
 
 .tone-dot.cleaning {
-  background: #d4a32c;
+  background: var(--warning);
 }
 
 .progress-track {
   height: 6px;
   overflow: hidden;
   border-radius: 99px;
-  background: #f0e7dc;
+  background: var(--paper);
 }
 
 .progress-track span {
@@ -440,15 +444,15 @@ watch(
   height: 100%;
   min-width: 0;
   border-radius: inherit;
-  background: #7ba089;
+  background: var(--brand-light);
 }
 
 .progress-track span.occupied {
-  background: #e27a45;
+  background: var(--accent);
 }
 
 .progress-track span.cleaning {
-  background: #d6a630;
+  background: var(--warning);
 }
 
 .dish-ranking {
@@ -464,7 +468,7 @@ watch(
   align-items: center;
   gap: 12px;
   padding: 11px 0;
-  border-top: 1px solid #f0e8de;
+  border-top: 1px solid var(--paper);
 }
 
 .dish-ranking li:first-child {
@@ -472,9 +476,9 @@ watch(
 }
 
 .rank {
-  color: #c4a992;
+  color: var(--ink-muted);
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .rank-name {
@@ -496,31 +500,31 @@ watch(
 
 .rank-name small {
   margin-top: 3px;
-  color: #9b897b;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .rank-amount {
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 15px;
 }
 
 .empty-note {
   margin-top: 21px;
   padding: 20px 16px;
-  border: 1px dashed #e7d7c5;
+  border: 1px dashed var(--line);
   border-radius: 10px;
-  color: #938173;
+  color: var(--ink-muted);
   font-size: 12px;
   line-height: 1.8;
 }
 
 .loading-panel {
   padding: 50px 20px;
-  border: 1px dashed #e3d5c4;
+  border: 1px dashed var(--line);
   border-radius: 14px;
-  color: #948172;
-  background: rgba(255, 253, 249, 0.65);
+  color: var(--ink-muted);
+  background: var(--surface);
   font-size: 13px;
   text-align: center;
 }

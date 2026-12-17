@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { ElButton, ElInput, ElScrollbar } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -41,6 +42,7 @@ async function submit() {
 </script>
 
 <template>
+  <el-scrollbar height="100vh" class="login-scroll">
   <div class="login-page">
     <section class="login-art">
       <div class="art-orbit orbit-one"></div>
@@ -114,14 +116,20 @@ async function submit() {
       </div>
     </section>
   </div>
+  </el-scrollbar>
 </template>
 
 <style scoped>
+.login-scroll {
+  height: 100vh;
+  background: var(--paper);
+}
+
 .login-page {
   display: grid;
   min-height: 100vh;
   grid-template-columns: minmax(0, 1.08fr) minmax(420px, 0.92fr);
-  background: #f7f2ea;
+  background: var(--paper);
 }
 
 .login-art {
@@ -132,15 +140,15 @@ async function submit() {
   justify-content: space-between;
   overflow: hidden;
   padding: 46px 56px 40px;
-  color: #fff7ee;
+  color: var(--on-dark);
   background:
-    radial-gradient(circle at 80% 78%, rgba(255, 169, 95, 0.46), transparent 32%),
-    linear-gradient(145deg, #251913 0%, #4f2c1d 52%, #a64b27 100%);
+    radial-gradient(circle at 82% 76%, rgba(201, 120, 44, 0.28), transparent 34%),
+    linear-gradient(145deg, var(--sidebar) 0%, var(--brand-dark) 48%, var(--brand) 100%);
 }
 
 .art-orbit {
   position: absolute;
-  border: 1px solid rgba(255, 219, 187, 0.15);
+  border: 1px solid rgba(232, 241, 235, 0.14);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -157,7 +165,7 @@ async function submit() {
   right: 0;
   width: 260px;
   height: 260px;
-  background: rgba(255, 190, 126, 0.07);
+  background: rgba(90, 138, 109, 0.12);
 }
 
 .art-brand {
@@ -173,10 +181,10 @@ async function submit() {
   width: 44px;
   height: 44px;
   place-items: center;
-  border-radius: 14px 14px 14px 4px;
-  color: #391f12;
-  background: linear-gradient(140deg, #ffcb91, #f17d43);
-  font-family: Georgia, serif;
+  border-radius: 12px;
+  color: var(--on-dark-strong);
+  background: linear-gradient(145deg, var(--brand-light), var(--brand-dark));
+  font-family: var(--font-sans);
   font-size: 27px;
   font-weight: 700;
 }
@@ -187,14 +195,14 @@ async function submit() {
 }
 
 .art-brand strong {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--font-sans);
   font-size: 22px;
 }
 
 .art-brand small {
   margin-top: 3px;
-  color: #d9bca7;
-  font-size: 11px;
+  color: var(--on-dark-muted);
+  font-size: var(--text-xs);
   letter-spacing: 0.09em;
 }
 
@@ -207,15 +215,15 @@ async function submit() {
 
 .art-kicker {
   margin: 0 0 24px;
-  color: #ffc591;
-  font-family: Georgia, serif;
-  font-size: 12px;
+  color: var(--on-dark-accent);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
   letter-spacing: 0.11em;
 }
 
 .art-copy h1 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(48px, 6vw, 84px);
   font-weight: 700;
   line-height: 1.25;
@@ -225,7 +233,7 @@ async function submit() {
 .art-desc {
   max-width: 390px;
   margin: 28px 0 0;
-  color: #e5cbb8;
+  color: var(--on-dark-muted);
   font-size: 15px;
   line-height: 1.9;
 }
@@ -239,22 +247,22 @@ async function submit() {
   height: 132px;
   place-content: center;
   justify-items: center;
-  border: 1px solid rgba(255, 214, 178, 0.42);
+  border: 1px solid rgba(232, 241, 235, 0.35);
   border-radius: 50%;
-  color: #ffd5b0;
+  color: var(--brand-soft);
   transform: rotate(8deg);
 }
 
 .art-stamp::before {
   position: absolute;
   inset: 8px;
-  border: 1px dashed rgba(255, 214, 178, 0.3);
+  border: 1px dashed rgba(232, 241, 235, 0.28);
   border-radius: 50%;
   content: '';
 }
 
 .art-stamp span {
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 24px;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -262,8 +270,8 @@ async function submit() {
 
 .art-stamp small {
   margin-top: 5px;
-  font-family: Georgia, serif;
-  font-size: 9px;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
   line-height: 1.2;
   letter-spacing: 0.18em;
   text-align: center;
@@ -273,9 +281,9 @@ async function submit() {
   position: relative;
   z-index: 1;
   margin: 0;
-  color: rgba(255, 229, 209, 0.5);
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  color: color-mix(in srgb, var(--on-dark-muted) 55%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
 }
 
@@ -292,16 +300,16 @@ async function submit() {
 
 .login-card h2 {
   margin: 0;
-  color: #2f2118;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 36px;
   letter-spacing: -0.02em;
 }
 
 .login-desc {
   margin: 12px 0 32px;
-  color: #7b6b5e;
-  font-size: 14px;
+  color: var(--ink-soft);
+  font-size: var(--text-md);
 }
 
 .login-form {
@@ -312,54 +320,54 @@ async function submit() {
 .field {
   display: grid;
   gap: 8px;
-  color: #514035;
-  font-size: 13px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .field :deep(.el-input__wrapper) {
   padding: 2px 15px;
-  border-radius: 10px;
-  background: #fffdf9;
-  box-shadow: 0 0 0 1px #e6dacd inset;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line) inset;
 }
 
 .field :deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px #dd7747 inset;
+  box-shadow: 0 0 0 1px var(--brand) inset;
 }
 
 .login-error {
   margin: -4px 0 0;
   padding: 10px 12px;
-  border: 1px solid #f2cfbf;
-  border-radius: 8px;
-  color: #ab4828;
-  background: #fff3eb;
-  font-size: 13px;
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, white);
+  border-radius: var(--radius-sm);
+  color: var(--danger);
+  background: var(--danger-soft);
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
 .submit-button {
   width: 100%;
   margin-top: 2px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-weight: 600;
 }
 
 .login-hint {
   margin: 24px 0 0;
-  color: #948377;
-  font-size: 12px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
   line-height: 1.8;
 }
 
 .login-hint code {
   padding: 2px 5px;
   border-radius: 4px;
-  color: #875739;
-  background: #f1e6db;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 
 @media (max-width: 900px) {

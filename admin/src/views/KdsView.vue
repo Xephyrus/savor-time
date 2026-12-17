@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElButton, ElMessage, ElScrollbar } from 'element-plus'
 import {
   acceptStoreOrder,
   fetchStoreOrders,
@@ -128,7 +128,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="heading-tools">
         <span v-if="lastUpdated" class="updated-note">最后更新 {{ lastUpdated }}</span>
-        <el-button :loading="loading" @click="load(true)">立即刷新</el-button>
+        <el-button class="refresh-button" :loading="loading" @click="load(true)">立即刷新</el-button>
       </div>
     </section>
 
@@ -151,55 +151,56 @@ onBeforeUnmount(() => {
           </div>
           <strong class="column-count">{{ column.orders.length }}</strong>
         </header>
-
         <div v-if="column.orders.length === 0" class="column-empty">暂时没有订单</div>
-        <div v-else class="column-list">
-          <article v-for="order in column.orders" :key="order.order_no" class="kds-card">
-            <header class="card-head">
-              <div class="card-id">
-                <span class="card-type">
-                  {{ order.order_type_label || (order.table_id ? '堂食' : '自提') }}
-                  {{ order.table_no ? ` · ${order.table_no}` : '' }}
-                </span>
-                <span class="card-order-no">#{{ order.order_no.slice(-8) }}</span>
+        <el-scrollbar v-else class="column-scroll">
+          <TransitionGroup name="kds-card" tag="div" class="column-list" appear>
+            <article v-for="order in column.orders" :key="order.order_no" class="kds-card">
+              <header class="card-head">
+                <div class="card-id">
+                  <span class="card-type">
+                    {{ order.order_type_label || (order.table_id ? '堂食' : '自提') }}
+                    {{ order.table_no ? ` · ${order.table_no}` : '' }}
+                  </span>
+                  <span class="card-order-no">#{{ order.order_no.slice(-8) }}</span>
+                </div>
+                <span v-if="order.pickup_code" class="pickup-code">{{ order.pickup_code }}</span>
+              </header>
+              <div class="card-meta">
+                <span>下单 {{ formatDateTime(order.created_at) }}</span>
+                <span v-if="column.key !== 'paid' && order.paid_at">支付 {{ formatDateTime(order.paid_at) }}</span>
               </div>
-              <span v-if="order.pickup_code" class="pickup-code">{{ order.pickup_code }}</span>
-            </header>
-            <div class="card-meta">
-              <span>下单 {{ formatDateTime(order.created_at) }}</span>
-              <span v-if="column.key !== 'paid' && order.paid_at">支付 {{ formatDateTime(order.paid_at) }}</span>
-            </div>
-            <ul class="kds-items">
-              <li v-for="item in order.items" :key="item.id">
-                <span class="item-name">{{ item.dish_name }}</span>
-                <span class="item-spec">{{ item.spec_name }}</span>
-                <strong class="item-qty">×{{ item.quantity }}</strong>
-              </li>
-            </ul>
-            <p v-if="order.remark" class="kds-remark">备注 · {{ order.remark }}</p>
-            <footer class="card-foot">
-              <span v-if="column.key === 'ready'" class="card-wait">
-                待前台完成取餐{{ order.pickup_code ? ` · 取餐码 ${order.pickup_code}` : '' }}
-              </span>
-              <el-button
-                v-if="column.key === 'paid' && auth.can('orders.accept')"
-                type="primary"
-                :loading="isActing(order, 'accept')"
-                @click="run(order, 'accept')"
-              >
-                接单
-              </el-button>
-              <el-button
-                v-if="column.key === 'preparing' && auth.can('orders.ready')"
-                type="success"
-                :loading="isActing(order, 'ready')"
-                @click="run(order, 'ready')"
-              >
-                出餐
-              </el-button>
-            </footer>
-          </article>
-        </div>
+              <ul class="kds-items">
+                <li v-for="item in order.items" :key="item.id">
+                  <span class="item-name">{{ item.dish_name }}</span>
+                  <span class="item-spec">{{ item.spec_name }}</span>
+                  <strong class="item-qty">×{{ item.quantity }}</strong>
+                </li>
+              </ul>
+              <p v-if="order.remark" class="kds-remark">备注 · {{ order.remark }}</p>
+              <footer class="card-foot">
+                <span v-if="column.key === 'ready'" class="card-wait">
+                  待前台完成取餐{{ order.pickup_code ? ` · 取餐码 ${order.pickup_code}` : '' }}
+                </span>
+                <el-button
+                  v-if="column.key === 'paid' && auth.can('orders.accept')"
+                  type="primary"
+                  :loading="isActing(order, 'accept')"
+                  @click="run(order, 'accept')"
+                >
+                  接单
+                </el-button>
+                <el-button
+                  v-if="column.key === 'preparing' && auth.can('orders.ready')"
+                  type="success"
+                  :loading="isActing(order, 'ready')"
+                  @click="run(order, 'ready')"
+                >
+                  出餐
+                </el-button>
+              </footer>
+            </article>
+          </TransitionGroup>
+        </el-scrollbar>
       </section>
     </div>
   </div>
@@ -220,14 +221,14 @@ onBeforeUnmount(() => {
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
 
 .heading-desc {
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -241,18 +242,18 @@ onBeforeUnmount(() => {
 }
 
 .updated-note {
-  color: #968374;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
@@ -266,19 +267,19 @@ onBeforeUnmount(() => {
 .kds-column {
   min-width: 0;
   padding: 17px 15px 15px;
-  border: 1px solid #e8dccf;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: rgba(246, 240, 232, 0.66);
+  background: color-mix(in srgb, var(--paper) 80%, var(--brand-soft));
 }
 
 .kds-column.preparing {
-  background: rgba(255, 247, 226, 0.68);
-  border-color: #ecdfc1;
+  background: var(--accent-soft);
+  border-color: var(--line);
 }
 
 .kds-column.ready {
-  background: rgba(236, 244, 236, 0.66);
-  border-color: #d8e6d9;
+  background: var(--brand-soft);
+  border-color: var(--line);
 }
 
 .column-head {
@@ -293,8 +294,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #4d3829;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 21px;
   font-weight: 700;
 }
@@ -303,22 +304,22 @@ onBeforeUnmount(() => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #e3874e;
+  background: var(--accent);
 }
 
 .preparing .column-dot {
-  background: #d6a230;
+  background: var(--warning);
 }
 
 .ready .column-dot {
-  background: #6c9a7c;
+  background: var(--brand-light);
 }
 
 .column-hint {
   display: block;
   margin-top: 4px;
-  color: #988475;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .column-count {
@@ -327,42 +328,57 @@ onBeforeUnmount(() => {
   height: 33px;
   place-items: center;
   border-radius: 10px;
-  color: #9e4821;
-  background: #ffeadb;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--danger);
+  background: var(--accent-soft);
+  font-family: var(--font-sans);
   font-size: 18px;
 }
 
 .preparing .column-count {
-  color: #8b6213;
-  background: #fff1c8;
+  color: var(--accent-dark);
+  background: var(--warning-soft);
 }
 
 .ready .column-count {
-  color: #3d6d52;
-  background: #e1f0e4;
+  color: var(--brand);
+  background: var(--brand-soft);
 }
 
 .column-empty {
   padding: 30px 12px;
-  border: 1px dashed #e2d4c4;
+  border: 1px dashed var(--line);
   border-radius: 11px;
-  color: #a08b7b;
-  font-size: 12px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
   text-align: center;
+}
+
+.column-scroll {
+  max-height: min(72vh, 820px);
 }
 
 .column-list {
   display: grid;
   gap: 11px;
+  padding-right: 4px;
+}
+
+.kds-card-enter-active,
+.kds-card-appear-active {
+  transition: opacity 0.16s ease-out;
+}
+
+.kds-card-enter-from,
+.kds-card-appear-from {
+  opacity: 0;
 }
 
 .kds-card {
   padding: 15px 15px 12px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 13px;
-  background: #fffdf9;
-  box-shadow: 0 8px 18px rgba(70, 50, 36, 0.035);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .card-head {
@@ -379,24 +395,24 @@ onBeforeUnmount(() => {
 }
 
 .card-type {
-  color: #4b3525;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
   font-size: 17px;
   font-weight: 700;
 }
 
 .card-order-no {
-  color: #aa9582;
+  color: var(--ink-muted);
   font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .pickup-code {
   flex: 0 0 auto;
   padding: 4px 7px;
   border-radius: 6px;
-  color: #994521;
-  background: #ffead8;
+  color: var(--danger);
+  background: var(--accent-soft);
   font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-size: 13px;
   font-weight: 700;
@@ -408,8 +424,8 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 4px 11px;
   margin-top: 9px;
-  color: #a18f7f;
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .kds-items {
@@ -417,7 +433,7 @@ onBeforeUnmount(() => {
   gap: 7px;
   margin: 12px 0 0;
   padding: 11px 0 0;
-  border-top: 1px dashed #eaded1;
+  border-top: 1px dashed var(--line);
   list-style: none;
 }
 
@@ -429,30 +445,30 @@ onBeforeUnmount(() => {
 }
 
 .item-name {
-  color: #5c4432;
+  color: var(--ink-soft);
   font-size: 13px;
   font-weight: 600;
 }
 
 .item-spec {
-  color: #9f8b7a;
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .item-qty {
-  color: #a64c25;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--danger);
+  font-family: var(--font-sans);
   font-size: 15px;
 }
 
 .kds-remark {
   margin: 12px 0 0;
   padding: 8px 9px;
-  border-left: 2px solid #e2b28e;
+  border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
-  color: #985b3b;
-  background: #fff3e8;
-  font-size: 11px;
+  color: var(--ink-soft);
+  background: var(--accent-soft);
+  font-size: var(--text-xs);
   line-height: 1.6;
 }
 
@@ -470,19 +486,26 @@ onBeforeUnmount(() => {
 }
 
 .card-wait {
-  color: #809284;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
   line-height: 1.6;
 }
 
 .state-panel {
   padding: 60px 20px;
-  border: 1px dashed #e4d6c5;
+  border: 1px dashed var(--line);
   border-radius: 15px;
-  color: #958274;
+  color: var(--ink-muted);
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kds-card-enter-active,
+  .kds-card-appear-active {
+    transition: none;
+  }
 }
 
 @media (max-width: 1000px) {

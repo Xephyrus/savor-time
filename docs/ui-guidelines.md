@@ -1,0 +1,148 @@
+# 管理后台 UI 规范（SavorTime Admin）
+
+适用于 `admin/` **PC 端**运营台。颜色 token 见 [design-tokens.md](design-tokens.md)。点餐端 `uniapp/` 可复用同一套原则；组件库不同时按能力对齐，但**对比度与最小字号同样强制**。
+
+---
+
+## 1. 可读性底线（强制）
+
+| 规则 | 要求 |
+| --- | --- |
+| 最小字号 | **PC 端可读文字不得小于 12px**（含辅助标签、表格、状态 pill、角标、侧栏序号） |
+| 正文默认 | 14px（`--text-md`） |
+| 次级说明 | 12–13px（`--text-xs` / `--text-sm`） |
+| 对比度 | 正文相对背景 ≥ **4.5:1**（WCAG AA）；大号标题 / 图标可 ≥ 3:1 |
+| 侧栏导航 | 未选中主文案必须接近**纯白**（`--sidebar-text: #ffffff`），**禁止中灰压在深炭上** |
+
+禁止为了「精致感」把运营台文案压到 10–11px。装饰性字母间距可以收紧，但字号不能破底线。
+
+实现约定：
+
+- 字号一律使用 `--text-*` token，不要写死 `10px` / `11px`。
+- `--text-xs` 已等于 12px，是允许的最小值。
+
+---
+
+## 2. 字体
+
+| 用途 | 字体 |
+| --- | --- |
+| 全站 UI（标题、正文、数字、表格、侧栏） | **Noto Sans SC** → PingFang SC → Microsoft YaHei → system-ui |
+| 等宽（序号、单号片段） | IBM Plex Mono / 系统等宽 |
+
+**管理后台不使用衬线体（Songti / Georgia / Times）做业务标题或金额。** 运营场景优先清晰、稳定，避免粗细对比强烈的衬线干扰扫读。
+
+落地：`admin/index.html` 引入 Noto Sans SC；`tokens.css` 中 `--font-sans` / `--font-display`（display 与 sans 同栈）。
+
+---
+
+## 3. 色与对比
+
+### 3.1 侧栏（高对比专项）
+
+| Token | 当前值 | 用途 | 对比要求 |
+| --- | --- | --- | --- |
+| `--sidebar` | `#121110` | 侧栏底 | — |
+| `--sidebar-text` | `#ffffff` | 导航主文案、用户名 | 与底 ≥ **7:1** |
+| `--sidebar-muted` | `#e8e2db` | 序号 / 短标签 / 角色说明 | 仍须一眼可辨，不得发灰糊掉 |
+| `--sidebar-active` | 焙茶绿半透明 | 选中底 | 配合左侧亮边 `--sidebar-active-border` |
+
+选中项：主文案用 `--on-dark-strong`（白），左侧描边用浅绿，避免「绿底 + 灰字」。
+
+### 3.2 主内容区
+
+| Token | 用途 |
+| --- | --- |
+| `--ink` | 正文 |
+| `--ink-soft` | 次级文字（浅底上仍须 ≥ AA） |
+| `--ink-muted` | 弱提示（不得再浅于当前值） |
+| `--paper` / `--surface` | 页面底 / 卡片 |
+| `--brand` / `--accent` | 主色焙茶绿 / 强调琥珀 |
+
+状态色统一用 `--tone-*`，禁止各页私自一套灰橙。
+
+---
+
+## 4. 字号阶梯
+
+| Token | 尺寸 | 场景 |
+| --- | --- | --- |
+| `--text-xs` | **12px** | 辅助标签、状态 pill、侧栏次级（**PC 底线**） |
+| `--text-sm` | 13px | 说明句、次要表头 |
+| `--text-md` | 14px | 正文、导航、表格、表单 |
+| `--text-lg` | 16px | 区块小标题、对话框标题 |
+| `--text-xl` | 20px | 顶栏页面名、卡片标题 |
+| `--text-2xl` | 28px | 页面主标题 |
+
+金额、大数字可用更大字号，字体仍为无衬线加粗。
+
+---
+
+## 5. Element Plus
+
+- 主题色与组件表面统一走 CSS 变量（`admin/src/styles/element-theme.css`）。
+- 表格默认字号 ≥ **14px**。
+- 按钮、表单标签字重偏 600，避免细字在浅色上发虚。
+- 业务页禁止覆盖回 Element 默认蓝，禁止局部写死 &lt; 12px。
+
+### 5.1 按需引入（强制）
+
+- 管理后台组件必须在实际使用它们的页面中，从 `element-plus` 显式导入所需的 `ElXxx` 组件；Vue SFC 的 `<script setup>` 会将其自动提供给模板。
+- **禁止全局引入和注册整个 Element Plus**，包括 `import ElementPlus from 'element-plus'` 与 `app.use(ElementPlus)`。全量注册会把未使用的组件带入入口包，破坏路由级代码分割。
+- 例：`import { ElButton, ElDialog } from 'element-plus'`，只在当前页面使用这些组件。
+- `v-loading` 指令可在应用入口单独通过 `ElLoading` 注册；这不代表可以全量注册 Element Plus。
+- 管理后台构建使用 `pnpm --filter @savor-time/admin build` 验证；不要通过提高 chunk 警告阈值来掩盖全量导入。
+
+### 5.2 弹窗与遮罩
+
+- 含表单或可编辑内容的 `el-dialog` 必须设置 `:close-on-click-modal="false"`；`ElMessageBox.prompt` 必须设置 `closeOnClickModal: false`，避免误点遮罩丢失输入。
+- 遮罩应使用全局 `admin/src/styles/element-theme.css` 中的 8px 背景模糊；不要在 scoped 样式中定义 Teleport 到页面根节点的遮罩样式。
+- 纯展示弹窗可按交互需要允许点击遮罩关闭。
+
+---
+
+## 6. 布局与触达
+
+- 侧栏导航项最小高度约 **44–46px**，便于点击。
+- 顶栏与主内容区留白充足；筛选条、工具条间距 ≥ 12px。
+- 焦点态（输入框、选择器）使用主色描边，保证键盘可见。
+
+## 6.1 滚动条
+
+- **禁止依赖原生滚动条**作为运营台主滚动体验。
+- 壳层（侧栏导航、主工作区）与面板内超长列表使用 **`el-scrollbar`**。
+- `body` / `#app` 保持 `overflow: hidden`；登录页、Admin 壳层各自用 `el-scrollbar`（`height="100vh"` / `height="100%"`）。
+- 横向超宽表格、分类横滑同样包在 `el-scrollbar` 中，不要写 `overflow-x: auto` 唤起原生条。
+- 参考落地：`AdminLayout`、`LoginView`、`ReportsView` 每日明细、`MenuManageView` 分类/菜品、`KdsView` 列列表。
+
+---
+
+## 7. 组件文案约定
+
+| 组件 | 要求 |
+| --- | --- |
+| 状态 pill / tag | ≥ 12px，字重 600，软底 + 深字 |
+| 空状态 / 错误提示 | ≥ 14px，颜色用 `--ink-soft` 或 `--danger` |
+| 侧栏 brand 副文案 | ≥ 12px，用 `--sidebar-muted`（浅米灰，非中灰） |
+
+---
+
+## 8. 发版检查清单
+
+1. 侧栏**未选中**项在深色底上是否一眼能读清（接近白，而非发灰）
+2. 任意标签 / 表格 / pill / 角标是否出现 &lt; 12px
+3. 页面标题与金额是否误用衬线
+4. 主按钮是否为焙茶绿而非默认蓝
+5. `pnpm --filter @savor-time/admin typecheck` / `build` 通过
+
+---
+
+## 9. 相关文件
+
+| 文件 | 说明 |
+| --- | --- |
+| `admin/src/styles/tokens.css` | 色板、字号、字体 token |
+| `admin/src/styles/element-theme.css` | Element Plus 映射 |
+| `admin/src/style.css` | 全局页面类 + PC 字号底线 |
+| `admin/src/layouts/AdminLayout.vue` | 侧栏 / 顶栏壳层 |
+| `docs/design-tokens.md` | 品牌色说明（含 uniapp 迁移备注） |

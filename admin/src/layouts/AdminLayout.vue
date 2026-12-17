@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ElOption, ElScrollbar, ElSelect } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -58,19 +59,21 @@ async function handleLogout() {
       </RouterLink>
 
       <div class="nav-caption">门店运营</div>
-      <nav class="nav" aria-label="后台导航">
-        <RouterLink
-          v-for="item in modules"
-          :key="item.path"
-          :to="item.path"
-          class="nav-item"
-          :class="{ active: route.path === item.path }"
-        >
-          <span class="nav-index">{{ item.index }}</span>
-          {{ item.label }}
-          <span class="nav-mark">{{ item.mark }}</span>
-        </RouterLink>
-      </nav>
+      <el-scrollbar class="sidebar-scroll" height="100%">
+        <nav class="nav" aria-label="后台导航">
+          <RouterLink
+            v-for="item in modules"
+            :key="item.path"
+            :to="item.path"
+            class="nav-item"
+            :class="{ active: route.path === item.path }"
+          >
+            <span class="nav-index">{{ item.index }}</span>
+            {{ item.label }}
+            <span class="nav-mark">{{ item.mark }}</span>
+          </RouterLink>
+        </nav>
+      </el-scrollbar>
 
       <div class="sidebar-user">
         <span class="user-avatar">{{ auth.user?.name?.slice(0, 1) || 'S' }}</span>
@@ -110,9 +113,15 @@ async function handleLogout() {
         </div>
       </header>
 
-      <main class="main-content">
-        <RouterView />
-      </main>
+      <el-scrollbar class="workspace-scroll" height="100%">
+        <main class="main-content">
+          <RouterView v-slot="{ Component, route: viewRoute }">
+            <Transition name="page" mode="out-in">
+              <component :is="Component" :key="viewRoute.path" />
+            </Transition>
+          </RouterView>
+        </main>
+      </el-scrollbar>
     </div>
   </div>
 </template>
@@ -120,7 +129,8 @@ async function handleLogout() {
 <style scoped>
 .admin-shell {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .sidebar {
@@ -128,13 +138,20 @@ async function handleLogout() {
   inset: 0 auto 0 0;
   z-index: 2;
   display: flex;
-  width: 244px;
+  width: 256px;
+  height: 100vh;
   flex-direction: column;
-  padding: 30px 22px 24px;
-  color: #f9f0e4;
+  padding: 28px 18px 22px;
+  color: var(--sidebar-text);
   background:
-    linear-gradient(165deg, rgba(255, 255, 255, 0.05), transparent 38%),
-    #251c17;
+    linear-gradient(165deg, rgba(47, 106, 78, 0.22), transparent 42%),
+    var(--sidebar);
+}
+
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 12px;
 }
 
 .brand {
@@ -149,11 +166,11 @@ async function handleLogout() {
   width: 42px;
   height: 42px;
   place-items: center;
-  border-radius: 13px 13px 13px 4px;
-  color: #2b1a12;
-  background: linear-gradient(140deg, #ffb068, #ee6a35);
-  font-family: Georgia, serif;
-  font-size: 26px;
+  border-radius: 12px;
+  color: var(--on-dark-strong);
+  background: linear-gradient(145deg, var(--brand-light), var(--brand-dark));
+  font-family: var(--font-sans);
+  font-size: 22px;
   font-weight: 700;
 }
 
@@ -163,71 +180,82 @@ async function handleLogout() {
 }
 
 .brand strong {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 20px;
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: 700;
   letter-spacing: 0.01em;
+  color: var(--on-dark-strong);
 }
 
 .brand small {
-  margin-top: 3px;
-  color: #b9aa9c;
-  font-size: 11px;
-  letter-spacing: 0.05em;
+  margin-top: 4px;
+  color: var(--sidebar-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
 }
 
 .nav-caption {
   margin-bottom: 12px;
-  padding-left: 11px;
-  color: #8c7d70;
-  font-size: 10px;
+  padding-left: 12px;
+  color: var(--sidebar-muted);
+  font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .nav {
   display: grid;
-  gap: 5px;
+  gap: 4px;
 }
 
 .nav-item {
   display: flex;
-  min-height: 44px;
+  min-height: 46px;
   align-items: center;
-  gap: 11px;
-  padding: 0 11px;
-  border-radius: 9px;
-  color: #cfc1b4;
-  font-size: 13px;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--sidebar-text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   transition:
     color 0.2s,
     background 0.2s;
 }
 
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--on-dark-strong);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .nav-item.active {
-  color: #fff7ed;
-  background: rgba(238, 122, 69, 0.22);
-  box-shadow: inset 2px 0 0 #f58b51;
+  color: var(--on-dark-strong);
+  background: var(--sidebar-active);
+  box-shadow: inset 3px 0 0 var(--sidebar-active-border);
+  font-weight: 700;
 }
 
 .nav-index {
-  color: #8e7c6c;
-  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  font-size: 10px;
+  flex: 0 0 auto;
+  min-width: 1.5em;
+  color: var(--sidebar-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 .nav-item.active .nav-index {
-  color: #f8a66d;
+  color: var(--on-dark-accent);
 }
 
 .nav-mark {
   margin-left: auto;
-  color: #8d7b6c;
-  font-size: 10px;
+  color: var(--sidebar-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  opacity: 0.92;
 }
 
 .sidebar-user {
@@ -238,7 +266,7 @@ async function handleLogout() {
   padding: 13px 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 13px;
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .user-avatar {
@@ -248,9 +276,9 @@ async function handleLogout() {
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
-  color: #492816;
-  background: #f2b27f;
-  font-family: Georgia, serif;
+  color: var(--on-dark-strong);
+  background: var(--brand);
+  font-family: var(--font-sans);
   font-weight: 700;
 }
 
@@ -268,37 +296,45 @@ async function handleLogout() {
 }
 
 .user-copy strong {
-  color: #f9ede1;
-  font-size: 12px;
+  color: var(--on-dark-strong);
+  font-size: var(--text-md);
 }
 
 .user-copy small {
   margin-top: 2px;
-  color: #aa9888;
-  font-size: 10px;
+  color: var(--sidebar-muted);
+  font-size: var(--text-xs);
 }
 
 .logout-button {
   flex: 0 0 auto;
-  padding: 4px 6px;
+  padding: 6px 8px;
   border: 0;
-  color: #c3ae9d;
+  color: var(--sidebar-text);
   background: transparent;
-  font-size: 11px;
+  font-size: var(--text-xs);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .logout-button:hover {
-  color: #ffc493;
+  color: var(--on-dark-accent);
 }
 
 .workspace {
   display: flex;
-  width: calc(100% - 244px);
+  width: calc(100% - 256px);
   min-width: 0;
-  min-height: 100vh;
-  margin-left: 244px;
+  height: 100vh;
+  margin-left: 256px;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.workspace-scroll {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
 }
 
 .topbar {
@@ -308,22 +344,26 @@ async function handleLogout() {
   justify-content: space-between;
   gap: 20px;
   padding: 18px 44px;
-  border-bottom: 1px solid rgba(225, 213, 199, 0.72);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 .topbar-label {
   display: block;
-  margin-bottom: 3px;
-  color: #8c7b6d;
-  font-size: 10px;
-  letter-spacing: 0.09em;
+  margin-bottom: 4px;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
 }
 
 .topbar h1 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
-  font-size: 21px;
+  font-family: var(--font-sans);
+  font-size: var(--text-xl);
+  font-weight: 700;
   letter-spacing: 0.01em;
+  color: var(--ink);
 }
 
 .topbar-tools {
@@ -336,8 +376,8 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #8c7a6b;
-  font-size: 11px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
   white-space: nowrap;
 }
 
@@ -346,12 +386,13 @@ async function handleLogout() {
 }
 
 .role-pill {
-  padding: 5px 10px;
-  border: 1px solid #e5d5c4;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: #8a5b3d;
-  background: #fff7ee;
-  font-size: 11px;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+  font-size: var(--text-xs);
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -362,16 +403,48 @@ async function handleLogout() {
   padding: 34px 44px 56px;
 }
 
+.page-enter-active,
+.page-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+}
+
 @media (max-width: 920px) {
   .admin-shell {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
   }
 
   .sidebar {
     position: static;
     width: 100%;
-    min-height: auto;
+    height: auto;
+    flex: 0 0 auto;
     padding: 18px 22px;
+  }
+
+  .sidebar-scroll {
+    max-height: none;
+    margin-bottom: 0;
   }
 
   .brand {
@@ -391,7 +464,9 @@ async function handleLogout() {
 
   .workspace {
     width: 100%;
-    min-height: auto;
+    height: auto;
+    min-height: 0;
+    flex: 1;
     margin-left: 0;
   }
 

@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import { ElButton } from 'element-plus'
+</script>
+
 <template>
   <div class="not-found">
     <p class="eyebrow">404 · Lost in SavorTime</p>
@@ -21,7 +25,7 @@
 
 h1 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(32px, 5vw, 64px);
 }
 

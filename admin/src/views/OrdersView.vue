@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElButton, ElMessage, ElMessageBox } from 'element-plus'
 import {
   acceptStoreOrder,
   completeStoreOrder,
@@ -157,6 +157,7 @@ async function verifyPickup(order: StoreOrder) {
       {
         confirmButtonText: '核销',
         cancelButtonText: '取消',
+        closeOnClickModal: false,
         inputPlaceholder: '例如 AB12CD',
         inputValidator: (value: string) =>
           /^[A-Za-z0-9]{6}$/.test(value.trim()) ? true : '请输入 6 位字母或数字取餐码',
@@ -200,7 +201,7 @@ watch(
         <h2>订单工作台</h2>
         <p class="heading-desc">接单、出餐、完成取餐依次推进；状态更新带版本保护。</p>
       </div>
-      <el-button :loading="loading" @click="load(pagination.current_page)">刷新订单</el-button>
+      <el-button class="refresh-button" :loading="loading" @click="load(pagination.current_page)">刷新订单</el-button>
     </section>
 
     <div class="filter-row">
@@ -209,8 +210,10 @@ watch(
           v-for="tab in statusTabs"
           :key="tab.key"
           type="button"
+          role="tab"
           class="status-tab"
           :class="{ active: activeStatus === tab.key }"
+          :aria-selected="activeStatus === tab.key"
           @click="changeTab(tab.key)"
         >
           {{ tab.label }}
@@ -221,112 +224,123 @@ watch(
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
 
-    <div v-if="loading && orders.length === 0" class="state-panel">正在读取订单…</div>
-    <div v-else-if="orders.length === 0" class="state-panel">
-      <span class="state-mark">空</span>
-      <strong>这个状态下暂时没有订单</strong>
-      <p>新支付订单会自动出现在「待接单」中，稍后点击刷新即可。</p>
-    </div>
-    <div v-else v-loading="loading" class="order-grid">
-      <article v-for="order in orders" :key="order.order_no" class="order-card">
-        <header class="order-head">
-          <div class="order-identity">
-            <span class="order-number">#{{ order.order_no }}</span>
-            <div class="order-tags">
-              <span>{{ order.order_type_label }}</span>
-              <span v-if="order.table_no">桌台 {{ order.table_no }}</span>
-              <span v-else>自提</span>
-              <span v-if="order.pickup_code" class="pickup-tag">取餐码 {{ order.pickup_code }}</span>
+    <Transition name="order-state" mode="out-in">
+      <div v-if="loading && orders.length === 0" key="loading" class="state-panel">
+        正在读取订单…
+      </div>
+      <div v-else-if="orders.length === 0" key="empty" class="state-panel">
+        <span class="state-mark">空</span>
+        <strong>这个状态下暂时没有订单</strong>
+        <p>新支付订单会自动出现在「待接单」中，稍后点击刷新即可。</p>
+      </div>
+      <TransitionGroup
+        v-else
+        key="orders"
+        v-loading="loading"
+        name="order-list"
+        tag="div"
+        class="order-grid"
+      >
+        <article v-for="order in orders" :key="order.order_no" class="order-card">
+          <header class="order-head">
+            <div class="order-identity">
+              <span class="order-number">#{{ order.order_no }}</span>
+              <div class="order-tags">
+                <span>{{ order.order_type_label }}</span>
+                <span v-if="order.table_no">桌台 {{ order.table_no }}</span>
+                <span v-else>自提</span>
+                <span v-if="order.pickup_code" class="pickup-tag">取餐码 {{ order.pickup_code }}</span>
+              </div>
             </div>
+            <span class="status-pill" :class="statusTone(order.status)">{{ order.status_label }}</span>
+          </header>
+
+          <div class="order-times">
+            <span>下单 {{ formatDateTime(order.created_at) }}</span>
+            <span v-if="order.paid_at">支付 {{ formatDateTime(order.paid_at) }}</span>
           </div>
-          <span class="status-pill" :class="statusTone(order.status)">{{ order.status_label }}</span>
-        </header>
 
-        <div class="order-times">
-          <span>下单 {{ formatDateTime(order.created_at) }}</span>
-          <span v-if="order.paid_at">支付 {{ formatDateTime(order.paid_at) }}</span>
-        </div>
+          <ul class="order-items">
+            <li v-for="item in order.items" :key="item.id">
+              <span class="item-main">
+                <strong>{{ item.dish_name }}</strong>
+                <small>{{ item.spec_name }} × {{ item.quantity }}</small>
+              </span>
+              <span class="item-price">{{ formatMoney(item.amount) }}</span>
+            </li>
+          </ul>
 
-        <ul class="order-items">
-          <li v-for="item in order.items" :key="item.id">
-            <span class="item-main">
-              <strong>{{ item.dish_name }}</strong>
-              <small>{{ item.spec_name }} × {{ item.quantity }}</small>
+          <p v-if="order.remark" class="order-remark">顾客备注 · {{ order.remark }}</p>
+          <p v-if="order.refund_amount > 0" class="order-remark">已退款 · {{ formatMoney(order.refund_amount) }}</p>
+
+          <footer class="order-foot">
+            <span class="order-paid">
+              <small>{{ order.paid_amount > 0 ? '实付' : '应付' }}</small>
+              {{ formatMoney(order.paid_amount > 0 ? order.paid_amount : order.pay_amount) }}
             </span>
-            <span class="item-price">{{ formatMoney(item.amount) }}</span>
-          </li>
-        </ul>
-
-        <p v-if="order.remark" class="order-remark">顾客备注 · {{ order.remark }}</p>
-        <p v-if="order.refund_amount > 0" class="order-remark">已退款 · {{ formatMoney(order.refund_amount) }}</p>
-
-        <footer class="order-foot">
-          <span class="order-paid">
-            <small>{{ order.paid_amount > 0 ? '实付' : '应付' }}</small>
-            {{ formatMoney(order.paid_amount > 0 ? order.paid_amount : order.pay_amount) }}
-          </span>
-          <div class="order-actions">
-            <el-button
-              v-if="['PAID', 'PREPARING', 'READY'].includes(order.status) && auth.can('orders.refund')"
-              type="danger"
-              plain
-              :loading="isActing(order, 'refund')"
-              @click="runAction(order, 'refund')"
-            >
-              全额退款
-            </el-button>
-            <el-button
-              v-if="order.status === 'REFUNDING' && auth.can('orders.refund')"
-              type="danger"
-              plain
-              :loading="isActing(order, 'refund')"
-              @click="runAction(order, 'refund')"
-            >
-              重试退款
-            </el-button>
-            <el-button
-              v-if="order.status === 'PAID' && auth.can('orders.accept')"
-              type="primary"
-              :loading="isActing(order, 'accept')"
-              @click="runAction(order, 'accept')"
-            >
-              接单
-            </el-button>
-            <el-button
-              v-if="order.status === 'PREPARING' && auth.can('orders.ready')"
-              type="primary"
-              :loading="isActing(order, 'ready')"
-              @click="runAction(order, 'ready')"
-            >
-              出餐
-            </el-button>
-            <el-button
-              v-if="order.status === 'READY' && auth.can('orders.complete')"
-              type="success"
-              :loading="isActing(order, 'complete')"
-              @click="runAction(order, 'complete')"
-            >
-              完成取餐
-            </el-button>
-            <el-button
-              v-if="order.status === 'READY' && auth.can('orders.complete')"
-              type="primary"
-              plain
-              :loading="isVerifying(order)"
-              @click="verifyPickup(order)"
-            >
-              核销取餐码
-            </el-button>
-            <span v-if="order.status === 'PAID' && !auth.can('orders.accept')" class="no-action">
-              待前台接单
-            </span>
-            <span v-if="order.status === 'PREPARING' && !auth.can('orders.ready')" class="no-action">
-              后厨制作中
-            </span>
-          </div>
-        </footer>
-      </article>
-    </div>
+            <div class="order-actions">
+              <el-button
+                v-if="['PAID', 'PREPARING', 'READY'].includes(order.status) && auth.can('orders.refund')"
+                type="danger"
+                plain
+                :loading="isActing(order, 'refund')"
+                @click="runAction(order, 'refund')"
+              >
+                全额退款
+              </el-button>
+              <el-button
+                v-if="order.status === 'REFUNDING' && auth.can('orders.refund')"
+                type="danger"
+                plain
+                :loading="isActing(order, 'refund')"
+                @click="runAction(order, 'refund')"
+              >
+                重试退款
+              </el-button>
+              <el-button
+                v-if="order.status === 'PAID' && auth.can('orders.accept')"
+                type="primary"
+                :loading="isActing(order, 'accept')"
+                @click="runAction(order, 'accept')"
+              >
+                接单
+              </el-button>
+              <el-button
+                v-if="order.status === 'PREPARING' && auth.can('orders.ready')"
+                type="primary"
+                :loading="isActing(order, 'ready')"
+                @click="runAction(order, 'ready')"
+              >
+                出餐
+              </el-button>
+              <el-button
+                v-if="order.status === 'READY' && auth.can('orders.complete')"
+                type="success"
+                :loading="isActing(order, 'complete')"
+                @click="runAction(order, 'complete')"
+              >
+                完成取餐
+              </el-button>
+              <el-button
+                v-if="order.status === 'READY' && auth.can('orders.complete')"
+                type="primary"
+                plain
+                :loading="isVerifying(order)"
+                @click="verifyPickup(order)"
+              >
+                核销取餐码
+              </el-button>
+              <span v-if="order.status === 'PAID' && !auth.can('orders.accept')" class="no-action">
+                待前台接单
+              </span>
+              <span v-if="order.status === 'PREPARING' && !auth.can('orders.ready')" class="no-action">
+                后厨制作中
+              </span>
+            </div>
+          </footer>
+        </article>
+      </TransitionGroup>
+    </Transition>
 
     <div v-if="pagination.last_page > 1" class="pagination-bar">
       <el-button
@@ -361,14 +375,14 @@ watch(
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
 
 .heading-desc {
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
 }
 
@@ -384,37 +398,43 @@ watch(
   flex-wrap: wrap;
   gap: 7px;
   padding: 5px;
-  border: 1px solid #e8ddd1;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f0e8de;
+  background: var(--paper);
 }
 
 .status-tab {
   padding: 8px 14px;
   border: 0;
   border-radius: 8px;
-  color: #826f60;
+  color: var(--ink-soft);
   background: transparent;
   font-size: 12px;
   cursor: pointer;
   transition:
-    color 0.2s,
-    background 0.2s;
+    color 0.22s ease,
+    background-color 0.22s ease,
+    box-shadow 0.22s ease,
+    transform 0.22s ease;
+}
+
+.status-tab:active {
+  transform: scale(0.97);
 }
 
 .status-tab:hover {
-  color: #573b2b;
+  color: var(--ink);
 }
 
 .status-tab.active {
-  color: #9b421f;
-  background: #fffaf3;
+  color: var(--accent-dark);
+  background: var(--surface);
   box-shadow: 0 2px 8px rgba(90, 55, 30, 0.08);
   font-weight: 600;
 }
 
 .order-total {
-  color: #927f70;
+  color: var(--ink-soft);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -422,10 +442,10 @@ watch(
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
@@ -435,15 +455,42 @@ watch(
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.order-state-enter-active,
+.order-state-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.order-state-enter-from,
+.order-state-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.order-list-enter-active,
+.order-list-leave-active,
+.order-list-move {
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.order-list-enter-from,
+.order-list-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+}
+
 .order-card {
   display: flex;
   min-width: 0;
   flex-direction: column;
   padding: 21px 22px 19px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 15px;
   background: rgba(255, 253, 249, 0.94);
-  box-shadow: 0 9px 22px rgba(70, 50, 36, 0.035);
+  box-shadow: var(--shadow-sm);
 }
 
 .order-head {
@@ -460,7 +507,7 @@ watch(
 .order-number {
   display: block;
   overflow: hidden;
-  color: #3a2b21;
+  color: var(--ink);
   font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-size: 13px;
   font-weight: 700;
@@ -477,14 +524,14 @@ watch(
 .order-tags span {
   padding: 3px 7px;
   border-radius: 5px;
-  color: #8b6c59;
-  background: #f7eee3;
-  font-size: 10px;
+  color: var(--ink-soft);
+  background: var(--paper);
+  font-size: var(--text-xs);
 }
 
 .order-tags span.pickup-tag {
-  color: #9b4825;
-  background: #ffe7d1;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
   font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -494,41 +541,41 @@ watch(
   flex: 0 0 auto;
   padding: 5px 9px;
   border-radius: 999px;
-  color: #816b5c;
-  background: #f1eae2;
-  font-size: 10px;
+  color: var(--ink-soft);
+  background: var(--paper);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 .status-pill.paid {
-  color: #9c4b28;
-  background: #ffeadb;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
 }
 
 .status-pill.cooking {
-  color: #8d6012;
-  background: #fff2ce;
+  color: var(--warning);
+  background: var(--warning-soft);
 }
 
 .status-pill.ready {
-  color: #2f6b4a;
-  background: #e7f2e8;
+  color: var(--brand);
+  background: var(--tone-cooking-soft);
 }
 
 .status-pill.done {
-  color: #526e83;
-  background: #eaf1f5;
+  color: var(--tone-ready);
+  background: var(--tone-ready-soft);
 }
 
 .status-pill.closed,
 .status-pill.refund {
-  color: #8e7878;
-  background: #f0e9e8;
+  color: var(--ink-muted);
+  background: var(--tone-refund-soft);
 }
 
 .status-pill.waiting {
-  color: #777;
-  background: #eee;
+  color: var(--ink-muted);
+  background: var(--paper);
 }
 
 .order-times {
@@ -536,8 +583,8 @@ watch(
   flex-wrap: wrap;
   gap: 6px 15px;
   margin-top: 12px;
-  color: #a09082;
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .order-items {
@@ -545,7 +592,7 @@ watch(
   gap: 9px;
   margin: 16px 0 0;
   padding: 15px 0 0;
-  border-top: 1px dashed #e9ded1;
+  border-top: 1px dashed var(--line);
   list-style: none;
 }
 
@@ -566,20 +613,20 @@ watch(
 }
 
 .item-main strong {
-  color: #45352a;
+  color: var(--ink);
   font-size: 13px;
   font-weight: 600;
 }
 
 .item-main small {
   margin-top: 3px;
-  color: #9e8c7d;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .item-price {
-  color: #715d4e;
-  font-family: Georgia, serif;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
   font-size: 13px;
   white-space: nowrap;
 }
@@ -587,11 +634,11 @@ watch(
 .order-remark {
   margin: 15px 0 0;
   padding: 9px 11px;
-  border-left: 2px solid #e6b898;
+  border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
-  color: #8d5d40;
-  background: #fff4e9;
-  font-size: 11px;
+  color: var(--ink-muted);
+  background: var(--brand-soft);
+  font-size: var(--text-xs);
   line-height: 1.6;
 }
 
@@ -605,17 +652,17 @@ watch(
 }
 
 .order-paid {
-  color: #302117;
-  font-family: Georgia, serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 21px;
   font-weight: 700;
 }
 
 .order-paid small {
   margin-right: 5px;
-  color: #9a8778;
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
   font-weight: 400;
 }
 
@@ -630,8 +677,8 @@ watch(
 }
 
 .no-action {
-  color: #a19284;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .state-panel {
@@ -639,9 +686,9 @@ watch(
   justify-items: center;
   gap: 9px;
   padding: 64px 20px;
-  border: 1px dashed #e4d6c5;
+  border: 1px dashed var(--line);
   border-radius: 15px;
-  color: #958274;
+  color: var(--ink-muted);
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
@@ -653,14 +700,14 @@ watch(
   height: 50px;
   place-items: center;
   border-radius: 50%;
-  color: #ca9b78;
-  background: #fff1e2;
-  font-family: Georgia, serif;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-family: var(--font-sans);
   font-size: 20px;
 }
 
 .state-panel strong {
-  color: #6f5b4b;
+  color: var(--ink-soft);
   font-size: 14px;
 }
 
@@ -675,8 +722,23 @@ watch(
   align-items: center;
   justify-content: center;
   gap: 14px;
-  color: #8e7a6a;
+  color: var(--ink-muted);
   font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-tab,
+  .order-state-enter-active,
+  .order-state-leave-active,
+  .order-list-enter-active,
+  .order-list-leave-active,
+  .order-list-move {
+    transition: none;
+  }
+
+  .status-tab:active {
+    transform: none;
+  }
 }
 
 @media (max-width: 1080px) {

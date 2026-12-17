@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElButton, ElMessage, ElOption, ElSelect } from 'element-plus'
 import { fetchPrintJobs, retryPrintJob } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -114,7 +114,7 @@ watch(
           后厨单与前台小票统一列出。失败任务会按指数退避自动重试，也可以在这里立即重新排队。
         </p>
       </div>
-      <el-button :loading="loading" @click="load(pagination.current_page)">刷新任务</el-button>
+      <el-button class="refresh-button" :loading="loading" @click="load(pagination.current_page)">刷新任务</el-button>
     </section>
 
     <div class="filter-row">
@@ -209,7 +209,7 @@ watch(
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
@@ -217,7 +217,7 @@ watch(
 .heading-desc {
   max-width: 680px;
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.8;
 }
@@ -234,24 +234,24 @@ watch(
   flex-wrap: wrap;
   gap: 6px;
   padding: 5px;
-  border: 1px solid #e8ddd1;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f0e8de;
+  background: var(--paper);
 }
 
 .status-tab {
   padding: 8px 14px;
   border: 0;
   border-radius: 8px;
-  color: #826f60;
+  color: var(--ink-soft);
   background: transparent;
   font-size: 12px;
   cursor: pointer;
 }
 
 .status-tab.active {
-  color: #9b421f;
-  background: #fffaf3;
+  color: var(--accent-dark);
+  background: var(--surface);
   box-shadow: 0 2px 8px rgba(90, 55, 30, 0.08);
   font-weight: 600;
 }
@@ -263,7 +263,7 @@ watch(
 }
 
 .total-note {
-  color: #927f70;
+  color: var(--ink-soft);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -275,10 +275,10 @@ watch(
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
@@ -293,10 +293,10 @@ watch(
   justify-content: space-between;
   gap: 20px;
   padding: 20px 22px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 15px;
   background: rgba(255, 253, 249, 0.94);
-  box-shadow: 0 8px 20px rgba(70, 50, 36, 0.03);
+  box-shadow: var(--shadow-sm);
 }
 
 .job-main {
@@ -315,47 +315,47 @@ watch(
 .job-type {
   padding: 4px 8px;
   border-radius: 5px;
-  color: #9a4825;
-  background: #ffeadb;
-  font-size: 11px;
+  color: var(--danger);
+  background: var(--accent-soft);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 .job-type.front {
-  color: #486779;
-  background: #e9f1f5;
+  color: var(--tone-ready);
+  background: var(--tone-ready-soft);
 }
 
 .job-id {
-  color: #9f8a78;
+  color: var(--ink-muted);
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .status-pill {
   padding: 4px 8px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 .status-pill.pending {
-  color: #8a6317;
-  background: #fff2ce;
+  color: var(--accent-dark);
+  background: var(--warning-soft);
 }
 
 .status-pill.success {
-  color: #3e7056;
-  background: #e8f3eb;
+  color: var(--brand);
+  background: var(--brand-soft);
 }
 
 .status-pill.failed {
-  color: #a34527;
-  background: #ffe9df;
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .job-order {
-  color: #49372a;
+  color: var(--ink-soft);
   font-size: 13px;
   font-weight: 600;
 }
@@ -364,25 +364,25 @@ watch(
   display: flex;
   flex-wrap: wrap;
   gap: 6px 15px;
-  color: #9d8b7c;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .job-error {
   margin: 0;
   padding: 8px 10px;
-  border-left: 2px solid #e19a77;
+  border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
-  color: #a34f2c;
-  background: #fff3e9;
-  font-size: 11px;
+  color: var(--danger);
+  background: var(--accent-soft);
+  font-size: var(--text-xs);
   line-height: 1.6;
 }
 
 .job-next {
   margin: 0;
-  color: #8e765e;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .state-panel {
@@ -390,9 +390,9 @@ watch(
   justify-items: center;
   gap: 9px;
   padding: 64px 20px;
-  border: 1px dashed #e4d6c5;
+  border: 1px dashed var(--line);
   border-radius: 15px;
-  color: #958274;
+  color: var(--ink-muted);
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
@@ -404,14 +404,14 @@ watch(
   height: 50px;
   place-items: center;
   border-radius: 50%;
-  color: #ca9b78;
-  background: #fff1e2;
-  font-family: Georgia, serif;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-family: var(--font-sans);
   font-size: 20px;
 }
 
 .state-panel strong {
-  color: #6f5b4b;
+  color: var(--ink-soft);
   font-size: 14px;
 }
 
@@ -425,7 +425,7 @@ watch(
   align-items: center;
   justify-content: center;
   gap: 14px;
-  color: #8e7a6a;
+  color: var(--ink-muted);
   font-size: 12px;
 }
 

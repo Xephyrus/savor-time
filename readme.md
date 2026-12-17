@@ -70,7 +70,9 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 ├── docs/
 │   ├── plan.md                  # 项目规划
 │   ├── sql.md                   # 核心库表与状态机设计
-│   └── php-conventions.md       # PHP / Laravel 类型与语言服务约定
+│   ├── php-conventions.md       # PHP / Laravel 类型与语言服务约定
+│   ├── design-tokens.md         # 品牌色 / Design Tokens（admin 已落地）
+│   └── ui-guidelines.md         # 管理后台 UI 可读性与字体规范
 ├── package.json                 # 根工作区脚本
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
@@ -103,6 +105,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 打印与超时：支付成功只入队两条 `print_jobs`（后厨单 / 前台小票）；`print:process` 处理到期任务，失败按指数退避重试（默认最多 5 次）后标记失败，并可通过 `GET /api/store/print-jobs` 查看、`POST /api/store/print-jobs/{printJob}/retry` 重新排队；`orders:close-expired` 扫描超时未支付订单，有支付流水时先向微信查单（`SUCCESS` 补记已支付，`NOTPAY` 等未支付状态才关单释放库存与桌台，查询失败则保守跳过）。`orders:close-expired` 与 `print:process` 每分钟运行。`PRINT_DRIVER=log` 仅模拟打印成功；设置 `PRINT_DRIVER=http`、`PRINT_WEBHOOK_URL`、`PRINT_WEBHOOK_SECRET` 后，每笔任务会向打印服务发送 JSON 作业（`event=print.job`、门店 / 订单 / 类型 / 载荷），并带 `X-Savor-Signature` HMAC-SHA256 签名，支持超时与非 2xx 失败重试。通用 HTTP Webhook 需由厂商桥接服务或自建打印服务消费，具体厂商原始协议未内置。
 - 对账补单：`payments:reconcile` 每 5 分钟查询待处理的支付流水与退款流水并向微信主动查单；支付 `SUCCESS` 走同一套幂等入账并生成打印任务，退款最终状态复用退款回调处理逻辑，查询失败只记录计数并在下个周期再试。命令已加入调度器。
 - 商家权限与登录：新增 `store_users` 与 `StoreRole`（owner / manager / cashier / kitchen）权限矩阵；`POST /api/admin/auth/login` 使用邮箱 + 密码登录并返回 JWT、所属门店与权限集合；`GET /api/admin/auth/me` 查询当前员工身份；`php artisan savor:staff` 可创建 / 更新员工并绑定门店角色，密码交互输入且不回显。
+- 本地管理后台种子用户：在 `api/.env` 配置 `ADMIN_SEED_EMAIL`、`ADMIN_SEED_PASSWORD`、`ADMIN_SEED_STORE_ID`（默认邮箱 `admin@example.com`、门店 ID `1`），然后在 `api` 目录执行 `php artisan db:seed --class=AdminUserSeeder`。Seeder 可重复执行；若配置的门店 ID 不存在，会创建本地示例门店并将账号绑定为所有者；只允许在非生产环境运行，密码不得提交到版本库。
 - 商家订单：`GET /api/store/orders` 按可访问门店和状态分页查询；`POST /api/store/orders/{orderNo}/accept|ready|complete` 通过状态机推进 `PAID → PREPARING → READY → COMPLETED`，完成时记录 `completed_at` 并把桌台置为待清台；无权限返回 403，跨门店访问返回 404。
 - 桌台：`GET /api/store/tables` 列出可访问门店桌台；`POST /api/store/tables/{table}/clean` 仅允许把待清台重置为空闲，占用中桌台拒绝清台。`POST /api/store/tables/{table}/open` 可将空闲桌台开台（不生成订单）；已开台且未下单的桌台仍允许顾客扫码下单。`POST /api/store/tables/{table}/transfer` 将进行中订单转到空闲目标桌台，`POST /api/store/tables/{table}/merge` 将订单并入已开台且尚未下单的目标桌台；原桌台进入待清台，目标桌台承接订单；占用目标、待清台目标、跨店目标与无订单源桌台都会被拒绝。
 - 取餐码与核销：下单时生成全局唯一的 6 位取餐码（去除易混淆字符），顾客订单详情、商家订单工作台和 KDS 均可查看；`POST /api/store/orders/{orderNo}/verify` 需要 `orders.complete` 权限，只允许 `READY` 订单并校验取餐码，成功后订单完成、桌台待清台；原有员工确认 `complete` 仍保留。管理后台新增三列 KDS 看板（待接单 / 制作中 / 待取餐），每 15 秒自动刷新，可接单与出餐。
@@ -139,6 +142,9 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 基于 Vue 3 + Vite + TypeScript、Element Plus、Pinia、Vue Router、Axios 搭建响应式管理后台。
 - 完成员工登录、JWT 持久化、按门店角色权限显示导航与路由守卫；多门店账号可在顶栏切换当前门店。
 - 完成经营概览、订单工作台（接单 / 出餐 / 完成取餐 / 全额退款 / 重试退款）、桌台管理（状态总览 / 清台）、菜单管理、经营报表（日期范围 / 指标 / 每日明细 / 热销榜）、打印任务（筛选 / 重打）和员工管理（新增 / 改角色 / 启停 / 移除）。
+- 视觉主题为焙茶绿 + 琥珀 + 炭墨 token，Element Plus 已映射同一套 CSS 变量；侧栏高对比、Noto Sans SC、PC 字号 ≥ 12px。详见 [Design Tokens](docs/design-tokens.md) 与 [UI 规范](docs/ui-guidelines.md)。
+- Element Plus 组件按页面按需导入，路由页面独立分包；首屏使用静态加载遮罩，避免 JS 初始化期间页面闪现。构建检查使用 `pnpm build:admin`，不要通过提高 chunk 警告阈值掩盖全量导入。
+- 刷新按钮统一保持文字居中，加载图标覆盖显示而不改变按钮内容布局；分类 / 菜品编辑弹窗禁止点击遮罩误关闭，弹窗遮罩带背景模糊。菜单页适配窄屏分类列表与空分类状态。
 - 开发环境由 Vite 将 `/api` 代理到 `http://127.0.0.1:8000`；端口 `5173`。
 - 已通过 `pnpm typecheck`、`pnpm build` 与 GitHub Actions 的前端构建。
 
@@ -507,6 +513,8 @@ php artisan savor:staff owner@example.com --name=店主 --store=1 --role=owner
 - [核心数据库、状态机与关键实现设计](docs/sql.md)
 - [上线前检查清单：预检、部署、安全与已知未自动化项](docs/deployment-checklist.md)
 - [PHP / Laravel 代码约定（datetime 与 Collection 类型）](docs/php-conventions.md)
+- [Design Tokens：品牌色与 Element 主题（admin 已落地，uniapp 待迁移）](docs/design-tokens.md)
+- [管理后台 UI 规范：对比度、字体、弹窗遮罩、按需导入与 PC 最小字号](docs/ui-guidelines.md)
 
 ## 许可证
 

@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  ElButton,
+  ElDialog,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElMessage,
+  ElMessageBox,
+  ElOption,
+  ElSelect,
+  ElSwitch,
+} from 'element-plus'
 import {
   createStoreStaff,
   deleteStoreStaff,
@@ -199,7 +210,7 @@ watch(
         <p class="heading-desc">为门店员工分配角色与访问权限，仅门店所有者可以管理员工。</p>
       </div>
       <div class="heading-tools">
-        <el-button :loading="loading" @click="load">刷新</el-button>
+        <el-button class="refresh-button" :loading="loading" @click="load">刷新</el-button>
         <el-button type="primary" @click="openCreate">＋ 新增员工</el-button>
       </div>
     </section>
@@ -332,14 +343,14 @@ watch(
 
 .page-heading h2 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-family: var(--font-sans);
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -0.02em;
 }
 
 .heading-desc {
   margin: 10px 0 0;
-  color: #887668;
+  color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -352,10 +363,10 @@ watch(
 .error-box {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #f0cabc;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
   font-size: 13px;
 }
 
@@ -364,10 +375,10 @@ watch(
   align-items: center;
   gap: 9px;
   padding: 13px 16px;
-  border: 1px solid #e6d8c6;
+  border: 1px solid var(--line);
   border-radius: 11px;
-  color: #806c5d;
-  background: #fff8ef;
+  color: var(--ink-soft);
+  background: var(--accent-soft);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -377,12 +388,12 @@ watch(
   height: 7px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #d5814d;
+  background: var(--accent);
 }
 
 .info-strong {
   margin-left: auto;
-  color: #a0522f;
+  color: var(--brand-dark);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -398,10 +409,10 @@ watch(
   justify-content: space-between;
   gap: 20px;
   padding: 18px 21px;
-  border: 1px solid #e9ded2;
+  border: 1px solid var(--line);
   border-radius: 15px;
   background: rgba(255, 253, 249, 0.94);
-  box-shadow: 0 8px 20px rgba(70, 50, 36, 0.03);
+  box-shadow: var(--shadow-sm);
 }
 
 .staff-person {
@@ -418,9 +429,9 @@ watch(
   flex: 0 0 auto;
   place-items: center;
   border-radius: 13px 13px 13px 4px;
-  color: #8d4b2a;
-  background: #ffe6d1;
-  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  color: var(--brand-dark);
+  background: var(--accent-soft);
+  font-family: var(--font-sans);
   font-size: 19px;
   font-weight: 700;
 }
@@ -433,7 +444,7 @@ watch(
 
 .person-copy strong {
   overflow: hidden;
-  color: #4a3527;
+  color: var(--ink);
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -443,16 +454,16 @@ watch(
   margin-left: 5px;
   padding: 2px 5px;
   border-radius: 4px;
-  color: #a04d26;
-  background: #ffead8;
-  font-size: 10px;
+  color: var(--brand-dark);
+  background: var(--accent-soft);
+  font-size: var(--text-xs);
   font-style: normal;
   font-weight: 500;
 }
 
 .person-copy span {
   overflow: hidden;
-  color: #9a8777;
+  color: var(--ink-muted);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -470,8 +481,8 @@ watch(
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #978372;
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -484,9 +495,9 @@ watch(
   justify-items: center;
   gap: 9px;
   padding: 64px 20px;
-  border: 1px dashed #e4d6c5;
+  border: 1px dashed var(--line);
   border-radius: 15px;
-  color: #958274;
+  color: var(--ink-muted);
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
@@ -498,14 +509,14 @@ watch(
   height: 50px;
   place-items: center;
   border-radius: 50%;
-  color: #ca9b78;
-  background: #fff1e2;
-  font-family: Georgia, serif;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-family: var(--font-sans);
   font-size: 20px;
 }
 
 .state-panel strong {
-  color: #6f5b4b;
+  color: var(--ink-soft);
   font-size: 14px;
 }
 
@@ -523,17 +534,17 @@ watch(
 .role-hint {
   margin: 0 0 10px;
   padding: 9px 11px;
-  border-left: 2px solid #e3b18e;
+  border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
-  color: #906144;
-  background: #fff4e8;
+  color: var(--accent-dark);
+  background: var(--brand-soft);
   font-size: 12px;
   line-height: 1.7;
 }
 
 .form-note {
   margin: 0;
-  color: #9b8778;
+  color: var(--ink-muted);
   font-size: 12px;
   line-height: 1.7;
 }

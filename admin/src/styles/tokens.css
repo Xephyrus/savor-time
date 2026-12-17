@@ -1,0 +1,90 @@
+:root {
+  /*
+   * Brand — roasted tea green primary, amber only as sparse accent.
+   * Cooler paper/surfaces so the ops console does not read as terracotta cream.
+   */
+  --brand: #2f6a4e;
+  --brand-dark: #1f4d38;
+  --brand-light: #4a8a68;
+  --brand-soft: #e6f2eb;
+  --accent: #b7791f;
+  --accent-dark: #8f5f18;
+  --accent-soft: #f5efdf;
+
+  /* Ink & surfaces */
+  --ink: #1a1f1c;
+  --ink-soft: #3f4742;
+  --ink-muted: #5c6560;
+  --paper: #f2f4f2;
+  --surface: #fbfcfb;
+  --surface-raised: #ffffff;
+  --line: #d9e0db;
+  --line-strong: #c2cbc5;
+
+  /*
+   * Sidebar / on-dark
+   * Inactive nav must stay near-white on charcoal (target ≥ 7:1).
+   */
+  --sidebar: #101412;
+  --sidebar-text: #ffffff;
+  --sidebar-muted: #d5ddd7;
+  --sidebar-active: rgba(47, 106, 78, 0.52);
+  --sidebar-active-border: #7dbe9a;
+  --on-dark: #f3f7f4;
+  --on-dark-strong: #ffffff;
+  --on-dark-muted: #c5d5cb;
+  --on-dark-accent: #d4e8db;
+
+  /* Semantic */
+  --success: #2f6a4e;
+  --success-soft: #e6f2eb;
+  --warning: #b7791f;
+  --warning-soft: #f5efdf;
+  --danger: #b42318;
+  --danger-soft: #fceceb;
+  --info: #3f4742;
+  --info-soft: #eef1ef;
+
+  /* Status tones (orders / tables) */
+  --tone-waiting: #5c6560;
+  --tone-waiting-soft: #eef1ef;
+  --tone-paid: #8f5f18;
+  --tone-paid-soft: #f5efdf;
+  --tone-cooking: #1f4d38;
+  --tone-cooking-soft: #e6f2eb;
+  --tone-ready: #1d4f8c;
+  --tone-ready-soft: #e8f1f8;
+  --tone-done: #1f4d38;
+  --tone-done-soft: #e0ebe4;
+  --tone-closed: #5c6560;
+  --tone-closed-soft: #eef1ef;
+  --tone-refund: #b42318;
+  --tone-refund-soft: #fceceb;
+
+  /* Shape & elevation */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(26, 31, 28, 0.04);
+  --shadow-md: 0 8px 24px rgba(26, 31, 28, 0.06);
+
+  /*
+   * Type
+   * Admin UI uses sans only (ops readability).
+   * PC floor is 12px — never use smaller for readable copy.
+   */
+  --font-sans:
+    'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --text-min: 12px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --line-height-body: 1.6;
+  --line-height-tight: 1.35;
+}
