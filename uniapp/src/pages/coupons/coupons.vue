@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onLoad, onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import {
@@ -17,6 +17,7 @@ import type {
 } from '@/types/customer'
 import { useSafeArea } from '@/composables/useSafeArea'
 import { formatDateTime, formatPrice } from '@/utils/format'
+import { switchTab } from '@/utils/navigate'
 
 const auth = useAuthStore()
 const { cssVars: safeAreaVars } = useSafeArea()
@@ -133,14 +134,18 @@ function handleLogin() {
 
 function useCoupon() {
   if (getCurrentPages().length > 1) {
-    uni.navigateBack({ delta: 1 })
-  } else {
-    uni.reLaunch({ url: '/pages/menu/menu' })
+    uni.navigateBack({
+      delta: 1,
+      fail: () => switchTab('/pages/menu/menu'),
+    })
+    return
   }
+
+  switchTab('/pages/menu/menu')
 }
 
 function goHome() {
-  uni.reLaunch({ url: '/pages/index/index' })
+  switchTab('/pages/index/index')
 }
 
 onLoad(() => {
@@ -293,25 +298,30 @@ onPullDownRefresh(() => {
   padding-bottom: calc(56rpx + env(safe-area-inset-bottom));
   padding-bottom: calc(56rpx + var(--safe-area-bottom, 0px));
   background:
-    radial-gradient(circle at 100% 0, rgba(242, 172, 113, 0.13), transparent 32%),
-    #fbf5ed;
+     #f5f5f5;
   box-sizing: border-box;
 }
 
 .coupon-hero {
   display: flex;
   flex-direction: column;
-  padding: 35rpx 32rpx 32rpx;
-  border-radius: 30rpx;
-  color: #fff8ef;
-  background:
-    radial-gradient(circle at 96% 4%, rgba(255, 179, 108, 0.45), transparent 34%),
-    linear-gradient(135deg, #332217, #5d3020 62%, #a34a28);
+  padding: 36rpx 32rpx 34rpx;
+  border-radius: 28rpx;
+  color: #ffffff;
+  background: linear-gradient(145deg, #c40010 0%, #e60012 48%, #ff7a45 100%);
+  box-shadow: 0 8rpx 24rpx rgba(230, 0, 18, 0.16);
 }
 
-.hero-kicker,
+.hero-kicker {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 18rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+  text-shadow: 0 1rpx 4rpx rgba(0, 0, 0, 0.18);
+}
+
 .section-kicker {
-  color: #e7bb98;
+  color: #8c8c8c;
   font-size: 18rpx;
   font-weight: 700;
   letter-spacing: 3rpx;
@@ -319,17 +329,20 @@ onPullDownRefresh(() => {
 
 .hero-title {
   margin-top: 8rpx;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 53rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
+  color: #ffffff;
+  font-size: 48rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+  text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.16);
 }
 
 .hero-desc {
-  margin-top: 10rpx;
-  color: #e5c6ad;
-  font-size: 24rpx;
+  margin-top: 12rpx;
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 500;
   line-height: 1.7;
+  text-shadow: 0 1rpx 4rpx rgba(0, 0, 0, 0.22);
 }
 
 .section-heading,
@@ -343,77 +356,84 @@ onPullDownRefresh(() => {
 
 .section-kicker {
   display: block;
-  color: #b17a59;
+  color: #8c8c8c;
 }
 
 .section-title {
   display: block;
   margin-top: 6rpx;
-  color: #39271b;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 37rpx;
-  font-weight: 700;
+  color: #1a1a1a;
+  font-size: 34rpx;
+  font-weight: 800;
 }
 
 .section-count {
   padding-bottom: 5rpx;
-  color: #a28c7a;
+  color: #8c8c8c;
   font-size: 22rpx;
   white-space: nowrap;
 }
 
 .coupon-card,
 .my-coupon {
+  position: relative;
   display: flex;
   align-items: stretch;
-  gap: 20rpx;
-  margin-top: 17rpx;
-  padding: 22rpx 20rpx;
-  border: 1rpx solid #ecd8c4;
-  border-radius: 25rpx;
-  background: #fffaf3;
-  box-shadow: 0 14rpx 36rpx -32rpx rgba(91, 54, 30, 0.45);
+  gap: 0;
+  margin-top: 18rpx;
+  overflow: hidden;
+  border-radius: 20rpx;
+  background: #ffffff;
+  box-shadow: var(--savor-shadow);
 }
 
 .coupon-card.exhausted {
-  background: #f7f1e9;
-  border-color: #e7ddd2;
+  opacity: 0.72;
 }
 
 .coupon-value,
 .my-value {
+  position: relative;
   display: flex;
-  width: 190rpx;
+  width: 200rpx;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  padding-right: 18rpx;
-  border-right: 1rpx dashed #dfc8b3;
-  color: #a64a22;
+  padding: 24rpx 16rpx;
+  color: #e60012;
+  background: rgba(230, 0, 18, 0.06);
   box-sizing: border-box;
+}
+
+.coupon-value::after,
+.my-value::after {
+  position: absolute;
+  top: 16rpx;
+  right: -1rpx;
+  bottom: 16rpx;
+  border-right: 2rpx dashed #ffc9c9;
+  content: '';
 }
 
 .coupon-currency {
   align-self: flex-end;
   margin-right: 2rpx;
-  padding-bottom: 13rpx;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 25rpx;
+  padding-bottom: 10rpx;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
 .coupon-number {
-  font-family: Georgia, 'Times New Roman', serif;
   font-size: 52rpx;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.1;
 }
 
 .coupon-threshold {
   width: 100%;
   margin-top: 4rpx;
-  color: #aa8770;
+  color: #595959;
   font-size: 19rpx;
   text-align: center;
 }
@@ -424,13 +444,13 @@ onPullDownRefresh(() => {
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 5rpx;
+  gap: 6rpx;
+  padding: 22rpx 20rpx 22rpx 24rpx;
 }
 
 .coupon-name {
   overflow: hidden;
-  color: #4b3424;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
+  color: #1a1a1a;
   font-size: 28rpx;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -439,7 +459,7 @@ onPullDownRefresh(() => {
 
 .coupon-meta,
 .coupon-valid {
-  color: #a18b79;
+  color: #8c8c8c;
   font-size: 20rpx;
   line-height: 1.55;
 }
@@ -453,7 +473,7 @@ onPullDownRefresh(() => {
 }
 
 .coupon-stock {
-  color: #b08a70;
+  color: #8c8c8c;
   font-size: 20rpx;
 }
 
@@ -461,13 +481,13 @@ onPullDownRefresh(() => {
 .use-button {
   flex: 0 0 auto;
   margin: 0;
-  padding: 0 20rpx;
+  padding: 0 22rpx;
   border-radius: 999rpx;
-  color: #fff8ef;
-  background: #cc6334;
+  color: #ffffff;
+  background: #e60012;
   font-size: 22rpx;
   font-weight: 600;
-  line-height: 55rpx;
+  line-height: 56rpx;
 }
 
 .claim-button::after,
@@ -477,8 +497,8 @@ onPullDownRefresh(() => {
 }
 
 .claim-button[disabled] {
-  color: #a69586;
-  background: #eadfd3;
+  color: #8c8c8c;
+  background: #e8e8e8;
 }
 
 .my-heading {
@@ -492,28 +512,26 @@ onPullDownRefresh(() => {
 }
 
 .mine-tabs text {
-  padding: 8rpx 17rpx;
+  padding: 8rpx 18rpx;
   border-radius: 999rpx;
-  color: #9a8574;
-  background: #f0e7dc;
+  color: #8c8c8c;
+  background: #f0f0f0;
   font-size: 22rpx;
 }
 
 .mine-tabs text.active {
-  color: #9e4821;
-  background: #ffe8d5;
+  color: #e60012;
+  background: rgba(230, 0, 18, 0.1);
   font-weight: 600;
 }
 
 .my-coupon {
   align-items: center;
-  padding: 20rpx;
 }
 
 .my-coupon.used,
 .my-coupon.expired {
-  background: #f8f3ed;
-  border-color: #e8ded3;
+  opacity: 0.7;
 }
 
 .my-coupon.used .my-value,
@@ -529,18 +547,19 @@ onPullDownRefresh(() => {
 }
 
 .coupon-status {
-  color: #a38e7e;
+  color: #8c8c8c;
   font-size: 20rpx;
 }
 
 .coupon-status.available {
-  color: #a54c26;
+  color: #e60012;
   font-weight: 600;
 }
 
 .used-mark {
   flex: 0 0 auto;
-  color: #b4a391;
+  margin-right: 20rpx;
+  color: #8c8c8c;
   font-size: 21rpx;
 }
 
@@ -552,10 +571,10 @@ onPullDownRefresh(() => {
 .empty-card {
   margin-top: 17rpx;
   padding: 39rpx 24rpx;
-  border: 1rpx dashed #e3d4c2;
+  border: 1rpx dashed #e0e0e0;
   border-radius: 22rpx;
-  color: #a08c7b;
-  background: rgba(255, 253, 249, 0.66);
+  color: #8c8c8c;
+  background: #fafafa;
   font-size: 24rpx;
   line-height: 1.8;
   text-align: center;
@@ -569,7 +588,7 @@ onPullDownRefresh(() => {
 }
 
 .my-empty-title {
-  color: #6f5947;
+  color: #1a1a1a;
   font-size: 28rpx;
   font-weight: 600;
 }
@@ -586,29 +605,28 @@ onPullDownRefresh(() => {
   gap: 15rpx;
   margin-top: 80rpx;
   padding: 65rpx 30rpx;
-  border: 1rpx dashed #e4d5c3;
+  border: 1rpx dashed #e0e0e0;
   border-radius: 28rpx;
-  color: #917c6d;
-  background: rgba(255, 253, 249, 0.72);
+  color: #8c8c8c;
+  background: #fafafa;
   text-align: center;
 }
 
 .state-mark {
   display: flex;
-  width: 92rpx;
-  height: 92rpx;
+  width: 96rpx;
+  height: 96rpx;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #b77d56;
-  background: #fff0e1;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 43rpx;
-  font-weight: 700;
+  color: #ffffff;
+  background: #e60012;
+  font-size: 40rpx;
+  font-weight: 800;
 }
 
 .state-title {
-  color: #5d4737;
+  color: #1a1a1a;
   font-size: 30rpx;
   font-weight: 600;
 }
@@ -619,8 +637,8 @@ onPullDownRefresh(() => {
   margin: 9rpx 0 0;
   padding: 0;
   border-radius: 999rpx;
-  color: #fff8ef;
-  background: #c45b2f;
+  color: #ffffff;
+  background: #e60012;
   font-size: 26rpx;
   font-weight: 600;
   line-height: 77rpx;
@@ -628,13 +646,15 @@ onPullDownRefresh(() => {
 
 .state-button.ghost {
   margin-top: 0;
-  color: #9a6c4e;
-  background: #fff5e9;
+  color: #e60012;
+  background: #ffffff;
+  border: 2rpx solid #e60012;
+  box-sizing: border-box;
 }
 
 .page-foot {
   margin-top: 31rpx;
-  color: #aa9685;
+  color: #8c8c8c;
   font-size: 21rpx;
   line-height: 1.7;
   text-align: center;

@@ -1,33 +1,79 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
+import { fetchMyCoupons } from '@/api/coupon'
+import { fetchMemberPoints } from '@/api/member'
 import { useSafeArea } from '@/composables/useSafeArea'
 import { useAuthStore } from '@/stores/auth'
 import { useDiningStore } from '@/stores/dining'
-import { safeNavigateTo } from '@/utils/navigate'
+import { switchTab } from '@/utils/navigate'
 
 const auth = useAuthStore()
 const dining = useDiningStore()
 const { cssVars: safeAreaVars } = useSafeArea()
+const points = ref(0)
+const couponCount = ref(0)
+
+const displayName = computed(
+  () => auth.user?.nickname || auth.user?.name || '好食光会员',
+)
 
 const continueLabel = computed(() => {
   const { storeName, tableNo } = dining.context
   const store = storeName || '上次浏览的门店'
-
   return tableNo ? `${store} · ${tableNo} 桌` : store
 })
 
-function goMenu() {
-  if (!dining.hasContext) {
-    uni.showToast({ title: '请先扫描桌码', icon: 'none' })
+const memberProgress = computed(() => {
+  const earned = Math.min(points.value, 349)
+  return {
+    current: earned,
+    target: 349,
+    percent: Math.min(100, Math.round((earned / 349) * 100)),
+  }
+})
+
+async function loadMemberSummary() {
+  const storeId = dining.context.storeId
+  if (!storeId || !auth.isLoggedIn) {
+    points.value = 0
+    couponCount.value = 0
     return
   }
 
-  safeNavigateTo('/pages/menu/menu')
+  try {
+    const summary = await fetchMemberPoints(storeId)
+    points.value = summary.points
+  } catch {
+    points.value = 0
+  }
+
+  try {
+    const coupons = await fetchMyCoupons(storeId, 'unused')
+    couponCount.value = coupons.items?.length ?? 0
+  } catch {
+    couponCount.value = 0
+  }
+}
+
+function goMenu() {
+  switchTab('/pages/menu/menu')
 }
 
 function goOrders() {
-  safeNavigateTo('/pages/orders/orders')
+  switchTab('/pages/orders/orders')
+}
+
+function goMine() {
+  switchTab('/pages/mine/mine')
+}
+
+function goCoupons() {
+  uni.navigateTo({ url: '/pages/coupons/coupons' })
+}
+
+function toastSoon(title: string) {
+  uni.showToast({ title, icon: 'none' })
 }
 
 function handleDiningCode(raw: string) {
@@ -43,12 +89,8 @@ function scanDiningCode() {
   uni.scanCode({
     onlyFromCamera: false,
     scanType: ['qrCode'],
-    success: (result) => {
-      handleDiningCode(result.result)
-    },
-    fail: () => {
-      // Users may close the scanner without selecting a code.
-    },
+    success: (result) => handleDiningCode(result.result),
+    fail: () => {},
   })
 }
 
@@ -66,17 +108,28 @@ function manualDiningCode() {
   })
 }
 
-function goStoreMenu() {
-  if (!dining.context.storeId) {
-    uni.showToast({ title: '请先扫描门店或桌台二维码', icon: 'none' })
+function startDineIn() {
+  if (dining.hasContext) {
+    goMenu()
     return
   }
 
-  safeNavigateTo('/pages/menu/menu')
+  uni.showActionSheet({
+    itemList: ['扫描桌码', '手动输入桌码'],
+    success: (res) => {
+      if (res.tapIndex === 0) scanDiningCode()
+      if (res.tapIndex === 1) manualDiningCode()
+    },
+  })
 }
 
-async function handleLogout() {
-  await auth.logout()
+function browseMenu() {
+  if (dining.context.storeId) {
+    goMenu()
+    return
+  }
+
+  uni.showToast({ title: '请先扫描门店或桌台二维码', icon: 'none' })
 }
 
 function resolveDiningFromLaunch(params: Record<string, unknown>): boolean {
@@ -85,7 +138,7 @@ function resolveDiningFromLaunch(params: Record<string, unknown>): boolean {
     try {
       scene = decodeURIComponent(scene)
     } catch {
-      // Keep the original scene when it is not URL encoded.
+      // keep original
     }
 
     if (dining.setFromCode(scene)) {
@@ -107,531 +160,585 @@ onLoad((options) => {
     return
   }
 
-  // 推迟跳转，避免与首页自身挂载抢同一 webview。
   if (openedFromCode || dining.hasContext) {
     setTimeout(() => goMenu(), 80)
   }
 })
 
 onShow(() => {
-  // onLoad 已处理未登录跳转；onShow 仅兜底，且登录页上不再二次 reLaunch。
   if (!auth.isLoggedIn) {
     auth.requireLogin(dining.hasContext ? '/pages/menu/menu' : '/pages/index/index')
+    return
   }
+
+  void loadMemberSummary()
 })
 </script>
 
 <template>
-  <view class="home-page" :style="safeAreaVars">
+  <scroll-view class="home-page" scroll-y :style="safeAreaVars">
     <view class="hero">
-      <view class="hero-orbit orbit-one"></view>
-      <view class="hero-orbit orbit-two"></view>
-      <view class="hero-top">
-        <view class="brand">
-          <view class="brand-mark">S</view>
-          <text class="brand-name">SavorTime</text>
-        </view>
-        <text class="edition">好食光 · 点餐</text>
-      </view>
+      <view class="hero-glow"></view>
       <view class="hero-copy">
-        <text class="hero-kicker">SAVOR EVERY BITE</text>
-        <text class="hero-title">好食光</text>
-        <text class="hero-subtitle">品味每一口，吃光每一盘。</text>
-        <view class="hero-badges">
-          <text class="hero-badge">扫码点餐</text>
-          <text class="hero-badge">先下单 · 后出餐</text>
+        <text class="hero-kicker">好食光会员日</text>
+        <text class="hero-title">扫码落座</text>
+        <text class="hero-title accent">先点后出餐</text>
+        <text class="hero-desc">实付满额可领券 · 积分兑换好味道</text>
+        <button class="hero-cta" @click="goCoupons">马上参与</button>
+      </view>
+      <view class="hero-art">
+        <view class="hero-orb"></view>
+        <view class="hero-orb soft"></view>
+        <text class="hero-mark">食</text>
+      </view>
+    </view>
+
+    <view class="member-card savor-card">
+      <view class="member-main">
+        <image
+          v-if="auth.user?.avatar_url"
+          class="avatar"
+          :src="auth.user.avatar_url"
+          mode="aspectFill"
+        />
+        <view v-else class="avatar placeholder">{{ displayName.slice(0, 1) }}</view>
+        <view class="member-meta">
+          <view class="member-row">
+            <text class="member-name">{{ displayName }}</text>
+            <text class="member-badge">好食光会员</text>
+          </view>
+          <view class="progress-track">
+            <view class="progress-bar" :style="{ width: `${memberProgress.percent}%` }"></view>
+          </view>
+          <text class="progress-text">
+            积分 {{ memberProgress.current }}/{{ memberProgress.target }}
+          </text>
         </view>
       </view>
-      <view class="hero-plate" aria-hidden="true">
-        <view class="plate-ring"></view>
-        <view class="plate-core">
-          <text class="plate-char">食</text>
-          <text class="plate-note">GOOD FOOD · GOOD TIME</text>
+      <view class="member-stats">
+        <view class="stat" @click="goMine">
+          <text class="stat-num">{{ points }}</text>
+          <text class="stat-label">积分</text>
+        </view>
+        <view class="stat" @click="goCoupons">
+          <text class="stat-num">{{ couponCount }}</text>
+          <text class="stat-label">优惠券</text>
         </view>
       </view>
     </view>
 
-    <view class="home-content">
-      <view class="action-card">
-        <text class="card-kicker">WELCOME TO TABLE</text>
-        <text class="card-title">落座，慢慢吃。</text>
-        <text class="card-desc">扫描餐桌上的二维码，选择喜欢的菜品，我们会在后厨为您准备。</text>
-        <button class="action-button primary" @click="scanDiningCode">
-          <text class="button-icon">⌗</text>
-          扫描桌码点餐
-        </button>
-        <button class="action-button secondary" @click="goOrders">
-          查看我的订单
-          <text class="button-arrow">→</text>
-        </button>
-        <text class="manual-link" @click="manualDiningCode">无法扫码？手动输入桌码</text>
-      </view>
-
-      <view v-if="dining.hasContext" class="continue-card">
-        <view class="continue-copy">
-          <text class="continue-label">上次点餐</text>
-          <text class="continue-value">{{ continueLabel }}</text>
-        </view>
-        <button class="continue-button" @click="goMenu">继续点餐</button>
-      </view>
-
-      <view v-if="dining.hasContext && dining.context.storeId && !dining.hasTable" class="browse-card">
-        <text class="browse-label">没有桌码？也可以先看看菜单</text>
-        <text class="browse-link" @click="goStoreMenu">浏览门店菜单 →</text>
-      </view>
-
-      <view class="welcome-strip">
-        <view class="welcome-item">
-          <text class="welcome-number">01</text>
-          <text class="welcome-title">扫码入桌</text>
-          <text class="welcome-desc">自动识别门店与桌号</text>
-        </view>
-        <view class="welcome-item">
-          <text class="welcome-number">02</text>
-          <text class="welcome-title">挑选好味</text>
-          <text class="welcome-desc">按分类浏览、加购并备注</text>
-        </view>
-        <view class="welcome-item">
-          <text class="welcome-number">03</text>
-          <text class="welcome-title">等待出餐</text>
-          <text class="welcome-desc">随时查看订单制作进度</text>
+    <view class="dual-card savor-card">
+      <view class="dual-item left" @click="startDineIn">
+        <SavorIcon name="dine" tone="green" size="md" />
+        <view class="dual-copy">
+          <text class="dual-title">到店点餐</text>
+          <text class="dual-desc">扫码免排队</text>
         </view>
       </view>
-
-      <view class="account-line">
-        <text class="account-note">
-          已登录{{ auth.user?.nickname ? ` · ${auth.user.nickname}` : '' }}
-        </text>
-        <text class="account-action" @click="handleLogout">退出登录</text>
-      </view>
-
-      <view class="home-footer">
-        <text class="footer-brand">SavorTime · 好食光</text>
-        <text class="footer-note">Savor every bite. Clean every plate.</text>
+      <view class="dual-divider"></view>
+      <view class="dual-item right" @click="browseMenu">
+        <SavorIcon name="browse" tone="brand" size="md" />
+        <view class="dual-copy">
+          <text class="dual-title">浏览菜单</text>
+          <text class="dual-desc">先看看再下单</text>
+        </view>
       </view>
     </view>
-  </view>
+
+    <view v-if="dining.hasContext" class="continue-card savor-card" @click="goMenu">
+      <view>
+        <text class="continue-label">继续上次</text>
+        <text class="continue-value">{{ continueLabel }}</text>
+      </view>
+      <text class="continue-arrow">去点餐 ›</text>
+    </view>
+
+    <view class="grid-card savor-card">
+      <view class="grid-item" @click="goMine">
+        <SavorIcon name="member" tone="navy" size="md" />
+        <text class="grid-title">会员权益</text>
+        <text class="grid-sub">积分兑换</text>
+      </view>
+      <view class="grid-item" @click="goCoupons">
+        <SavorIcon name="coupon" tone="brand" size="md" />
+        <text class="grid-title">领券中心</text>
+        <text class="grid-sub">优惠不停</text>
+      </view>
+      <view class="grid-item" @click="goOrders">
+        <SavorIcon name="order" tone="green" size="md" />
+        <text class="grid-title">我的订单</text>
+        <text class="grid-sub">出餐进度</text>
+      </view>
+      <view class="grid-item" @click="toastSoon('敬请期待')">
+        <SavorIcon name="delivery" tone="warm" size="md" />
+        <text class="grid-title">外送服务</text>
+        <text class="grid-sub">即将上线</text>
+      </view>
+    </view>
+
+    <view class="promo-row">
+      <view class="promo-large savor-card" @click="goMenu">
+        <text class="promo-kicker">今日推荐</text>
+        <text class="promo-title">堂食现点现做</text>
+        <view class="promo-btn">立即下单</view>
+        <view class="promo-deco"></view>
+      </view>
+      <view class="promo-stack">
+        <view class="promo-small savor-card member" @click="goMine">
+          <SavorIcon name="gift" tone="navy" size="sm" />
+          <text class="promo-small-title">会员专享</text>
+          <text class="promo-small-desc">积分兑好礼</text>
+        </view>
+        <view class="promo-small savor-card coupon" @click="goCoupons">
+          <SavorIcon name="coupon" tone="brand" size="sm" />
+          <text class="promo-small-title">优惠将至</text>
+          <text class="promo-small-desc">去领券中心</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="home-footer">
+      <text>SavorTime · 好食光</text>
+    </view>
+  </scroll-view>
 </template>
 
 <style lang="scss" scoped>
 .home-page {
-  min-height: 100vh;
-  padding-bottom: calc(54rpx + constant(safe-area-inset-bottom));
-  padding-bottom: calc(54rpx + env(safe-area-inset-bottom));
-  padding-bottom: calc(54rpx + var(--safe-area-bottom, 0px));
-  background:
-    radial-gradient(circle at 100% 0, rgba(242, 167, 105, 0.14), transparent 38%),
-    #fbf5ed;
+  height: 100vh;
+  background: #f5f5f5;
   box-sizing: border-box;
 }
 
 .hero {
   position: relative;
-  min-height: 520rpx;
-  padding: 38rpx 36rpx 60rpx;
+  z-index: 1;
+  display: flex;
+  min-height: 380rpx;
+  padding: 40rpx 32rpx 72rpx;
   overflow: hidden;
-  border-radius: 0 0 52rpx 52rpx;
-  color: #fff8ef;
-  background:
-    radial-gradient(circle at 82% 95%, rgba(255, 181, 112, 0.55), transparent 36%),
-    linear-gradient(145deg, #352418 0%, #5b3020 48%, #aa4c27 100%);
-  box-sizing: border-box;
+  color: #fff;
+  background: linear-gradient(145deg, #c40010 0%, #e60012 42%, #ff5a3c 78%, #ff8a4c 100%);
 }
 
-.hero-top {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
-}
-
-.brand-mark {
-  display: flex;
-  width: 52rpx;
-  height: 52rpx;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16rpx 16rpx 16rpx 4rpx;
-  color: #4f2a18;
-  background: linear-gradient(145deg, #ffd09a, #ff9f59);
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 38rpx;
-  font-weight: 700;
-}
-
-.brand-name {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 33rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
-}
-
-.edition {
-  color: rgba(255, 241, 224, 0.6);
-  font-size: 20rpx;
-  letter-spacing: 3rpx;
+.hero-glow {
+  position: absolute;
+  top: -80rpx;
+  left: -60rpx;
+  width: 280rpx;
+  height: 280rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .hero-copy {
   position: relative;
   z-index: 2;
-  display: flex;
-  width: 72%;
-  margin-top: 76rpx;
-  flex-direction: column;
-  align-items: flex-start;
+  flex: 1;
+  padding-right: 160rpx;
 }
 
 .hero-kicker {
-  color: #ffc38e;
-  font-size: 19rpx;
-  font-weight: 700;
-  letter-spacing: 4rpx;
+  display: block;
+  font-size: 24rpx;
+  letter-spacing: 2rpx;
+  opacity: 0.92;
 }
 
 .hero-title {
+  display: block;
   margin-top: 10rpx;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 94rpx;
-  font-weight: 700;
-  line-height: 1.24;
-  letter-spacing: 4rpx;
+  font-size: 56rpx;
+  font-weight: 800;
+  line-height: 1.18;
 }
 
-.hero-subtitle {
-  margin-top: 8rpx;
-  color: #f6dac5;
-  font-size: 27rpx;
-  line-height: 1.7;
-  letter-spacing: 2rpx;
+.hero-title.accent {
+  color: #ffe566;
 }
 
-.hero-badges {
-  display: flex;
-  gap: 12rpx;
-  margin-top: 26rpx;
+.hero-desc {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+  opacity: 0.9;
 }
 
-.hero-badge {
-  padding: 8rpx 18rpx;
-  border: 1rpx solid rgba(255, 236, 216, 0.26);
+.hero-cta {
+  width: 220rpx;
+  height: 68rpx;
+  margin: 28rpx 0 0;
   border-radius: 999rpx;
-  color: #ffe5cf;
-  background: rgba(255, 255, 255, 0.07);
-  font-size: 21rpx;
-}
-
-.hero-plate {
-  position: absolute;
-  right: -76rpx;
-  bottom: -92rpx;
-  width: 330rpx;
-  height: 330rpx;
-  border: 1rpx solid rgba(255, 234, 212, 0.28);
-  border-radius: 50%;
-  transform: rotate(-10deg);
-}
-
-.plate-ring {
-  position: absolute;
-  inset: 26rpx;
-  border: 1rpx dashed rgba(255, 234, 212, 0.34);
-  border-radius: 50%;
-}
-
-.plate-core {
-  position: absolute;
-  inset: 70rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  border-radius: 50%;
-  color: #5d2b16;
-  background: linear-gradient(145deg, #ffd198, #f29959);
-  box-shadow: 0 18rpx 55rpx rgba(36, 15, 7, 0.28);
-}
-
-.plate-char {
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 72rpx;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.plate-note {
-  margin-top: 3rpx;
-  font-family: Georgia, serif;
-  font-size: 11rpx;
-  font-weight: 700;
-  letter-spacing: 1rpx;
-  white-space: nowrap;
-}
-
-.hero-orbit {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.orbit-one {
-  top: -110rpx;
-  right: -80rpx;
-  width: 260rpx;
-  height: 260rpx;
-  border: 1rpx solid rgba(255, 207, 163, 0.18);
-}
-
-.orbit-two {
-  top: -45rpx;
-  right: -15rpx;
-  width: 130rpx;
-  height: 130rpx;
-  background: rgba(255, 183, 117, 0.11);
-}
-
-.home-content {
-  position: relative;
-  z-index: 3;
-  margin-top: -34rpx;
-  padding: 0 28rpx;
-}
-
-.action-card {
-  display: flex;
-  flex-direction: column;
-  padding: 38rpx 34rpx 32rpx;
-  border: 1rpx solid #ecdfd2;
-  border-radius: 30rpx;
-  background: rgba(255, 253, 249, 0.98);
-  box-shadow: 0 20rpx 56rpx -38rpx rgba(91, 54, 30, 0.48);
-}
-
-.card-kicker {
-  color: #b5704d;
-  font-size: 18rpx;
-  font-weight: 700;
-  letter-spacing: 3rpx;
-}
-
-.card-title {
-  margin-top: 9rpx;
-  color: #36251c;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 48rpx;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.card-desc {
-  margin: 12rpx 0 28rpx;
-  color: #817064;
+  color: #e60012;
+  background: #fff;
+  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.12);
   font-size: 26rpx;
-  line-height: 1.8;
+  font-weight: 700;
+  line-height: 68rpx;
 }
 
-.action-button {
-  display: flex;
-  height: 94rpx;
-  align-items: center;
-  justify-content: center;
-  gap: 12rpx;
-  margin: 0;
-  padding: 0 24rpx;
-  border-radius: 22rpx;
-  font-size: 30rpx;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.action-button::after {
+.hero-cta::after {
   border: 0;
 }
 
-.action-button.primary {
-  color: #fffaf4;
-  background: linear-gradient(135deg, #d76a38, #b44e22);
-  box-shadow: 0 12rpx 26rpx rgba(177, 77, 32, 0.22);
+.hero-art {
+  position: absolute;
+  right: -12rpx;
+  bottom: 36rpx;
+  z-index: 1;
+  display: flex;
+  width: 240rpx;
+  height: 240rpx;
+  align-items: center;
+  justify-content: center;
 }
 
-.action-button.secondary {
-  margin-top: 16rpx;
-  border: 1rpx solid #e5d5c2;
-  color: #6e4d37;
-  background: #fff9f1;
+.hero-orb {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
 }
 
-.button-icon {
+.hero-orb.soft {
+  inset: 28rpx;
+  background: rgba(255, 229, 102, 0.18);
+}
+
+.hero-mark {
+  position: relative;
+  z-index: 1;
+  font-size: 96rpx;
+  font-weight: 800;
+  text-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.12);
+}
+
+.member-card {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  margin: -36rpx 24rpx 24rpx;
+  padding: 28rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
+}
+
+.member-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.avatar {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 50%;
+  background: #f5f5f5;
+}
+
+.avatar.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: linear-gradient(135deg, #e60012, #ff7a45);
   font-size: 36rpx;
-  font-weight: 400;
+  font-weight: 700;
 }
 
-.button-arrow {
-  margin-left: auto;
-  color: #b79e89;
-  font-size: 28rpx;
+.member-meta {
+  min-width: 0;
+  flex: 1;
 }
 
-.manual-link {
-  align-self: center;
-  margin-top: 23rpx;
-  color: #b18a70;
-  font-size: 23rpx;
-  text-decoration: underline;
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.member-name {
+  overflow: hidden;
+  color: #1a1a1a;
+  font-size: 30rpx;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-badge {
+  flex-shrink: 0;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  color: #fff;
+  background: #1d3557;
+  font-size: 18rpx;
+}
+
+.progress-track {
+  height: 10rpx;
+  margin-top: 14rpx;
+  overflow: hidden;
+  border-radius: 999rpx;
+  background: #f0f0f0;
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: 999rpx;
+  background: #e60012;
+}
+
+.progress-text {
+  display: block;
+  margin-top: 8rpx;
+  color: #8c8c8c;
+  font-size: 20rpx;
+}
+
+.member-stats {
+  display: flex;
+  flex-shrink: 0;
+  gap: 24rpx;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-num {
+  color: #111111;
+  font-size: 34rpx;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.stat-label {
+  margin-top: 6rpx;
+  color: #595959;
+  font-size: 22rpx;
+}
+
+.dual-card {
+  display: flex;
+  margin: 0 24rpx;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 24rpx;
+  box-shadow: var(--savor-shadow);
+}
+
+.dual-item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16rpx;
+  padding: 32rpx 24rpx;
+}
+
+.dual-item.left {
+  background: linear-gradient(135deg, rgba(47, 155, 90, 0.1), transparent 72%);
+}
+
+.dual-item.right {
+  background: linear-gradient(225deg, rgba(230, 0, 18, 0.08), transparent 72%);
+}
+
+.dual-divider {
+  width: 1rpx;
+  margin: 28rpx 0;
+  background: #eeeeee;
+}
+
+.dual-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.dual-title {
+  color: #1a1a1a;
+  font-size: 32rpx;
+  font-weight: 800;
+}
+
+.dual-desc {
+  margin-top: 6rpx;
+  color: #595959;
+  font-size: 22rpx;
 }
 
 .continue-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20rpx;
-  margin-top: 22rpx;
-  padding: 25rpx 28rpx;
-  border: 1rpx solid #ead7c0;
+  margin: 20rpx 24rpx 0;
+  padding: 24rpx 28rpx;
+  background: #fff;
   border-radius: 24rpx;
-  background: #fff6ea;
-}
-
-.continue-copy {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 4rpx;
 }
 
 .continue-label {
-  color: #b18a70;
+  display: block;
+  color: #8c8c8c;
   font-size: 20rpx;
-  letter-spacing: 2rpx;
 }
 
 .continue-value {
-  overflow: hidden;
-  color: #5d3b27;
-  font-size: 27rpx;
+  display: block;
+  margin-top: 4rpx;
+  color: #1a1a1a;
+  font-size: 28rpx;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.continue-button {
-  flex: 0 0 auto;
-  margin: 0;
-  padding: 14rpx 24rpx;
-  border-radius: 999rpx;
-  color: #96502e;
-  background: #ffe5ce;
-  font-size: 24rpx;
+.continue-arrow {
+  color: #e60012;
+  font-size: 26rpx;
   font-weight: 600;
-  line-height: 1.4;
 }
 
-.continue-button::after {
-  border: 0;
-}
-
-.browse-card {
+.grid-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-  margin-top: 18rpx;
-  padding: 18rpx 10rpx 4rpx;
-  color: #9a806b;
-  font-size: 23rpx;
+  margin: 20rpx 24rpx 0;
+  padding: 32rpx 12rpx 28rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  box-shadow: var(--savor-shadow);
 }
 
-.browse-link {
-  color: #b0562f;
-  white-space: nowrap;
-}
-
-.welcome-strip {
+.grid-item {
   display: flex;
-  gap: 12rpx;
-  margin-top: 32rpx;
-}
-
-.welcome-item {
-  display: flex;
-  min-width: 0;
   flex: 1;
   flex-direction: column;
-  padding: 22rpx 17rpx;
-  border: 1rpx solid #eee2d5;
-  border-radius: 20rpx;
-  background: rgba(255, 253, 249, 0.65);
+  align-items: center;
 }
 
-.welcome-number {
-  color: #c18b67;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 23rpx;
-  font-style: italic;
-}
-
-.welcome-title {
-  margin-top: 8rpx;
-  color: #5c4537;
+.grid-title {
+  margin-top: 14rpx;
+  color: #1a1a1a;
   font-size: 24rpx;
   font-weight: 600;
 }
 
-.welcome-desc {
-  margin-top: 5rpx;
-  color: #a08e7e;
-  font-size: 19rpx;
-  line-height: 1.6;
+.grid-sub {
+  margin-top: 4rpx;
+  color: #8c8c8c;
+  font-size: 18rpx;
 }
 
-.account-line {
+.promo-row {
   display: flex;
-  margin-top: 22rpx;
-  align-items: center;
-  justify-content: center;
+  gap: 16rpx;
+  margin: 20rpx 24rpx 0;
+}
+
+.promo-large {
+  position: relative;
+  display: flex;
+  width: 0;
+  flex: 1.15;
   flex-direction: column;
-  gap: 14rpx;
-  text-align: center;
+  overflow: hidden;
+  min-height: 300rpx;
+  padding: 28rpx;
+  background: linear-gradient(160deg, #fff 36%, rgba(230, 0, 18, 0.1) 100%);
+  border-radius: 24rpx;
+  box-shadow: var(--savor-shadow);
 }
 
-.account-note {
-  color: #aa9381;
+.promo-kicker {
+  position: relative;
+  z-index: 1;
+  color: #e60012;
   font-size: 22rpx;
+  font-weight: 700;
 }
 
-.account-action {
-  color: #b0562f;
+.promo-title {
+  position: relative;
+  z-index: 1;
+  margin-top: 10rpx;
+  color: #1a1a1a;
+  font-size: 32rpx;
+  font-weight: 800;
+}
+
+.promo-btn {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  margin-top: auto;
+  padding: 12rpx 24rpx;
+  border-radius: 999rpx;
+  color: #fff;
+  background: #e60012;
   font-size: 22rpx;
-  text-decoration: underline;
+  font-weight: 600;
+}
+
+.promo-deco {
+  position: absolute;
+  right: -40rpx;
+  bottom: -40rpx;
+  width: 180rpx;
+  height: 180rpx;
+  border-radius: 50%;
+  background: rgba(230, 0, 18, 0.1);
+}
+
+.promo-stack {
+  display: flex;
+  width: 0;
+  flex: 0.85;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.promo-small {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 22rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  box-shadow: var(--savor-shadow);
+}
+
+.promo-small.member {
+  background: linear-gradient(145deg, #fff 50%, rgba(29, 53, 87, 0.06));
+}
+
+.promo-small.coupon {
+  background: linear-gradient(145deg, #fff 50%, rgba(230, 0, 18, 0.06));
+}
+
+.promo-small-title {
+  color: #1a1a1a;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.promo-small-desc {
+  color: #595959;
+  font-size: 20rpx;
 }
 
 .home-footer {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 6rpx;
-  padding: 48rpx 0 16rpx;
-}
-
-.footer-brand {
-  color: #9c7c65;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 24rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
-}
-
-.footer-note {
-  color: #baa898;
-  font-size: 20rpx;
-  letter-spacing: 1rpx;
+  padding: 40rpx 0 48rpx;
+  color: #b3b3b3;
+  font-size: 22rpx;
+  text-align: center;
 }
 </style>

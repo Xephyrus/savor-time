@@ -1,6 +1,6 @@
-# 管理后台 UI 规范（SavorTime Admin）
+# UI 规范（SavorTime）
 
-适用于 `admin/` **PC 端**运营台。颜色 token 见 [design-tokens.md](design-tokens.md)。点餐端 `uniapp/` 可复用同一套原则；组件库不同时按能力对齐，但**对比度与最小字号同样强制**。
+本文分两部分：**管理后台**（`admin/` PC 运营台）与 **顾客端小程序**（`uniapp/`）。颜色 token 见 [design-tokens.md](design-tokens.md)。两端主色不同（后台焙茶绿 / 顾客端大红），但**对比度与可读性同样强制**。
 
 ---
 
@@ -137,7 +137,7 @@
 
 ---
 
-## 9. 相关文件
+## 9. 相关文件（Admin）
 
 | 文件 | 说明 |
 | --- | --- |
@@ -145,4 +145,35 @@
 | `admin/src/styles/element-theme.css` | Element Plus 映射 |
 | `admin/src/style.css` | 全局页面类 + PC 字号底线 |
 | `admin/src/layouts/AdminLayout.vue` | 侧栏 / 顶栏壳层 |
-| `docs/design-tokens.md` | 品牌色说明（含 uniapp 迁移备注） |
+| `docs/design-tokens.md` | 后台 / 顾客端色板说明 |
+
+---
+
+## 10. 顾客端小程序（UniApp）
+
+适用于 `uniapp/` 微信小程序与 H5 预览。视觉为**蜜雪式大红**（`#E60012`），与管理后台焙茶绿分离。
+
+### 10.1 结构与导航
+
+- 底部原生 `tabBar`：首页 / 点餐 / 订单 / 我的；Tab 页跳转必须用 `switchTab`（见 `uniapp/src/utils/navigate.ts`）。
+- 首页：红色 Hero + 上浮会员卡（需保证 `z-index`，避免 Hero 遮挡）；入口区使用 `SavorIcon`，避免散落单字占位。
+- 订单列表：`swiper` + 分 Tab 缓存；内容区高度固定，空态骨架尺寸稳定；加载文案与「还没有订单」交叉淡入，按钮延后淡入。
+
+### 10.2 可读性
+
+| 规则 | 要求 |
+| --- | --- |
+| 红底文案 | Hero / 红渐变上必须用近白字，可加轻微 `text-shadow`；**禁止**浅灰 `#8c8c8c` 压在大红上 |
+| 价格 | 主色红加粗，与正文层级清晰 |
+| 顶栏 / 分类 | 点餐顶栏与侧栏字号勿过小；保持行距疏朗 |
+| 卡片 | 统一 `.savor-card` / `--savor-shadow`，避免每页自写一套过淡阴影 |
+
+### 10.3 相关文件（UniApp）
+
+| 文件 | 说明 |
+| --- | --- |
+| `uniapp/src/App.vue` | `--savor-*` 变量、`.savor-card` |
+| `uniapp/src/uni.scss` | SCSS token |
+| `uniapp/src/components/SavorIcon.vue` | 统一入口图标 |
+| `uniapp/src/pages.json` | 页面与 tabBar |
+| `uniapp/src/pages/orders/orders.vue` | 滑动 Tab / 空态过渡 |

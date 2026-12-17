@@ -1,20 +1,38 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import {
-  onLoad,
-  onPullDownRefresh,
-  onReachBottom,
-  onShow,
-} from '@dcloudio/uni-app'
+import { computed, reactive, ref } from 'vue'
+import { onLoad, onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { fetchOrders } from '@/api/order'
 import { ApiRequestError } from '@/api/request'
+import { useSafeArea } from '@/composables/useSafeArea'
 import { useAuthStore } from '@/stores/auth'
 import { useDiningStore } from '@/stores/dining'
 import type { CustomerOrder, OrderStatus } from '@/types/customer'
-import { useSafeArea } from '@/composables/useSafeArea'
 import { formatDateTime, formatPrice } from '@/utils/format'
+import { switchTab } from '@/utils/navigate'
 
 type TabKey = 'all' | 'active' | 'history'
+
+interface TabPane {
+  orders: CustomerOrder[]
+  page: number
+  lastPage: number
+  loading: boolean
+  loadingMore: boolean
+  loadedOnce: boolean
+  errorMessage: string
+}
+
+function createPane(): TabPane {
+  return {
+    orders: [],
+    page: 1,
+    lastPage: 1,
+    loading: false,
+    loadingMore: false,
+    loadedOnce: false,
+    errorMessage: '',
+  }
+}
 
 const auth = useAuthStore()
 const dining = useDiningStore()
@@ -25,15 +43,25 @@ const tabs: Array<{ key: TabKey; label: string }> = [
   { key: 'history', label: '已结束' },
 ]
 
-const orders = ref<CustomerOrder[]>([])
-const activeTab = ref<TabKey>('all')
-const page = ref(1)
-const lastPage = ref(1)
-const total = ref(0)
-const loading = ref(false)
-const loadingMore = ref(false)
-const loadedOnce = ref(false)
-const errorMessage = ref('')
+const current = ref(0)
+const swipeDuration = ref(0)
+const panes = reactive<Record<TabKey, TabPane>>({
+  all: { ...createPane(), loading: true },
+  active: createPane(),
+  history: createPane(),
+})
+
+const activeTab = computed(() => tabs[current.value]?.key ?? 'all')
+const activePane = computed(() => panes[activeTab.value])
+
+function enableSwipeAnimation() {
+  if (swipeDuration.value > 0) {
+    return
+  }
+  setTimeout(() => {
+    swipeDuration.value = 280
+  }, 50)
+}
 
 function statusTone(status: OrderStatus | null): string {
   const tones: Partial<Record<OrderStatus, string>> = {
@@ -50,23 +78,23 @@ function statusTone(status: OrderStatus | null): string {
   return status ? tones[status] ?? 'closed' : 'closed'
 }
 
-function previewItems(order: CustomerOrder) {
-  return order.items.slice(0, 3)
+function firstItemName(order: CustomerOrder): string {
+  return order.items[0]?.dish_name || '好食光订单'
 }
 
-function moreItemsCount(order: CustomerOrder): number {
-  return Math.max(0, order.items.length - 3)
+function itemInitial(order: CustomerOrder): string {
+  return firstItemName(order).slice(0, 1)
 }
 
-function goHome() {
-  uni.reLaunch({ url: '/pages/index/index' })
+function itemCount(order: CustomerOrder): number {
+  return order.items.reduce((sum, item) => sum + item.quantity, 0)
 }
 
 function goMenu() {
   if (dining.hasContext) {
-    uni.navigateTo({ url: '/pages/menu/menu' })
+    switchTab('/pages/menu/menu')
   } else {
-    goHome()
+    switchTab('/pages/index/index')
   }
 }
 
@@ -76,55 +104,99 @@ function goDetail(order: CustomerOrder) {
   })
 }
 
-async function load(reset = true) {
+function reorder(_order: CustomerOrder) {
+  if (dining.hasContext) {
+    switchTab('/pages/menu/menu')
+    return
+  }
+
+  switchTab('/pages/index/index')
+  uni.showToast({ title: '请先扫码进入门店后再点餐', icon: 'none' })
+}
+
+async function loadTab(tab: TabKey, reset = true, silent = false) {
+  const pane = panes[tab]
+
   if (!auth.isLoggedIn) {
-    orders.value = []
-    loadedOnce.value = true
-    loading.value = false
+    pane.orders = []
+    pane.loadedOnce = true
+    pane.loading = false
+    pane.loadingMore = false
     return
   }
 
   if (reset) {
-    loading.value = true
+    if (!silent || !pane.loadedOnce || pane.orders.length === 0) {
+      pane.loading = !pane.loadedOnce || pane.orders.length === 0
+    }
   } else {
-    if (loadingMore.value || page.value >= lastPage.value) {
+    if (pane.loadingMore || pane.page >= pane.lastPage) {
       return
     }
-    loadingMore.value = true
+    pane.loadingMore = true
   }
 
-  errorMessage.value = ''
-  const targetPage = reset ? 1 : page.value + 1
+  pane.errorMessage = ''
+  const targetPage = reset ? 1 : pane.page + 1
 
   try {
     const result = await fetchOrders({
-      scope: activeTab.value,
+      scope: tab,
       page: targetPage,
       per_page: 15,
     })
-    orders.value = reset ? result.items : [...orders.value, ...result.items]
-    page.value = result.pagination.current_page
-    lastPage.value = result.pagination.last_page
-    total.value = result.pagination.total
+    pane.orders = reset ? result.items : [...pane.orders, ...result.items]
+    pane.page = result.pagination.current_page
+    pane.lastPage = result.pagination.last_page
   } catch (error) {
-    errorMessage.value = error instanceof ApiRequestError
+    pane.errorMessage = error instanceof ApiRequestError
       ? error.message
       : '订单加载失败，请稍后重试'
   } finally {
-    loading.value = false
-    loadingMore.value = false
-    loadedOnce.value = true
-    uni.stopPullDownRefresh()
+    pane.loading = false
+    pane.loadingMore = false
+    pane.loadedOnce = true
+    if (tab === activeTab.value) {
+      uni.stopPullDownRefresh()
+    }
   }
 }
 
-function changeTab(tab: TabKey) {
-  if (activeTab.value === tab) {
+function ensureTab(tab: TabKey, silent = false) {
+  const pane = panes[tab]
+  if (!pane.loadedOnce) {
+    void loadTab(tab, true, false)
     return
   }
+  void loadTab(tab, true, silent)
+}
 
-  activeTab.value = tab
-  void load(true)
+function changeTab(index: number) {
+  if (index === current.value) {
+    return
+  }
+  enableSwipeAnimation()
+  current.value = index
+  ensureTab(tabs[index].key, true)
+}
+
+function onSwiperChange(event: { detail: { current: number } }) {
+  const index = event.detail.current
+  enableSwipeAnimation()
+  if (index === current.value) {
+    return
+  }
+  current.value = index
+  ensureTab(tabs[index].key, true)
+}
+
+function isPaneBooting(tab: TabKey): boolean {
+  const pane = panes[tab]
+  return !pane.loadedOnce || (pane.loading && pane.orders.length === 0)
+}
+
+function onPaneScrollToLower(tab: TabKey) {
+  void loadTab(tab, false)
 }
 
 function handleLogin() {
@@ -136,7 +208,8 @@ onLoad(() => {
     return
   }
 
-  void load(true)
+  panes.all.loading = true
+  void loadTab('all', true, false)
 })
 
 onShow(() => {
@@ -144,454 +217,471 @@ onShow(() => {
     return
   }
 
-  if (loadedOnce.value) {
-    void load(true)
+  const pane = panes[activeTab.value]
+  // 首屏加载中不重复触发，避免与 onLoad 抢跑造成闪白
+  if (pane.loadedOnce && !pane.loading) {
+    void loadTab(activeTab.value, true, true)
   }
 })
 
 onPullDownRefresh(() => {
-  void load(true)
-})
-
-onReachBottom(() => {
-  void load(false)
+  void loadTab(activeTab.value, true, false)
 })
 </script>
 
 <template>
   <view class="orders-page" :style="safeAreaVars">
-    <view class="top-card">
-      <text class="top-kicker">YOUR SAVOR MOMENTS</text>
-      <text class="top-title">我的订单</text>
-      <text class="top-desc">每一顿好味道，都在这里留个记录。</text>
-      <view class="top-meta">
-        <text v-if="auth.isLoggedIn">{{ auth.user?.nickname || auth.user?.name || '微信用户' }}</text>
-        <text v-else>登录后查看你的订单</text>
-        <text v-if="loadedOnce && auth.isLoggedIn">{{ total }} 笔订单</text>
-      </view>
-    </view>
-
     <view class="tab-row">
       <view
-        v-for="tab in tabs"
+        v-for="(tab, index) in tabs"
         :key="tab.key"
         class="tab-item"
-        :class="{ active: activeTab === tab.key }"
-        @click="changeTab(tab.key)"
+        :class="{ active: current === index }"
+        @click="changeTab(index)"
       >
-        <text>{{ tab.label }}</text>
-        <text v-if="tab.key === 'all' && activeTab === 'all' && loadedOnce && auth.isLoggedIn" class="tab-count">{{ total }}</text>
+        <text class="tab-label">{{ tab.label }}</text>
       </view>
     </view>
 
-    <view v-if="errorMessage" class="error-box">{{ errorMessage }}</view>
-
-    <view v-if="loading && orders.length === 0" class="state-panel">
-      <text class="state-mark">单</text>
-      <text class="state-title">正在翻看你的订单…</text>
-    </view>
-
-    <view v-else-if="!auth.isLoggedIn && loadedOnce" class="state-panel">
-      <text class="state-mark">登</text>
-      <text class="state-title">登录后查看订单</text>
-      <text class="state-desc">在微信小程序中登录后，就能看到点餐记录和出餐进度。</text>
-      <button class="state-button" @click="handleLogin">微信授权登录</button>
-    </view>
-
-    <view v-else-if="loadedOnce && orders.length === 0" class="state-panel">
-      <text class="state-mark">味</text>
-      <text class="state-title">还没有订单</text>
-      <text class="state-desc">选一道喜欢的菜，开启今天的好食光。</text>
-      <button class="state-button" @click="goMenu">去点餐</button>
-    </view>
-
-    <view v-else class="order-list">
-      <view v-for="order in orders" :key="order.order_no" class="order-card" @click="goDetail(order)">
-        <view class="order-head">
-          <view class="order-heading">
-            <text class="order-type">
-              {{ order.order_type_label || (order.table_id ? '堂食' : '自提') }}
-              <text v-if="order.table_no" class="order-table"> · {{ order.table_no }} 桌</text>
-            </text>
-            <text class="order-time">{{ formatDateTime(order.created_at) }}</text>
-          </view>
-          <text class="status-pill" :class="statusTone(order.status)">{{ order.status_label || order.status }}</text>
+    <view class="body">
+      <view v-if="!auth.isLoggedIn && activePane.loadedOnce" class="pane-cover">
+        <view class="pane-cover-inner">
+          <text class="state-title">登录后查看订单</text>
+          <button class="state-button" @click="handleLogin">微信授权登录</button>
         </view>
+      </view>
 
-        <view class="order-items">
-          <view v-for="item in previewItems(order)" :key="item.id" class="order-item">
-            <view class="item-info">
-              <text class="item-name">{{ item.dish_name }}</text>
-              <text class="item-spec">{{ item.spec_name }} × {{ item.quantity }}</text>
+      <swiper
+        v-else
+        class="order-swiper"
+        :current="current"
+        :duration="swipeDuration"
+        :skip-hidden-item-layout="true"
+        @change="onSwiperChange"
+        @animationfinish="enableSwipeAnimation"
+      >
+        <swiper-item v-for="tab in tabs" :key="tab.key">
+          <view class="pane">
+            <scroll-view
+              scroll-y
+              class="order-scroll"
+              :show-scrollbar="false"
+              @scrolltolower="onPaneScrollToLower(tab.key)"
+            >
+              <view v-if="panes[tab.key].errorMessage" class="error-box">
+                {{ panes[tab.key].errorMessage }}
+              </view>
+
+              <view
+                v-for="order in panes[tab.key].orders"
+                :key="order.order_no"
+                class="order-card"
+                @click="goDetail(order)"
+              >
+                <view class="order-head">
+                  <view class="head-left">
+                    <text class="type-tag">
+                      {{ order.order_type_label || (order.table_id ? '堂食' : '自提') }}
+                    </text>
+                    <text class="store-text">
+                      好食光{{ order.table_no ? ` · ${order.table_no}桌` : '' }}
+                    </text>
+                    <text class="chevron">›</text>
+                  </view>
+                  <text class="status" :class="statusTone(order.status)">
+                    {{ order.status_label || order.status }}
+                  </text>
+                </view>
+
+                <view class="order-body">
+                  <view class="thumb">{{ itemInitial(order) }}</view>
+                  <view class="body-main">
+                    <text class="item-name">{{ firstItemName(order) }}</text>
+                    <text class="time">{{ formatDateTime(order.created_at) }}</text>
+                  </view>
+                  <view class="body-right">
+                    <text class="count">共{{ itemCount(order) }}件</text>
+                    <text class="amount">{{ formatPrice(order.pay_amount) }}</text>
+                  </view>
+                </view>
+
+                <view class="order-foot" @click.stop>
+                  <text class="more" @click="goDetail(order)">更多</text>
+                  <button class="again-btn" @click="reorder(order)">再来一单</button>
+                </view>
+              </view>
+
+              <view v-if="panes[tab.key].loadingMore" class="more-tip">加载更多…</view>
+              <view class="bottom-space"></view>
+            </scroll-view>
+
+            <!-- 同一套空态骨架：加载/空态叠字交叉淡入，按钮延后淡入 -->
+            <view
+              v-if="panes[tab.key].orders.length === 0"
+              class="pane-cover"
+            >
+              <view class="pane-cover-inner">
+                <view class="state-title-wrap">
+                  <view
+                    class="state-title"
+                    :class="{ show: isPaneBooting(tab.key) }"
+                  >
+                    正在加载订单…
+                  </view>
+                  <view
+                    class="state-title"
+                    :class="{ show: !isPaneBooting(tab.key) }"
+                  >
+                    还没有订单
+                  </view>
+                </view>
+                <button
+                  class="state-button"
+                  :class="{ ready: !isPaneBooting(tab.key) }"
+                  :disabled="isPaneBooting(tab.key)"
+                  @click="goMenu"
+                >
+                  去点餐
+                </button>
+              </view>
             </view>
-            <text class="item-amount">{{ formatPrice(item.amount) }}</text>
           </view>
-          <text v-if="moreItemsCount(order) > 0" class="more-items">另有 {{ moreItemsCount(order) }} 种菜品</text>
-        </view>
-
-        <view class="order-foot">
-          <text class="order-no">No. {{ order.order_no }}</text>
-          <view class="order-amount">
-            <text class="amount-label">实付</text>
-            <text class="amount-value">{{ formatPrice(order.paid_amount || order.pay_amount) }}</text>
-            <text class="detail-link">{{ order.status === 'WAIT_PAY' ? '去支付 →' : '查看详情 →' }}</text>
-          </view>
-        </view>
-      </view>
-
-      <view v-if="loadingMore" class="list-foot">正在加载更多…</view>
-      <view v-else-if="page >= lastPage && orders.length > 0" class="list-foot">已经看到全部订单啦</view>
+        </swiper-item>
+      </swiper>
     </view>
   </view>
 </template>
 
+<style lang="scss">
+/* 订单为 tab 页：用 page 高度，避免 100vh 与原生 tabBar 抢高度导致空态上下跳 */
+page {
+  height: 100%;
+  overflow: hidden;
+}
+</style>
+
 <style lang="scss" scoped>
 .orders-page {
-  min-height: 100vh;
-  padding: 28rpx 28rpx 55rpx;
-  padding-bottom: calc(55rpx + constant(safe-area-inset-bottom));
-  padding-bottom: calc(55rpx + env(safe-area-inset-bottom));
-  padding-bottom: calc(55rpx + var(--safe-area-bottom, 0px));
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: #f5f5f5;
   box-sizing: border-box;
-  background:
-    radial-gradient(circle at 100% 0, rgba(242, 172, 113, 0.12), transparent 32%),
-    #fbf5ed;
-  box-sizing: border-box;
-}
-
-.top-card {
-  padding: 35rpx 32rpx 31rpx;
-  border-radius: 30rpx;
-  color: #fff8ef;
-  background:
-    radial-gradient(circle at 96% 4%, rgba(255, 179, 108, 0.45), transparent 34%),
-    linear-gradient(135deg, #332217, #5d3020 62%, #a34a28);
-}
-
-.top-kicker {
-  color: #e7bb98;
-  font-size: 18rpx;
-  font-weight: 700;
-  letter-spacing: 3rpx;
-}
-
-.top-title {
-  display: block;
-  margin-top: 7rpx;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 51rpx;
-  font-weight: 700;
-  letter-spacing: 1rpx;
-}
-
-.top-desc {
-  display: block;
-  margin-top: 9rpx;
-  color: #e5c6ad;
-  font-size: 24rpx;
-}
-
-.top-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 18rpx;
-  margin-top: 28rpx;
-  padding-top: 19rpx;
-  border-top: 1rpx solid rgba(255, 224, 198, 0.16);
-  color: #d8b498;
-  font-size: 22rpx;
 }
 
 .tab-row {
+  position: relative;
+  z-index: 2;
   display: flex;
-  gap: 9rpx;
-  margin-top: 25rpx;
-  padding: 6rpx;
-  border: 1rpx solid #e8dccf;
-  border-radius: 19rpx;
-  background: #f1e8de;
+  height: 88rpx;
+  background: #fff;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03);
+  box-sizing: border-box;
 }
 
 .tab-item {
+  position: relative;
   display: flex;
   flex: 1;
   align-items: center;
   justify-content: center;
-  gap: 8rpx;
-  padding: 16rpx 10rpx;
-  border-radius: 14rpx;
-  color: #8b7565;
-  font-size: 25rpx;
-  text-align: center;
+  height: 88rpx;
 }
 
-.tab-item.active {
-  color: #9a431f;
-  background: #fffaf3;
-  box-shadow: 0 4rpx 12rpx rgba(89, 54, 28, 0.07);
+.tab-label {
+  color: #8c8c8c;
+  font-size: 28rpx;
   font-weight: 600;
+  line-height: 1;
 }
 
-.tab-count {
-  color: #b18d76;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 21rpx;
+.tab-item.active .tab-label {
+  color: #1a1a1a;
+  font-weight: 700;
 }
 
-.error-box {
-  margin-top: 20rpx;
+.tab-item.active::after {
+  position: absolute;
+  bottom: 10rpx;
+  left: 50%;
+  width: 56rpx;
+  height: 6rpx;
+  border-radius: 999rpx;
+  background: #e60012;
+  content: '';
+  transform: translateX(-50%);
+}
+
+.body {
+  position: absolute;
+  top: 88rpx;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+.order-swiper {
+  width: 100%;
+  height: 100%;
+}
+
+.pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.order-scroll {
+  width: 100%;
+  height: 100%;
   padding: 20rpx 24rpx;
-  border: 1rpx solid #efc7b5;
-  border-radius: 18rpx;
-  color: #a34825;
-  background: #fff1e8;
-  font-size: 24rpx;
-  line-height: 1.7;
+  box-sizing: border-box;
 }
 
-.order-list {
+.pane-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #f5f5f5;
+  color: #8c8c8c;
+  box-sizing: border-box;
+}
+
+.pane-cover-inner {
+  position: absolute;
+  top: 30%;
+  right: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
-  margin-top: 23rpx;
+  align-items: center;
+  padding: 0 32rpx;
+  box-sizing: border-box;
+  /* 固定整块高度，加载↔空态切换时几何中心不变 */
+  height: 180rpx;
 }
 
 .order-card {
-  padding: 25rpx 26rpx 21rpx;
-  border: 1rpx solid #ecdfd2;
-  border-radius: 25rpx;
-  background: rgba(255, 253, 249, 0.97);
-  box-shadow: 0 16rpx 42rpx -38rpx rgba(91, 54, 30, 0.45);
+  margin-bottom: 20rpx;
+  padding: 28rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  box-shadow: var(--savor-shadow);
 }
 
 .order-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 14rpx;
 }
 
-.order-heading {
+.head-left {
   display: flex;
   min-width: 0;
-  flex-direction: column;
-  gap: 6rpx;
+  align-items: center;
+  gap: 10rpx;
 }
 
-.order-type {
-  color: #3f2c1e;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 30rpx;
+.type-tag {
+  padding: 4rpx 10rpx;
+  border-radius: 6rpx;
+  color: #fff;
+  background: #e60012;
+  font-size: 18rpx;
+}
+
+.store-text {
+  overflow: hidden;
+  color: #1a1a1a;
+  font-size: 28rpx;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.order-table {
-  color: #a26c4b;
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 24rpx;
-  font-weight: 500;
+.chevron {
+  color: #bbb;
 }
 
-.order-time {
-  color: #a28c7b;
-  font-size: 22rpx;
-}
-
-.status-pill {
-  flex: 0 0 auto;
-  padding: 7rpx 15rpx;
+.status {
+  padding: 6rpx 14rpx;
   border-radius: 999rpx;
-  color: #816b5c;
-  background: #f1eae2;
-  font-size: 21rpx;
+  color: #595959;
+  background: #f5f5f5;
+  font-size: 22rpx;
   font-weight: 600;
 }
 
-.status-pill.waiting {
-  color: #7f6b5e;
-  background: #eee7df;
+.status.waiting,
+.status.cooking,
+.status.ready {
+  color: #e60012;
+  background: rgba(230, 0, 18, 0.08);
 }
 
-.status-pill.paid {
-  color: #9e4821;
-  background: #ffeadb;
-}
-
-.status-pill.cooking {
-  color: #956315;
-  background: #fff2ce;
-}
-
-.status-pill.ready {
-  color: #2f6b4a;
-  background: #e7f2e8;
-}
-
-.status-pill.done {
-  color: #526e83;
-  background: #eaf1f5;
-}
-
-.status-pill.closed,
-.status-pill.refund {
-  color: #8e7878;
-  background: #f0e9e8;
-}
-
-.order-items {
-  margin-top: 19rpx;
-  padding: 14rpx 17rpx;
-  border-radius: 16rpx;
-  background: #fbf3e9;
-}
-
-.order-item {
+.order-body {
   display: flex;
+  gap: 18rpx;
+  margin-top: 24rpx;
+}
+
+.thumb {
+  display: flex;
+  width: 112rpx;
+  height: 112rpx;
+  flex-shrink: 0;
   align-items: center;
-  justify-content: space-between;
-  gap: 15rpx;
-  padding: 9rpx 0;
+  justify-content: center;
+  border-radius: 20rpx;
+  color: #e60012;
+  background: linear-gradient(145deg, #fff5f5, #ffe8e8);
+  font-size: 40rpx;
+  font-weight: 800;
 }
 
-.item-info {
-  display: flex;
+.body-main {
   min-width: 0;
   flex: 1;
-  flex-direction: column;
-  gap: 3rpx;
 }
 
 .item-name {
+  display: block;
   overflow: hidden;
-  color: #604834;
-  font-size: 25rpx;
+  color: #1a1a1a;
+  font-size: 28rpx;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.item-spec {
-  color: #a08c7a;
-  font-size: 21rpx;
-}
-
-.item-amount {
-  flex: 0 0 auto;
-  color: #76553e;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 25rpx;
-}
-
-.more-items {
+.time {
   display: block;
-  margin-top: 5rpx;
-  color: #aa927f;
-  font-size: 21rpx;
+  margin-top: 10rpx;
+  color: #8c8c8c;
+  font-size: 22rpx;
+}
+
+.body-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.count {
+  color: #8c8c8c;
+  font-size: 22rpx;
+}
+
+.amount {
+  margin-top: 8rpx;
+  color: #e60012;
+  font-size: 30rpx;
+  font-weight: 800;
 }
 
 .order-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14rpx;
-  margin-top: 19rpx;
+  margin-top: 24rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #f0f0f0;
 }
 
-.order-no {
-  overflow: hidden;
-  color: #b09b88;
-  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  font-size: 19rpx;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.more {
+  color: #595959;
+  font-size: 24rpx;
 }
 
-.order-amount {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: baseline;
-  gap: 7rpx;
+.again-btn {
+  height: 64rpx;
+  margin: 0;
+  padding: 0 30rpx;
+  border-radius: 999rpx;
+  color: #fff;
+  background: #e60012;
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 64rpx;
 }
 
-.amount-label {
-  color: #a18b78;
-  font-size: 20rpx;
+.again-btn::after {
+  border: 0;
 }
 
-.amount-value {
-  color: #9f4924;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 31rpx;
-  font-weight: 700;
-}
-
-.detail-link {
-  margin-left: 6rpx;
-  color: #b05831;
-  font-size: 22rpx;
-}
-
-.list-foot {
-  padding: 20rpx 0 5rpx;
-  color: #aa9685;
-  font-size: 22rpx;
+.error-box {
+  margin-bottom: 16rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  color: #e60012;
+  background: #fff5f5;
+  font-size: 24rpx;
   text-align: center;
 }
 
-.state-panel {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 15rpx;
-  margin-top: 49rpx;
-  padding: 65rpx 30rpx;
-  border: 1rpx dashed #e4d5c3;
-  border-radius: 28rpx;
-  color: #917c6d;
-  background: rgba(255, 253, 249, 0.72);
-  text-align: center;
-}
-
-.state-mark {
-  display: flex;
-  width: 92rpx;
-  height: 92rpx;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  color: #b77d56;
-  background: #fff0e1;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 43rpx;
-  font-weight: 700;
+.state-title-wrap {
+  position: relative;
+  width: 100%;
+  height: 44rpx;
 }
 
 .state-title {
-  color: #5d4737;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 44rpx;
+  color: #1a1a1a;
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 44rpx;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.32s ease;
 }
 
-.state-desc {
-  color: #a08b7a;
-  font-size: 24rpx;
-  line-height: 1.75;
+.state-title.show {
+  opacity: 1;
 }
 
 .state-button {
   width: 280rpx;
-  height: 77rpx;
-  margin: 9rpx 0 0;
-  padding: 0;
+  height: 72rpx;
+  margin: 28rpx auto 0;
   border-radius: 999rpx;
-  color: #fff8ef;
-  background: #c45b2f;
-  font-size: 26rpx;
-  font-weight: 600;
-  line-height: 77rpx;
+  color: #fff;
+  background: #e60012;
+  font-size: 28rpx;
+  line-height: 72rpx;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8rpx);
+  transition:
+    opacity 0.36s ease 0.1s,
+    transform 0.36s ease 0.1s;
+}
+
+.state-button.ready {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
 }
 
 .state-button::after {
   border: 0;
+}
+
+.more-tip,
+.bottom-space {
+  padding: 24rpx;
+  color: #bbb;
+  font-size: 22rpx;
+  text-align: center;
+}
+
+.bottom-space {
+  height: 40rpx;
 }
 </style>

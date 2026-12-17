@@ -4,7 +4,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { ApiRequestError } from '@/api/request'
 import { useSafeArea } from '@/composables/useSafeArea'
 import { useAuthStore } from '@/stores/auth'
-import { isCurrentRoute, safeReLaunch } from '@/utils/navigate'
+import { isCurrentRoute, isTabPage, safeReLaunch } from '@/utils/navigate'
 
 const auth = useAuthStore()
 const { cssVars: safeAreaVars } = useSafeArea()
@@ -69,7 +69,18 @@ function leaveAfterLogin() {
     return
   }
 
-  // 登录成功后直接 reLaunch；失败时再兜底一次，避免停在登录页误以为授权失败。
+  const path = target.split('?')[0]
+
+  if (isTabPage(path)) {
+    uni.switchTab({
+      url: path,
+      fail: () => {
+        uni.reLaunch({ url: path })
+      },
+    })
+    return
+  }
+
   uni.reLaunch({
     url: target,
     fail: () => {
@@ -170,9 +181,7 @@ async function submitLogin() {
   padding-bottom: calc(48rpx + constant(safe-area-inset-bottom));
   padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
   padding-bottom: calc(48rpx + var(--safe-area-bottom, 0px));
-  background:
-    radial-gradient(circle at 100% 0, rgba(242, 167, 105, 0.16), transparent 40%),
-    #fbf5ed;
+  background: #f5f5f5;
   box-sizing: border-box;
 }
 
@@ -184,7 +193,7 @@ async function submitLogin() {
 }
 
 .boot-text {
-  color: #a99484;
+  color: #8c8c8c;
   font-size: 26rpx;
 }
 
@@ -205,16 +214,14 @@ async function submitLogin() {
   align-items: center;
   justify-content: center;
   border-radius: 16rpx 16rpx 16rpx 4rpx;
-  color: #4f2a18;
-  background: linear-gradient(145deg, #ffd09a, #ff9f59);
-  font-family: Georgia, 'Times New Roman', serif;
+  color: #ffffff;
+  background: linear-gradient(145deg, #e60012, #ff4d4f);
   font-size: 38rpx;
   font-weight: 700;
 }
 
 .brand-name {
-  color: #5c3a28;
-  font-family: Georgia, 'Times New Roman', serif;
+  color: #1a1a1a;
   font-size: 30rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
@@ -223,8 +230,7 @@ async function submitLogin() {
 .hero-title {
   display: block;
   margin-top: 36rpx;
-  color: #36251c;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
+  color: #1a1a1a;
   font-size: 56rpx;
   font-weight: 700;
   line-height: 1.3;
@@ -233,7 +239,7 @@ async function submitLogin() {
 .hero-desc {
   display: block;
   margin-top: 14rpx;
-  color: #8f7a69;
+  color: #8c8c8c;
   font-size: 26rpx;
   line-height: 1.7;
 }
@@ -243,10 +249,10 @@ async function submitLogin() {
   flex-direction: column;
   align-items: center;
   padding: 42rpx 34rpx 36rpx;
-  border: 1rpx solid #ecdfd2;
+  border: 1rpx solid #eeeeee;
   border-radius: 30rpx;
-  background: rgba(255, 253, 249, 0.98);
-  box-shadow: 0 20rpx 56rpx -38rpx rgba(91, 54, 30, 0.42);
+  background: #ffffff;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.04);
 }
 
 .avatar-button {
@@ -256,7 +262,7 @@ async function submitLogin() {
   padding: 0;
   overflow: hidden;
   border-radius: 50%;
-  background: #fff4e8;
+  background: #fff5f5;
   line-height: 1;
 }
 
@@ -276,7 +282,7 @@ async function submitLogin() {
   justify-content: center;
   flex-direction: column;
   gap: 6rpx;
-  color: #b07a55;
+  color: #e60012;
 }
 
 .avatar-plus {
@@ -295,22 +301,22 @@ async function submitLogin() {
   gap: 18rpx;
   margin-top: 36rpx;
   padding: 0 22rpx;
-  border: 1rpx solid #ead9c8;
+  border: 1rpx solid #eeeeee;
   border-radius: 20rpx;
-  background: #fffaf4;
+  background: #f5f5f5;
   box-sizing: border-box;
 }
 
 .field-label {
   flex: 0 0 auto;
-  color: #8a6c57;
+  color: #8c8c8c;
   font-size: 26rpx;
 }
 
 .field-input {
   flex: 1;
   height: 92rpx;
-  color: #3d2a1f;
+  color: #1a1a1a;
   font-size: 28rpx;
 }
 
@@ -318,13 +324,13 @@ async function submitLogin() {
   width: 100%;
   height: 96rpx;
   margin: 28rpx 0 0;
-  border-radius: 22rpx;
-  color: #fffaf4;
-  background: linear-gradient(135deg, #d76a38, #b44e22);
+  border-radius: 48rpx;
+  color: #fff;
+  background: #e60012;
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 96rpx;
-  box-shadow: 0 12rpx 26rpx rgba(177, 77, 32, 0.2);
+  box-shadow: 0 12rpx 26rpx rgba(230, 0, 18, 0.22);
 }
 
 .login-button::after {
@@ -337,7 +343,7 @@ async function submitLogin() {
 
 .privacy-note {
   margin-top: 22rpx;
-  color: #a99484;
+  color: #8c8c8c;
   font-size: 22rpx;
   line-height: 1.6;
   text-align: center;

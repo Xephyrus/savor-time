@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
   onLoad,
@@ -24,6 +24,7 @@ import type {
 } from '@/types/customer'
 import { useSafeArea } from '@/composables/useSafeArea'
 import { formatDateTime, formatPrice } from '@/utils/format'
+import { switchTab } from '@/utils/navigate'
 
 const { cssVars: safeAreaVars } = useSafeArea()
 
@@ -151,19 +152,19 @@ function stepState(index: number): string {
 }
 
 function goHome() {
-  uni.reLaunch({ url: '/pages/index/index' })
+  switchTab('/pages/index/index')
 }
 
 function goMenu() {
   if (dining.hasContext) {
-    uni.reLaunch({ url: '/pages/menu/menu' })
+    switchTab('/pages/menu/menu')
   } else {
     goHome()
   }
 }
 
 function goOrders() {
-  uni.redirectTo({ url: '/pages/orders/orders' })
+  switchTab('/pages/orders/orders')
 }
 
 async function load(showLoading = true) {
@@ -656,18 +657,16 @@ onPullDownRefresh(() => {
   padding-bottom: calc(55rpx + env(safe-area-inset-bottom));
   padding-bottom: calc(55rpx + var(--safe-area-bottom, 0px));
   background:
-    radial-gradient(circle at 100% 0, rgba(242, 172, 113, 0.12), transparent 32%),
-    #fbf5ed;
+     #f5f5f5;
   box-sizing: border-box;
 }
 
 .hero {
   padding: 33rpx 32rpx 29rpx;
   border-radius: 30rpx;
-  color: #fff8ef;
+  color: #ffffff;
   background:
-    radial-gradient(circle at 96% 4%, rgba(255, 179, 108, 0.45), transparent 34%),
-    linear-gradient(135deg, #332217, #5d3020 62%, #a34a28);
+    linear-gradient(135deg, #e60012 0%, #ff4d4f 55%, #ff7a45 100%);
 }
 
 .hero.ready {
@@ -697,7 +696,7 @@ onPullDownRefresh(() => {
 }
 
 .hero-kicker {
-  color: #e7bb98;
+  color: rgba(255, 255, 255, 0.8);
   font-size: 18rpx;
   font-weight: 700;
   letter-spacing: 3rpx;
@@ -715,7 +714,7 @@ onPullDownRefresh(() => {
 .hero-title {
   display: block;
   margin-top: 22rpx;
-  color: #fff8ef;
+  color: #ffffff;
   font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
   font-size: 44rpx;
   font-weight: 700;
@@ -725,7 +724,7 @@ onPullDownRefresh(() => {
 .hero-no {
   display: block;
   margin-top: 15rpx;
-  color: #d7b69d;
+  color: #8c8c8c;
   font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-size: 21rpx;
   letter-spacing: 1rpx;
@@ -745,10 +744,10 @@ onPullDownRefresh(() => {
 .error-box {
   margin-top: 20rpx;
   padding: 20rpx 24rpx;
-  border: 1rpx solid #efc7b5;
+  border: 1rpx solid #eeeeee;
   border-radius: 18rpx;
-  color: #a34825;
-  background: #fff1e8;
+  color: #e60012;
+  background: #ffffff;
   font-size: 24rpx;
   line-height: 1.7;
 }
@@ -774,7 +773,7 @@ onPullDownRefresh(() => {
 }
 
 .pay-amount {
-  color: #a44822;
+  color: #e60012;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 53rpx;
   font-weight: 700;
@@ -808,8 +807,8 @@ onPullDownRefresh(() => {
   flex: 1.65;
   height: 80rpx;
   padding: 0;
-  color: #fff8ef;
-  background: linear-gradient(135deg, #df773c, #c25928);
+  color: #ffffff;
+  background: #e60012;
 }
 
 .cancel-button {
@@ -818,7 +817,7 @@ onPullDownRefresh(() => {
   padding: 0;
   border: 1rpx solid #ddc9b7;
   color: #80654f;
-  background: #fffaf3;
+  background: #ffffff;
 }
 
 .pay-button::after,
@@ -837,14 +836,14 @@ onPullDownRefresh(() => {
 .section-card {
   margin-top: 21rpx;
   padding: 27rpx 28rpx;
-  border: 1rpx solid #ecdfd2;
+  border: 1rpx solid #eeeeee;
   border-radius: 25rpx;
   background: rgba(255, 253, 249, 0.97);
 }
 
 .section-label {
   display: block;
-  color: #5a4333;
+  color: #1a1a1a;
   font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
   font-size: 30rpx;
   font-weight: 700;
@@ -857,7 +856,7 @@ onPullDownRefresh(() => {
 }
 
 .section-note {
-  color: #a58c79;
+  color: #8c8c8c;
   font-size: 22rpx;
 }
 
@@ -895,7 +894,7 @@ onPullDownRefresh(() => {
   border: 2rpx solid #ddcfc1;
   border-radius: 50%;
   color: #b4a191;
-  background: #fffaf3;
+  background: #ffffff;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 23rpx;
   box-sizing: border-box;
@@ -910,8 +909,8 @@ onPullDownRefresh(() => {
 
 .timeline-step.done .step-dot {
   border-color: #c86a3c;
-  color: #fff8ef;
-  background: #c86a3c;
+  color: #ffffff;
+  background: #e60012;
   font-size: 22rpx;
 }
 
@@ -921,14 +920,14 @@ onPullDownRefresh(() => {
 
 .timeline-step.current .step-dot {
   border-color: #d77b45;
-  color: #a44822;
+  color: #e60012;
   background: #fff0df;
   box-shadow: 0 0 0 7rpx rgba(215, 123, 69, 0.11);
   font-weight: 700;
 }
 
 .timeline-step.current .step-label {
-  color: #a44822;
+  color: #e60012;
 }
 
 .step-copy {
@@ -977,7 +976,7 @@ onPullDownRefresh(() => {
 }
 
 .pickup-row > text:last-child {
-  color: #a44822;
+  color: #e60012;
   font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-size: 32rpx;
   font-weight: 700;
@@ -1023,13 +1022,13 @@ onPullDownRefresh(() => {
 }
 
 .item-name {
-  color: #453326;
+  color: #1a1a1a;
   font-size: 27rpx;
   font-weight: 600;
 }
 
 .item-spec {
-  color: #a18b79;
+  color: #8c8c8c;
   font-size: 22rpx;
 }
 
@@ -1039,7 +1038,7 @@ onPullDownRefresh(() => {
 }
 
 .item-price {
-  color: #6e4a33;
+  color: #1a1a1a;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 27rpx;
   font-weight: 700;
@@ -1049,7 +1048,7 @@ onPullDownRefresh(() => {
 .amount-list {
   margin-top: 12rpx;
   padding-top: 8rpx;
-  border-top: 1rpx dashed #e8d8c7;
+  border-top: 1rpx dashed #eeeeee;
 }
 
 .amount-row {
@@ -1071,7 +1070,7 @@ onPullDownRefresh(() => {
 }
 
 .total-value {
-  color: #a44822;
+  color: #e60012;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 36rpx;
   font-weight: 700;
@@ -1097,12 +1096,12 @@ onPullDownRefresh(() => {
 .secondary-button {
   border: 1rpx solid #decbb8;
   color: #795d47;
-  background: #fffaf3;
+  background: #ffffff;
 }
 
 .primary-button {
-  color: #fff8ef;
-  background: linear-gradient(135deg, #df773c, #c25928);
+  color: #ffffff;
+  background: #e60012;
 }
 
 .state-panel {
@@ -1112,9 +1111,9 @@ onPullDownRefresh(() => {
   gap: 15rpx;
   margin-top: 100rpx;
   padding: 65rpx 30rpx;
-  border: 1rpx dashed #e4d5c3;
+  border: 1rpx dashed #eeeeee;
   border-radius: 28rpx;
-  color: #917c6d;
+  color: #8c8c8c;
   background: rgba(255, 253, 249, 0.72);
   text-align: center;
 }
@@ -1127,20 +1126,20 @@ onPullDownRefresh(() => {
   justify-content: center;
   border-radius: 50%;
   color: #b77d56;
-  background: #fff0e1;
+  background: #ffffff;
   font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
   font-size: 43rpx;
   font-weight: 700;
 }
 
 .state-title {
-  color: #5d4737;
+  color: #1a1a1a;
   font-size: 30rpx;
   font-weight: 600;
 }
 
 .state-desc {
-  color: #a08b7a;
+  color: #8c8c8c;
   font-size: 24rpx;
   line-height: 1.75;
 }
@@ -1151,8 +1150,8 @@ onPullDownRefresh(() => {
   margin: 9rpx 0 0;
   padding: 0;
   border-radius: 999rpx;
-  color: #fff8ef;
-  background: #c45b2f;
+  color: #ffffff;
+  background: #e60012;
   font-size: 26rpx;
   font-weight: 600;
   line-height: 77rpx;
@@ -1165,7 +1164,7 @@ onPullDownRefresh(() => {
 .state-button.ghost {
   margin-top: 0;
   color: #9a6c4e;
-  background: #fff5e9;
+  background: #ffffff;
 }
 
 .review-card {
@@ -1173,7 +1172,7 @@ onPullDownRefresh(() => {
   padding: 27rpx 28rpx 29rpx;
   border: 1rpx solid #ead9c7;
   border-radius: 24rpx;
-  background: #fffaf3;
+  background: #ffffff;
   box-shadow: 0 16rpx 35rpx -32rpx rgba(91, 54, 30, 0.42);
 }
 
@@ -1195,7 +1194,7 @@ onPullDownRefresh(() => {
 .review-subtitle {
   display: block;
   margin-top: 7rpx;
-  color: #a18b79;
+  color: #8c8c8c;
   font-size: 22rpx;
   line-height: 1.55;
 }
@@ -1289,8 +1288,8 @@ onPullDownRefresh(() => {
   margin: 19rpx 0 0;
   padding: 0;
   border-radius: 999rpx;
-  color: #fff8ef;
-  background: #c45b2f;
+  color: #ffffff;
+  background: #e60012;
   font-size: 26rpx;
   font-weight: 600;
   line-height: 77rpx;

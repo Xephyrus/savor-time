@@ -1,21 +1,21 @@
-/* 与「好食光」品牌色保持一致的 UniApp 内置样式变量 */
-$uni-color-primary: #e86834;
-$uni-color-success: #4f8c69;
-$uni-color-warning: #dd8b30;
-$uni-color-error: #c9563c;
+/* 好食光 · 蜜雪风格：大红主色 + 浅灰底 + 白卡片 */
+$uni-color-primary: #e60012;
+$uni-color-success: #2f9b5a;
+$uni-color-warning: #f0a020;
+$uni-color-error: #e60012;
 
-$uni-text-color: #2e2119;
+$uni-text-color: #1a1a1a;
 $uni-text-color-inverse: #ffffff;
-$uni-text-color-grey: #8f8073;
-$uni-text-color-placeholder: #a99a8e;
-$uni-text-color-disable: #c8beb5;
+$uni-text-color-grey: #8c8c8c;
+$uni-text-color-placeholder: #b3b3b3;
+$uni-text-color-disable: #d0d0d0;
 
-$uni-bg-color: #fffdf9;
-$uni-bg-color-grey: #fbf5ed;
-$uni-bg-color-hover: #f5eadf;
-$uni-bg-color-mask: rgba(46, 33, 25, 0.45);
+$uni-bg-color: #ffffff;
+$uni-bg-color-grey: #f5f5f5;
+$uni-bg-color-hover: #f0f0f0;
+$uni-bg-color-mask: rgba(0, 0, 0, 0.45);
 
-$uni-border-color: #eadfd2;
+$uni-border-color: #eeeeee;
 
 $uni-font-size-sm: 24rpx;
 $uni-font-size-base: 28rpx;
@@ -25,6 +25,16 @@ $uni-border-radius-sm: 8rpx;
 $uni-border-radius-base: 16rpx;
 $uni-border-radius-lg: 24rpx;
 $uni-border-radius-circle: 50%;
+
+/* 好食光 design tokens */
+$savor-brand: #e60012;
+$savor-ink: #1a1a1a;
+$savor-muted: #8c8c8c;
+$savor-muted-strong: #595959;
+$savor-cream: #f5f5f5;
+$savor-radius: 24rpx;
+$savor-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
+$savor-shadow-strong: 0 12rpx 32rpx rgba(0, 0, 0, 0.1);
 
 $uni-spacing-row-sm: 10rpx;
 $uni-spacing-row-base: 20rpx;
@@ -36,7 +46,6 @@ $uni-spacing-col-lg: 24rpx;
 
 $uni-opacity-disabled: 0.35;
 
-/* iOS 11.0–11.2：constant；之后：env。固定底栏请再叠加 JS safeDockPaddingStyle 兜底。 */
 @mixin savor-safe-bottom($extra: 0px) {
   padding-bottom: calc(#{$extra} + constant(safe-area-inset-bottom));
   padding-bottom: calc(#{$extra} + env(safe-area-inset-bottom));

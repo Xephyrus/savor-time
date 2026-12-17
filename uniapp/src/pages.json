@@ -10,74 +10,116 @@
       "path": "pages/login/login",
       "style": {
         "navigationBarTitleText": "微信登录",
-        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
-        "backgroundColor": "#fbf5ed"
+        "backgroundColor": "#f5f5f5"
       }
     },
     {
       "path": "pages/index/index",
       "style": {
         "navigationBarTitleText": "好食光",
-        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
-        "backgroundColor": "#fbf5ed"
+        "backgroundColor": "#f5f5f5"
       }
     },
     {
       "path": "pages/menu/menu",
       "style": {
-        "navigationBarTitleText": "好食光 · 点餐",
-        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarTitleText": "点餐",
+        "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
-        "backgroundColor": "#fbf5ed",
+        "backgroundColor": "#f5f5f5",
         "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/orders/orders",
+      "style": {
+        "navigationBarTitleText": "订单",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#f5f5f5",
+        "enablePullDownRefresh": true,
+        "disableScroll": true
+      }
+    },
+    {
+      "path": "pages/mine/mine",
+      "style": {
+        "navigationBarTitleText": "我的",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#f5f5f5"
       }
     },
     {
       "path": "pages/checkout/checkout",
       "style": {
         "navigationBarTitleText": "确认订单",
-        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
-        "backgroundColor": "#fbf5ed"
-      }
-    },
-    {
-      "path": "pages/orders/orders",
-      "style": {
-        "navigationBarTitleText": "我的订单",
-        "navigationBarBackgroundColor": "#fff7ee",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#fbf5ed",
-        "enablePullDownRefresh": true
+        "backgroundColor": "#f5f5f5"
       }
     },
     {
       "path": "pages/order/detail",
       "style": {
         "navigationBarTitleText": "订单详情",
-        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
-        "backgroundColor": "#fbf5ed",
+        "backgroundColor": "#f5f5f5",
         "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/coupons/coupons",
       "style": {
-        "navigationBarTitleText": "领券中心",
-        "navigationBarBackgroundColor": "#fff7ee",
+        "navigationBarTitleText": "优惠券",
+        "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
-        "backgroundColor": "#fbf5ed",
+        "backgroundColor": "#f5f5f5",
         "enablePullDownRefresh": true
       }
     }
   ],
   "globalStyle": {
-    "navigationBarTitleText": "SavorTime",
+    "navigationBarTitleText": "好食光",
     "navigationBarTextStyle": "black",
-    "navigationBarBackgroundColor": "#fff7ee",
-    "backgroundColor": "#fbf5ed"
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#f5f5f5"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#E60012",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "static/tab/home.png",
+        "selectedIconPath": "static/tab/home-active.png"
+      },
+      {
+        "pagePath": "pages/menu/menu",
+        "text": "点餐",
+        "iconPath": "static/tab/menu.png",
+        "selectedIconPath": "static/tab/menu-active.png"
+      },
+      {
+        "pagePath": "pages/orders/orders",
+        "text": "订单",
+        "iconPath": "static/tab/orders.png",
+        "selectedIconPath": "static/tab/orders-active.png"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的",
+        "iconPath": "static/tab/mine.png",
+        "selectedIconPath": "static/tab/mine-active.png"
+      }
+    ]
   }
 }

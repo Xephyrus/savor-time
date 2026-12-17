@@ -1,10 +1,10 @@
 # Design Tokens（好食光 / SavorTime）
 
-双方共用的品牌色体系。**管理后台（`admin/`）已落地**；点餐端（`uniapp/`）仍使用旧焦橙米纸，后续迁移时对齐本文。
+项目存在**两套视觉**：管理后台（运营台）与顾客端小程序（点餐）。颜色体系分开维护，不要互相覆盖。
 
 交互与可读性细则见 [UI 规范](ui-guidelines.md)。
 
-## 品牌方向
+## 1. 管理后台：焙茶绿运营台
 
 炭墨运营台 + **焙茶绿**主色 + **琥珀**点缀。避开 Element Plus 默认蓝，也不再沿用旧焦橙 `#e86834`。
 
@@ -30,7 +30,7 @@
 | `--warning` | `#c9782c` | 警告（与 accent 同族） |
 | `--success` | `#3f6b54` | 成功（与 brand 同族） |
 
-## 字体与字号
+### 字体与字号（Admin）
 
 | Token | 值 |
 | --- | --- |
@@ -43,7 +43,7 @@
 | `--text-xl` | 20px |
 | `--text-2xl` | 28px |
 
-## 状态色（订单 / 桌台 / 打印）
+### 状态色（订单 / 桌台 / 打印）
 
 | Token | 场景 |
 | --- | --- |
@@ -57,7 +57,7 @@
 
 对应软底色为同名 `--*-soft`。
 
-## 管理后台落地位置
+### 管理后台落地位置
 
 - Token：[`admin/src/styles/tokens.css`](../admin/src/styles/tokens.css)
 - Element Plus 映射与组件表面：[`admin/src/styles/element-theme.css`](../admin/src/styles/element-theme.css)
@@ -66,6 +66,30 @@
 
 业务页应优先使用 `var(--brand)` 等变量，避免硬编码旧焦橙 / 米纸色，也避免 &lt; 12px 字号。
 
-## 点餐端迁移（待办）
+## 2. 顾客端小程序：蜜雪式大红
 
-将 [`uniapp/src/uni.scss`](../uniapp/src/uni.scss) 中的 `$uni-color-primary` 等与页面硬编码色，逐步替换为与上表一致的主色 / 纸色 / 墨色；Wot Design Uni 主题变量同步主色即可。
+顾客端（`uniapp/`）面向点餐场景，采用大红主色 + 浅灰底 + 白卡片，与管理后台焙茶绿刻意区分。
+
+| Token / 变量 | 色值 | 用途 |
+| --- | --- | --- |
+| `--savor-brand` / `$savor-brand` | `#e60012` | 主色：按钮、价格、选中态、tabBar selected |
+| `--savor-brand-dark` | `#c40010` | 主色加深 / Hero 渐变起点 |
+| `--savor-ink` / `$savor-ink` | `#1a1a1a` | 正文 |
+| `--savor-muted` | `#8c8c8c` | 次级说明 |
+| `--savor-muted-strong` / `$savor-muted-strong` | `#595959` | 次级强调（红底上勿用浅灰字） |
+| `--savor-cream` / `$savor-cream` | `#f5f5f5` | 页面底 |
+| `--savor-paper` | `#ffffff` | 卡片 |
+| `--savor-radius` / `$savor-radius` | `24rpx` | 卡片圆角 |
+| `--savor-shadow` / `$savor-shadow` | `0 8rpx 24rpx rgba(0,0,0,0.06)` | 卡片阴影 |
+| `--savor-shadow-strong` | `0 12rpx 32rpx rgba(0,0,0,0.1)` | 底栏 / 强层级 |
+
+辅助色：绿色 `#2f9b5a`（到店 / 成功倾向）、藏青 `#1d3557`（会员徽章）、暖橙 `#d97706`（次要入口）。
+
+### 顾客端落地位置
+
+- 全局 CSS 变量与 `.savor-card`：[`uniapp/src/App.vue`](../uniapp/src/App.vue)
+- SCSS 变量：[`uniapp/src/uni.scss`](../uniapp/src/uni.scss)
+- 共享图标：[`uniapp/src/components/SavorIcon.vue`](../uniapp/src/components/SavorIcon.vue)
+- tabBar：[`uniapp/src/pages.json`](../uniapp/src/pages.json) + [`uniapp/src/static/tab/`](../uniapp/src/static/tab/)
+
+红底上的正文 / 副文案必须用近白（`#ffffff`）并保证对比度；禁止在大红 Hero 上使用 `#8c8c8c` 一类浅灰字。
