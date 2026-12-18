@@ -309,14 +309,14 @@ watch(
 <style scoped>
 .reviews-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -327,7 +327,7 @@ watch(
 }
 
 .heading-desc {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
@@ -337,19 +337,19 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 21px 24px;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
   border: 1px solid var(--line);
   border-radius: 16px;
   background:
-    radial-gradient(circle at 0 0, rgba(239, 173, 116, 0.18), transparent 35%),
+  radial-gradient(circle at 0 0, rgba(180, 83, 9, 0.1), transparent 35%),
     var(--surface);
 }
 
 .average-block {
   display: flex;
   align-items: center;
-  gap: 17px;
+  gap: var(--space-4);
 }
 
 .average-number {
@@ -378,7 +378,7 @@ watch(
 }
 
 .summary-label {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--ink-muted);
   font-size: 12px;
 }
@@ -394,7 +394,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 .total-note {
@@ -405,7 +405,7 @@ watch(
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -435,8 +435,8 @@ watch(
   min-height: 280px;
   align-content: center;
   justify-items: center;
-  gap: 9px;
-  padding: 58px 20px;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 15px;
   color: var(--ink-muted);
@@ -468,11 +468,11 @@ watch(
 
 .review-list {
   display: grid;
-  gap: 13px;
+  gap: var(--space-3);
 }
 
 .review-card {
-  padding: 19px 21px;
+  padding: var(--space-5) var(--space-5);
   border: 1px solid var(--line);
   border-radius: 15px;
   background: rgba(255, 253, 249, 0.94);
@@ -483,13 +483,13 @@ watch(
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 15px;
+  gap: var(--space-4);
 }
 
 .reviewer {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: var(--space-3);
 }
 
 .reviewer strong {
@@ -498,13 +498,13 @@ watch(
 }
 
 .review-meta {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
 
 .rating-number {
-  margin-left: 5px;
+  margin-left: var(--space-1);
   color: var(--accent);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -512,7 +512,7 @@ watch(
 }
 
 .review-content {
-  margin: 15px 0 0;
+  margin: var(--space-4) 0 0;
   color: var(--ink-soft);
   font-size: 14px;
   line-height: 1.8;
@@ -527,8 +527,8 @@ watch(
 .review-images {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .review-image {
@@ -539,8 +539,8 @@ watch(
 }
 
 .reply-block {
-  margin-top: 16px;
-  padding: 12px 14px;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-3);
   border-left: 2px solid var(--accent);
   border-radius: 0 9px 9px 0;
   background: var(--brand-soft);
@@ -562,13 +562,13 @@ watch(
 }
 
 .reply-heading span {
-  margin-left: 6px;
+  margin-left: var(--space-1);
   color: var(--ink-muted);
   font-weight: 400;
 }
 
 .reply-content {
-  margin: 6px 0 9px;
+  margin: var(--space-1) 0 var(--space-2);
   color: var(--ink-soft);
   font-size: 12px;
   line-height: 1.75;
@@ -578,18 +578,18 @@ watch(
 .pagination-row {
   display: flex;
   justify-content: flex-end;
-  padding-top: 6px;
+  padding-top: var(--space-1);
 }
 
 .dialog-review {
-  margin-bottom: 14px;
-  padding: 13px 14px;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-3);
   border-radius: 10px;
   background: var(--accent-soft);
 }
 
 .dialog-review p {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;

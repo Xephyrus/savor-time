@@ -313,14 +313,14 @@ watch(
 <style scoped>
 .tables-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -331,7 +331,7 @@ watch(
 }
 
 .heading-desc {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
 }
@@ -347,8 +347,8 @@ watch(
 
 .summary-cell {
   display: grid;
-  gap: 10px;
-  padding: 19px 23px;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-6);
   border-left: 1px solid var(--line);
 }
 
@@ -359,7 +359,7 @@ watch(
 .summary-cell span {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   color: var(--ink-muted);
   font-size: 12px;
 }
@@ -388,7 +388,7 @@ watch(
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -398,7 +398,7 @@ watch(
 
 .table-grid {
   display: grid;
-  gap: 14px;
+  gap: var(--space-3);
   grid-template-columns: repeat(auto-fill, minmax(226px, 1fr));
 }
 
@@ -406,7 +406,7 @@ watch(
   display: flex;
   min-height: 157px;
   flex-direction: column;
-  padding: 19px 20px 16px;
+  padding: var(--space-5) var(--space-5) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 15px;
   background: var(--surface);
@@ -427,7 +427,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .table-no {
@@ -439,7 +439,7 @@ watch(
 }
 
 .table-pill {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border-radius: 999px;
   color: var(--brand);
   background: var(--brand-soft);
@@ -458,8 +458,8 @@ watch(
 
 .table-info {
   display: flex;
-  gap: 8px 13px;
-  margin-top: 10px;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
@@ -468,9 +468,9 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: var(--space-4);
 }
 
 .table-note {
@@ -481,8 +481,8 @@ watch(
 .state-panel {
   display: grid;
   justify-items: center;
-  gap: 9px;
-  padding: 64px 20px;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 15px;
   color: var(--ink-muted);
@@ -516,7 +516,7 @@ watch(
   flex: 0 0 auto;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .table-buttons :deep(.el-button + .el-button) {
@@ -526,9 +526,9 @@ watch(
 .action-summary {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  margin-bottom: 17px;
-  padding: 14px 16px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--ink-muted);
@@ -550,7 +550,7 @@ watch(
 
 .action-hint {
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   border-left: 2px solid var(--accent);
   border-radius: 0 7px 7px 0;
   color: var(--ink-soft);

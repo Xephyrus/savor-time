@@ -230,14 +230,14 @@ watch(
 <style scoped>
 .reports-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -248,7 +248,7 @@ watch(
 }
 
 .heading-desc {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
@@ -259,7 +259,7 @@ watch(
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 9px;
+  gap: var(--space-2);
 }
 
 .heading-tools :deep(.report-range-picker.el-date-editor) {
@@ -276,13 +276,13 @@ watch(
 
 .heading-tools :deep(.report-range-picker .el-range-separator) {
   flex: 0 0 auto;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   line-height: 1;
 }
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -294,7 +294,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--space-3);
   margin-bottom: -5px;
   color: var(--ink-muted);
   font-size: 12px;
@@ -302,7 +302,7 @@ watch(
 
 .metric-grid {
   display: grid;
-  gap: 13px;
+  gap: var(--space-3);
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
@@ -310,8 +310,8 @@ watch(
   display: grid;
   min-height: 130px;
   align-content: space-between;
-  gap: 8px;
-  padding: 20px 21px;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5);
   border: 1px solid var(--line);
   border-radius: 15px;
   background: var(--surface);
@@ -349,12 +349,12 @@ watch(
 .report-grid {
   display: grid;
   align-items: start;
-  gap: 16px;
+  gap: var(--space-4);
   grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
 }
 
 .panel {
-  padding: 23px 24px;
+  padding: var(--space-6) var(--space-6);
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
@@ -364,8 +364,8 @@ watch(
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 15px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .panel-heading h3 {
@@ -392,7 +392,7 @@ watch(
 }
 
 .report-table th {
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--line);
   color: var(--ink-soft);
   font-weight: 500;
@@ -406,7 +406,7 @@ watch(
 }
 
 .report-table td {
-  padding: 12px;
+  padding: var(--space-3);
   border-bottom: 1px solid var(--line);
   color: var(--ink-soft);
   text-align: right;
@@ -435,7 +435,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 0;
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--line);
   color: var(--ink-soft);
   font-size: 12px;
@@ -452,13 +452,13 @@ watch(
 }
 
 .top-heading {
-  margin-top: 23px;
-  padding-top: 20px;
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--line);
 }
 
 .empty-note {
-  padding: 15px 12px;
+  padding: var(--space-4) var(--space-3);
   border: 1px dashed var(--line);
   border-radius: 9px;
   color: var(--ink-muted);
@@ -476,8 +476,8 @@ watch(
 .top-list li {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 0;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -518,7 +518,7 @@ watch(
 }
 
 .state-panel {
-  padding: 60px 20px;
+  padding: var(--space-10) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 15px;
   color: var(--ink-muted);

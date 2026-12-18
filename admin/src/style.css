@@ -28,7 +28,7 @@ body {
   min-height: 100vh;
   overflow: hidden;
   background:
-    radial-gradient(circle at 92% 0%, rgba(47, 106, 78, 0.09), transparent 34%),
+    radial-gradient(circle at 92% 0%, rgba(52, 82, 184, 0.09), transparent 34%),
     var(--paper);
   /* Native scrollbar off — use el-scrollbar in shells / panels */
   scrollbar-width: none;
@@ -60,7 +60,7 @@ a {
 }
 
 .eyebrow {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   color: var(--brand-dark);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -86,12 +86,12 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .refresh-button {
-  padding-right: 25px;
-  padding-left: 25px;
+  padding-right: var(--space-6);
+  padding-left: var(--space-6);
 }
 
 .refresh-button.is-loading > .el-icon.is-loading {
@@ -105,7 +105,7 @@ a {
 .status-pill {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-2);
   border-radius: 999px;
   font-size: var(--text-xs);
   font-weight: 600;
@@ -194,7 +194,7 @@ a {
   width: calc((100% - (2 * var(--tab-pad))) / var(--tab-count, 1));
   border-radius: 8px;
   background: var(--surface);
-  box-shadow: 0 2px 8px rgba(90, 55, 30, 0.08);
+  box-shadow: 0 2px 8px rgba(17, 26, 46, 0.08);
   pointer-events: none;
   translate: calc(var(--tab-active, 0) * 100%) 0;
   transition: translate var(--tab-speed) var(--tab-ease);
@@ -207,7 +207,7 @@ a {
   min-width: 0;
   height: 100%;
   place-items: center;
-  padding: 0 14px;
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: 8px;
   color: var(--ink-soft);
@@ -225,7 +225,7 @@ a {
 }
 
 .status-tab.active {
-  color: var(--accent-dark);
+  color: var(--brand-dark);
 }
 
 @media (prefers-reduced-motion: reduce) {

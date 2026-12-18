@@ -166,24 +166,24 @@ async function handleLogout() {
   width: 256px;
   height: 100vh;
   flex-direction: column;
-  padding: 28px 18px 22px;
+  padding: var(--space-6) var(--space-4) var(--space-5);
   color: var(--sidebar-text);
   background:
-    linear-gradient(165deg, rgba(47, 106, 78, 0.22), transparent 42%),
+      linear-gradient(165deg, rgba(52, 82, 184, 0.28), transparent 42%),
     var(--sidebar);
 }
 
 .sidebar-scroll {
   flex: 1;
   min-height: 0;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 46px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-9);
 }
 
 .brand-mark {
@@ -208,15 +208,15 @@ async function handleLogout() {
 }
 
 .brand small {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   color: var(--sidebar-muted);
   font-size: var(--text-xs);
   letter-spacing: 0.04em;
 }
 
 .nav-caption {
-  margin-bottom: 12px;
-  padding-left: 12px;
+  margin-bottom: var(--space-3);
+  padding-left: var(--space-3);
   color: var(--sidebar-muted);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -226,15 +226,15 @@ async function handleLogout() {
 
 .nav {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .nav-item {
   display: flex;
   min-height: 46px;
   align-items: center;
-  gap: 10px;
-  padding: 0 12px;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
   border-radius: 10px;
   color: var(--sidebar-text);
   font-size: var(--text-md);
@@ -285,9 +285,9 @@ async function handleLogout() {
 .sidebar-user {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   margin-top: auto;
-  padding: 13px 12px;
+  padding: var(--space-3) var(--space-3);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 13px;
   background: rgba(255, 255, 255, 0.03);
@@ -332,7 +332,7 @@ async function handleLogout() {
 
 .logout-button {
   flex: 0 0 auto;
-  padding: 6px 8px;
+  padding: var(--space-1) var(--space-2);
   border: 0;
   color: var(--sidebar-text);
   background: transparent;
@@ -366,8 +366,8 @@ async function handleLogout() {
   min-height: 88px;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 18px 44px;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-8);
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(8px);
@@ -375,7 +375,7 @@ async function handleLogout() {
 
 .topbar-label {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
   color: var(--ink-soft);
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
@@ -393,13 +393,13 @@ async function handleLogout() {
 .topbar-tools {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .store-switch {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--ink-soft);
   font-size: var(--text-sm);
   white-space: nowrap;
@@ -410,7 +410,7 @@ async function handleLogout() {
 }
 
 .role-pill {
-  padding: 6px 12px;
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--brand-dark);
@@ -424,7 +424,7 @@ async function handleLogout() {
   width: 100%;
   max-width: 1430px;
   margin: 0 auto;
-  padding: 34px 44px 56px;
+  padding: var(--space-7) var(--space-8) var(--space-9);
 }
 
 /* Opacity-only: transform on the page shell breaks Element Plus range editors
@@ -458,7 +458,7 @@ async function handleLogout() {
     width: 100%;
     height: auto;
     flex: 0 0 auto;
-    padding: 18px 22px;
+    padding: var(--space-4) var(--space-5);
   }
 
   .sidebar-scroll {
@@ -467,7 +467,7 @@ async function handleLogout() {
   }
 
   .brand {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-4);
   }
 
   .nav-caption,
@@ -491,11 +491,11 @@ async function handleLogout() {
 
   .topbar {
     min-height: 76px;
-    padding: 16px 22px;
+    padding: var(--space-4) var(--space-5);
   }
 
   .main-content {
-    padding: 26px 22px 40px;
+    padding: var(--space-6) var(--space-5) var(--space-8);
   }
 }
 

@@ -1,72 +1,102 @@
 :root {
   /*
-   * Brand — roasted tea green primary, amber only as sparse accent.
-   * Cooler paper/surfaces so the ops console does not read as terracotta cream.
+   * Brand — deep indigo primary, apricot amber as sparse accent.
+   * Cool paper/surfaces keep the operations console calm and dense.
    */
-  --brand: #2f6a4e;
-  --brand-dark: #1f4d38;
-  --brand-light: #4a8a68;
-  --brand-soft: #e6f2eb;
-  --accent: #b7791f;
-  --accent-dark: #8f5f18;
-  --accent-soft: #f5efdf;
+  --brand: #3452b8;
+  --brand-dark: #243b88;
+  --brand-light: #5574d1;
+  --brand-soft: #e7ecfb;
+  --brand-rgb: 52, 82, 184;
+  --brand-dark-rgb: 36, 59, 136;
+  --accent: #b45309;
+  --accent-dark: #8a3d05;
+  --accent-soft: #fdf0df;
+  --accent-rgb: 180, 83, 9;
 
   /* Ink & surfaces */
-  --ink: #1a1f1c;
-  --ink-soft: #3f4742;
-  --ink-muted: #5c6560;
-  --paper: #f2f4f2;
-  --surface: #fbfcfb;
+  --ink: #172137;
+  --ink-soft: #3f4a60;
+  --ink-muted: #5e6a80;
+  --paper: #f2f5fb;
+  --surface: #fbfcff;
   --surface-raised: #ffffff;
-  --line: #d9e0db;
-  --line-strong: #c2cbc5;
+  --line: #d9e0ee;
+  --line-strong: #c2cce1;
 
   /*
    * Sidebar / on-dark
-   * Inactive nav must stay near-white on charcoal (target ≥ 7:1).
+   * Inactive nav must stay near-white on navy (target ≥ 7:1).
    */
-  --sidebar: #101412;
+  --sidebar: #111a2e;
   --sidebar-text: #ffffff;
-  --sidebar-muted: #d5ddd7;
-  --sidebar-active: rgba(47, 106, 78, 0.52);
-  --sidebar-active-border: #7dbe9a;
-  --on-dark: #f3f7f4;
+  --sidebar-muted: #d2dbef;
+  --sidebar-active: rgba(63, 95, 211, 0.55);
+  --sidebar-active-border: #8fa8fb;
+  --on-dark: #f3f6ff;
   --on-dark-strong: #ffffff;
-  --on-dark-muted: #c5d5cb;
-  --on-dark-accent: #d4e8db;
+  --on-dark-muted: #c3cfea;
+  --on-dark-accent: #cfd9ff;
 
   /* Semantic */
-  --success: #2f6a4e;
-  --success-soft: #e6f2eb;
-  --warning: #b7791f;
-  --warning-soft: #f5efdf;
+  --success: #1c7a54;
+  --success-soft: #e2f2e9;
+  --warning: #b45309;
+  --warning-soft: #fdf0df;
   --danger: #b42318;
   --danger-soft: #fceceb;
-  --info: #3f4742;
-  --info-soft: #eef1ef;
+  --info: #3f4a60;
+  --info-soft: #eef2f9;
 
   /* Status tones (orders / tables) */
-  --tone-waiting: #5c6560;
-  --tone-waiting-soft: #eef1ef;
-  --tone-paid: #8f5f18;
-  --tone-paid-soft: #f5efdf;
-  --tone-cooking: #1f4d38;
-  --tone-cooking-soft: #e6f2eb;
-  --tone-ready: #1d4f8c;
-  --tone-ready-soft: #e8f1f8;
-  --tone-done: #1f4d38;
-  --tone-done-soft: #e0ebe4;
-  --tone-closed: #5c6560;
-  --tone-closed-soft: #eef1ef;
+  --tone-waiting: #5e6a80;
+  --tone-waiting-soft: #eef2f9;
+  --tone-paid: #8a3d05;
+  --tone-paid-soft: #fdf0df;
+  --tone-cooking: #243b88;
+  --tone-cooking-soft: #e7ecfb;
+  --tone-ready: #11607c;
+  --tone-ready-soft: #e3f3f8;
+  --tone-done: #1c7a54;
+  --tone-done-soft: #e2f2e9;
+  --tone-closed: #5e6a80;
+  --tone-closed-soft: #eef2f9;
   --tone-refund: #b42318;
   --tone-refund-soft: #fceceb;
+
+  /*
+   * Spacing — 4px base grid.
+   * Layout work should use these tokens instead of arbitrary pixel values.
+   * 1–3px remains only for hairlines / optical nudges inside tiny controls.
+   */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+  --space-11: 80px;
+
+  /* Semantic layout rhythm */
+  --page-gap: var(--space-5);
+  --section-gap: var(--space-5);
+  --card-padding: var(--space-6);
+  --card-padding-compact: var(--space-4);
+  --toolbar-gap: var(--space-3);
+  --field-gap: var(--space-4);
+  --inline-gap: var(--space-2);
+  --dialog-padding: var(--space-5);
 
   /* Shape & elevation */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --shadow-sm: 0 1px 2px rgba(26, 31, 28, 0.04);
-  --shadow-md: 0 8px 24px rgba(26, 31, 28, 0.06);
+  --shadow-sm: 0 1px 2px rgba(17, 26, 46, 0.04);
+  --shadow-md: 0 8px 24px rgba(17, 26, 46, 0.07);
 
   /*
    * Type

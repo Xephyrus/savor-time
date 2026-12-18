@@ -82,7 +82,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 │   ├── plan.md                  # 项目规划
 │   ├── sql.md                   # 核心库表与状态机设计
 │   ├── php-conventions.md       # PHP / Laravel 类型与语言服务约定
-│   ├── design-tokens.md         # 品牌色：后台焙茶绿 + 顾客端大红
+│   ├── design-tokens.md         # 品牌色与间距：后台靛蓝 + 杏橙 / 顾客端大红
 │   ├── ui-guidelines.md         # Admin / 顾客端 UI 规范
 │   └── deployment-checklist.md  # 上线前预检 / 部署 / 安全清单
 ├── assets/                      # 品牌源图（brand.png → 后台 favicon 等）
@@ -148,7 +148,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 初始化可编译的 UniApp 工程，仅保留当前需要的 H5 与微信小程序平台包，避免引入无关端侧依赖。
 - 接入 Pinia、Wot Design Uni（easycom）、统一 `uni.request` 封装与 API 错误类型。
 - 完成顾客端页面：`pages/index/index`（首页 Hero；有门店 `banner_url` 时展示 Banner 图 / 会员卡 / 入口）、`pages/menu/menu`（分类菜单、多规格、购物车、领券入口）、`pages/coupons/coupons`（领券中心、我的优惠券、领取与去使用）、`pages/checkout/checkout`（确认订单、优惠券选择、积分抵扣、优惠与实付试算）、`pages/orders/orders`（我的订单）、`pages/order/detail`（订单详情、支付、取消与出餐进度、取餐码、积分抵扣 / 奖励、完成后评价与商家回复、再来一单）、`pages/mine/mine`（我的：资产、权益与服务入口）。
-- **顾客端视觉（蜜雪式大红）**：主色 `#E60012`，浅灰底 `#F5F5F5`，白卡片；底部原生 `tabBar` 为「首页 / 点餐 / 订单 / 我的」；共享 `SavorIcon`（色块入口 + bare 箭头/加减/勾选/搜索/购物车等）与 `--savor-*` CSS 变量（见 `uniapp/src/App.vue`、`uni.scss`）；页面内禁止用 `›` / `+` / `−` / 空态单字等文本冒充图标。管理后台仍使用焙茶绿运营台主题，两套视觉并存。
+- **顾客端视觉（蜜雪式大红）**：主色 `#E60012`，浅灰底 `#F5F5F5`，白卡片；底部原生 `tabBar` 为「首页 / 点餐 / 订单 / 我的」；共享 `SavorIcon`（色块入口 + bare 箭头/加减/勾选/搜索/购物车等）与 `--savor-*` CSS 变量（见 `uniapp/src/App.vue`、`uni.scss`）；页面内禁止用 `›` / `+` / `−` / 空态单字等文本冒充图标。管理后台使用靛蓝 + 杏橙运营台主题，两套视觉并存。
 - **订单列表交互**：`全部 / 进行中 / 已结束` 支持点击与左右滑动切换；按 Tab 缓存列表，静默刷新避免整页闪白；空态使用固定骨架 + 文案交叉淡入，避免尺寸跳动。
 - 微信登录：独立 `/pages/login/login` 授权页（可选头像、昵称），`uni.login` 获取 code 后调用 `/api/auth/wechat`；访问令牌、刷新令牌与用户资料保存在本地存储，加入购物车、下单、领券与查看订单前由路由守卫跳转授权页并携带 `redirect`。跳转使用延迟 `reLaunch` 合并，避免微信 `routeDone webviewId` 报错；请求层兼容字符串 / 对象响应封装并区分超时与代理网络提示。
 - 移动端适配：使用 `getWindowInfo` / `getDeviceInfo` 与 CSS `env()` / `constant()` 处理刘海与底部安全区，固定底栏使用 JS 兜底；页面导航统一走安全跳转工具（Tab 页用 `switchTab`）。微信小程序构建后自动运行 `scripts/patch-mp-vendor.mjs`，清理已知 `getSystemInfoSync` 回退引用以减少基础库弃用提示（只改构建产物，不改 `node_modules`）。
@@ -162,7 +162,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 基于 Vue 3 + Vite + TypeScript、Element Plus、`@element-plus/icons-vue`、Pinia、Vue Router、Axios 搭建响应式管理后台。
 - 完成员工登录、JWT 持久化、按门店角色权限显示导航与路由守卫；多门店账号可在顶栏切换当前门店。
 - 完成经营概览、订单工作台（接单 / 出餐 / 完成取餐 / 全额退款 / 重试退款）、桌台管理（状态总览 / 清台）、菜单管理、经营报表（日期范围 / 指标 / 每日明细 / 热销榜）、打印任务（筛选 / 重打）和员工管理（新增 / 改角色 / 启停 / 移除）。
-- 视觉主题为焙茶绿 + 琥珀 + 炭墨 token，Element Plus 已映射同一套 CSS 变量；侧栏高对比、Noto Sans SC、PC 字号 ≥ 12px。详见 [Design Tokens](docs/design-tokens.md) 与 [UI 规范](docs/ui-guidelines.md)。
+- 视觉主题为靛蓝 + 杏橙 + 冷灰蓝 token，Element Plus 已映射同一套 CSS 变量；侧栏深海军蓝高对比；间距统一采用 4px 基准的 `--space-*` 与页面 / 卡片 / 工具栏语义 token；Noto Sans SC、PC 字号 ≥ 12px。详见 [Design Tokens](docs/design-tokens.md) 与 [UI 规范](docs/ui-guidelines.md)。
 - **图标与品牌**：侧栏导航、空态、箭头、星级、按钮加号使用 Element Plus Icons；登录页 / 侧栏 / 启动遮罩使用 `admin/public/brand-mark*.png`；favicon / apple-touch / webmanifest 由 `assets/brand.png` 经 `pnpm brand:admin` 生成。
 - **筛选 Tab**：订单 / 优惠券 / 打印任务 / 评价等列表页使用等宽分段控件 + 滑动指示条（`--tab-count` / `--tab-active`）；切换时清空列表、固定 `list-shell` 高度并交叉淡入，避免内容区抖动。
 - Element Plus 组件按页面按需导入，路由页面独立分包；首屏使用静态加载遮罩，避免 JS 初始化期间页面闪现。构建检查使用 `pnpm build:admin`，不要通过提高 chunk 警告阈值掩盖全量导入。
@@ -554,7 +554,7 @@ php artisan savor:staff owner@example.com --name=店主 --store=1 --role=owner
 - [核心数据库、状态机与关键实现设计](docs/sql.md)
 - [上线前检查清单：预检、部署、安全与已知未自动化项](docs/deployment-checklist.md)
 - [PHP / Laravel 代码约定（datetime 与 Collection 类型）](docs/php-conventions.md)
-- [Design Tokens：后台焙茶绿与顾客端大红](docs/design-tokens.md)
+- [Design Tokens：后台靛蓝 + 杏橙与顾客端大红](docs/design-tokens.md)
 - [UI 规范：管理后台 + 顾客端小程序](docs/ui-guidelines.md)
 
 ## 许可证

@@ -19,8 +19,8 @@ import { ElButton } from 'element-plus'
   min-height: 100vh;
   place-content: center;
   justify-items: start;
-  gap: 13px;
-  padding: 40px;
+  gap: var(--space-3);
+  padding: var(--space-8);
 }
 
 h1 {
@@ -30,6 +30,6 @@ h1 {
 }
 
 .muted {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
 }
 </style>

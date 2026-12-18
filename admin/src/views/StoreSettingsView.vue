@@ -298,14 +298,14 @@ watch(
 <style scoped>
 .store-settings-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -316,7 +316,7 @@ watch(
 }
 
 .heading-desc {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
@@ -324,7 +324,7 @@ watch(
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -335,12 +335,12 @@ watch(
 .settings-grid {
   display: grid;
   align-items: start;
-  gap: 16px;
+  gap: var(--space-4);
   grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
 }
 
 .panel {
-  padding: 24px;
+  padding: var(--space-6);
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
@@ -350,8 +350,8 @@ watch(
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 18px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .panel-heading h3 {
@@ -362,7 +362,7 @@ watch(
 
 .role-pill,
 .store-count {
-  padding: 4px 9px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--ink-muted);
@@ -373,13 +373,13 @@ watch(
 
 .form-row {
   display: grid;
-  gap: 13px;
+  gap: var(--space-3);
   grid-template-columns: 1fr 1fr;
 }
 
 .form-hint {
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   border-left: 2px solid var(--accent);
   border-radius: 0 7px 7px 0;
   color: var(--ink-soft);
@@ -391,7 +391,7 @@ watch(
 .panel-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 19px;
+  margin-top: var(--space-5);
 }
 
 .create-copy {
@@ -403,8 +403,8 @@ watch(
 
 .create-list {
   display: grid;
-  gap: 12px;
-  margin: 22px 0 24px;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 var(--space-6);
   padding: 0;
   color: var(--ink-soft);
   font-size: 12px;
@@ -414,7 +414,7 @@ watch(
 .create-list li {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .create-list li span {

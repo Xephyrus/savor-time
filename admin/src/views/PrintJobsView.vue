@@ -225,14 +225,14 @@ watch(
 <style scoped>
 .print-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -244,7 +244,7 @@ watch(
 
 .heading-desc {
   max-width: 680px;
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.8;
@@ -254,13 +254,13 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: var(--space-4);
 }
 
 .type-tools {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .total-note {
@@ -275,7 +275,7 @@ watch(
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -285,15 +285,15 @@ watch(
 
 .job-list {
   display: grid;
-  gap: 13px;
+  gap: var(--space-3);
 }
 
 .job-card {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
-  padding: 20px 22px;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-5);
   border: 1px solid var(--line);
   border-radius: 15px;
   background: rgba(255, 253, 249, 0.94);
@@ -303,18 +303,18 @@ watch(
 .job-main {
   display: grid;
   min-width: 0;
-  gap: 9px;
+  gap: var(--space-2);
 }
 
 .job-title-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .job-type {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border-radius: 5px;
   color: var(--danger);
   background: var(--accent-soft);
@@ -334,7 +334,7 @@ watch(
 }
 
 .status-pill {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border-radius: 999px;
   font-size: var(--text-xs);
   font-weight: 600;
@@ -364,14 +364,14 @@ watch(
 .job-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 15px;
+  gap: var(--space-1) var(--space-4);
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
 
 .job-error {
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2);
   border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
   color: var(--danger);
@@ -408,8 +408,8 @@ watch(
   min-height: 280px;
   align-content: center;
   justify-items: center;
-  gap: 9px;
-  padding: 64px 20px;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 15px;
   color: var(--ink-muted);
@@ -443,7 +443,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: var(--space-3);
   color: var(--ink-muted);
   font-size: 12px;
 }

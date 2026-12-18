@@ -375,14 +375,14 @@ watch(
 <style scoped>
 .orders-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -393,7 +393,7 @@ watch(
 }
 
 .heading-desc {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
 }
@@ -402,7 +402,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: var(--space-4);
 }
 
 .order-total {
@@ -413,7 +413,7 @@ watch(
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -427,7 +427,7 @@ watch(
 
 .order-grid {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -462,7 +462,7 @@ watch(
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding: 21px 22px 19px;
+  padding: var(--space-5) var(--space-5) var(--space-5);
   border: 1px solid var(--line);
   border-radius: 15px;
   background: rgba(255, 253, 249, 0.94);
@@ -473,7 +473,7 @@ watch(
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .order-identity {
@@ -493,12 +493,12 @@ watch(
 
 .order-tags {
   display: flex;
-  gap: 6px;
-  margin-top: 9px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .order-tags span {
-  padding: 3px 7px;
+  padding: 3px var(--space-2);
   border-radius: 5px;
   color: var(--ink-soft);
   background: var(--paper);
@@ -515,7 +515,7 @@ watch(
 
 .status-pill {
   flex: 0 0 auto;
-  padding: 5px 9px;
+  padding: var(--space-1) var(--space-2);
   border-radius: 999px;
   color: var(--ink-soft);
   background: var(--paper);
@@ -557,17 +557,17 @@ watch(
 .order-times {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 15px;
-  margin-top: 12px;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-3);
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
 
 .order-items {
   display: grid;
-  gap: 9px;
-  margin: 16px 0 0;
-  padding: 15px 0 0;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4) 0 0;
   border-top: 1px dashed var(--line);
   list-style: none;
 }
@@ -576,7 +576,7 @@ watch(
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .item-main {
@@ -608,8 +608,8 @@ watch(
 }
 
 .order-remark {
-  margin: 15px 0 0;
-  padding: 9px 11px;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-2) var(--space-3);
   border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
   color: var(--ink-muted);
@@ -622,9 +622,9 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: var(--space-4);
   margin-top: auto;
-  padding-top: 17px;
+  padding-top: var(--space-4);
 }
 
 .order-paid {
@@ -635,7 +635,7 @@ watch(
 }
 
 .order-paid small {
-  margin-right: 5px;
+  margin-right: var(--space-1);
   color: var(--ink-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
@@ -645,7 +645,7 @@ watch(
 .order-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-2);
 }
 
 .order-actions :deep(.el-button) {
@@ -662,8 +662,8 @@ watch(
   min-height: 280px;
   align-content: center;
   justify-items: center;
-  gap: 9px;
-  padding: 64px 20px;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 15px;
   color: var(--ink-muted);
@@ -698,7 +698,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: var(--space-3);
   color: var(--ink-muted);
   font-size: 12px;
 }
@@ -735,7 +735,7 @@ watch(
   }
 
   .order-card {
-    padding: 18px 16px 16px;
+    padding: var(--space-4) var(--space-4) var(--space-4);
   }
 }
 </style>

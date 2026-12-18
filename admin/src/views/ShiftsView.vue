@@ -281,14 +281,14 @@ watch(
 <style scoped>
 .shifts-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -298,7 +298,7 @@ watch(
 }
 
 .heading-desc {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
@@ -306,7 +306,7 @@ watch(
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid #f0cabc;
   border-radius: 10px;
   color: #aa4627;
@@ -317,7 +317,7 @@ watch(
 .current-card,
 .start-card,
 .history-section {
-  padding: 24px;
+  padding: var(--space-6);
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
@@ -327,19 +327,19 @@ watch(
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 22px;
+  gap: var(--space-5);
 }
 
 .current-identity {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .status-dot {
   width: 10px;
   height: 10px;
-  margin-top: 8px;
+  margin-top: var(--space-2);
   flex: 0 0 auto;
   border-radius: 50%;
   background: #2f9b65;
@@ -354,7 +354,7 @@ watch(
 }
 
 .current-time {
-  margin: 6px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--ink-soft);
   font-size: 12px;
 }
@@ -362,11 +362,11 @@ watch(
 .current-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .status-pill {
-  padding: 4px 9px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid #c7dfd0;
   border-radius: 999px;
   color: #287251;
@@ -377,21 +377,21 @@ watch(
 
 .status-pill.open {
   border-color: #d7e5da;
-  color: #2f6a4e;
+  color: var(--brand);
   background: #edf7f0;
 }
 
 .metric-grid {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 .metric {
   display: grid;
-  gap: 6px;
-  padding: 15px 16px;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fbfcfb;
@@ -419,21 +419,21 @@ watch(
 }
 
 .note-box {
-  margin-top: 16px;
-  padding: 12px 14px;
-  border-left: 3px solid #b7791f;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-3);
+  border-left: 3px solid var(--accent);
   border-radius: 0 8px 8px 0;
   background: #fbf6e9;
   font-size: 12px;
 }
 
 .note-box span {
-  color: #8f5f18;
+  color: var(--accent-dark);
   font-weight: 600;
 }
 
 .note-box p {
-  margin: 5px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--ink-soft);
   line-height: 1.7;
 }
@@ -442,12 +442,12 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
 .start-copy p:last-child {
   max-width: 620px;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.8;
@@ -456,15 +456,15 @@ watch(
 .start-form {
   display: grid;
   flex: 0 0 min(340px, 100%);
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .section-heading {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .total-note {
@@ -474,7 +474,7 @@ watch(
 }
 
 .state-panel {
-  padding: 42px 20px;
+  padding: var(--space-8) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 12px;
   color: var(--ink-soft);
@@ -484,11 +484,11 @@ watch(
 
 .shift-list {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .shift-card {
-  padding: 16px 18px;
+  padding: var(--space-4) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fbfcfb;
@@ -498,14 +498,14 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .shift-who {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--ink-soft);
   font-size: 13px;
 }
@@ -522,8 +522,8 @@ watch(
 .shift-metrics {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  margin-top: 13px;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-3);
   color: var(--ink-soft);
   font-size: 12px;
 }
@@ -535,9 +535,9 @@ watch(
 
 .shift-notes {
   display: grid;
-  gap: 4px;
-  margin-top: 10px;
-  padding-top: 10px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
   border-top: 1px dashed var(--line);
   color: var(--ink-soft);
   font-size: 12px;
@@ -549,18 +549,18 @@ watch(
 }
 
 .shift-notes span {
-  margin-right: 8px;
+  margin-right: var(--space-2);
   color: var(--ink-muted);
 }
 
 .pagination-row {
   display: flex;
   justify-content: flex-end;
-  padding-top: 16px;
+  padding-top: var(--space-4);
 }
 
 .dialog-hint {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.8;

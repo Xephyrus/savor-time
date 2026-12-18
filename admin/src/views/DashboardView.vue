@@ -197,7 +197,7 @@ watch(
 <style scoped>
 .dashboard-page {
   display: grid;
-  gap: 26px;
+  gap: var(--space-6);
 }
 
 .page-heading,
@@ -206,7 +206,7 @@ watch(
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -217,14 +217,14 @@ watch(
 }
 
 .heading-desc {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
 }
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -234,12 +234,12 @@ watch(
 
 .dashboard-content {
   display: grid;
-  gap: 26px;
+  gap: var(--space-6);
 }
 
 .metric-grid {
   display: grid;
-  gap: 14px;
+  gap: var(--space-3);
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
@@ -247,8 +247,8 @@ watch(
   display: grid;
   min-height: 154px;
   align-content: space-between;
-  gap: 10px;
-  padding: 21px 22px;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5);
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
@@ -259,7 +259,7 @@ watch(
   border-color: transparent;
   color: var(--on-dark-strong);
   background: linear-gradient(145deg, var(--brand-dark) 0%, var(--brand) 58%, var(--brand-light) 100%);
-  box-shadow: 0 12px 28px rgba(31, 77, 56, 0.22);
+  box-shadow: 0 12px 28px rgba(36, 59, 136, 0.22);
 }
 
 .metric-label {
@@ -282,7 +282,7 @@ watch(
 }
 
 .metric-card strong i {
-  margin-left: 5px;
+  margin-left: var(--space-1);
   font-family: var(--font-sans);
   font-size: 12px;
   font-style: normal;
@@ -306,8 +306,8 @@ watch(
 .text-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding-top: 5px;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
   color: var(--brand);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -320,16 +320,16 @@ watch(
 
 .queue-grid {
   display: grid;
-  gap: 14px;
-  margin-top: 16px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .queue-card {
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 18px 20px;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
@@ -372,7 +372,7 @@ watch(
 }
 
 .queue-copy small {
-  margin-top: 5px;
+  margin-top: var(--space-1);
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
@@ -385,12 +385,12 @@ watch(
 
 .lower-grid {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
 }
 
 .panel {
-  padding: 23px 24px;
+  padding: var(--space-6) var(--space-6);
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
@@ -399,8 +399,8 @@ watch(
 .table-total {
   display: flex;
   align-items: baseline;
-  gap: 7px;
-  margin: 23px 0 21px;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 var(--space-5);
 }
 
 .table-total strong {
@@ -415,14 +415,14 @@ watch(
 }
 
 .table-metric + .table-metric {
-  margin-top: 15px;
+  margin-top: var(--space-4);
 }
 
 .table-metric-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 7px;
+  margin-bottom: var(--space-2);
   color: var(--ink-soft);
   font-size: 12px;
 }
@@ -430,7 +430,7 @@ watch(
 .table-metric-label span {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .tone-dot {
@@ -474,7 +474,7 @@ watch(
 .dish-ranking {
   display: grid;
   gap: 0;
-  margin: 18px 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -482,8 +482,8 @@ watch(
 .dish-ranking li {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 11px 0;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--paper);
 }
 
@@ -526,8 +526,8 @@ watch(
 }
 
 .empty-note {
-  margin-top: 21px;
-  padding: 20px 16px;
+  margin-top: var(--space-5);
+  padding: var(--space-5) var(--space-4);
   border: 1px dashed var(--line);
   border-radius: 10px;
   color: var(--ink-muted);
@@ -536,7 +536,7 @@ watch(
 }
 
 .loading-panel {
-  padding: 50px 20px;
+  padding: var(--space-9) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 14px;
   color: var(--ink-muted);

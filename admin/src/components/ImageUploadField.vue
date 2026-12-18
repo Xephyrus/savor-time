@@ -100,14 +100,14 @@ function clearImage() {
 <style scoped>
 .image-upload-field {
   display: grid;
-  gap: 10px;
+  gap: var(--space-2);
   width: 100%;
 }
 
 .preview-row {
   display: flex;
   align-items: flex-end;
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 .preview-box {
@@ -135,7 +135,7 @@ function clearImage() {
 .preview-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .field-hint {

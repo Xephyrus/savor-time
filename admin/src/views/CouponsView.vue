@@ -413,14 +413,14 @@ watch(
 <style scoped>
 .coupons-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -432,7 +432,7 @@ watch(
 
 .heading-desc {
   max-width: 700px;
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
@@ -440,14 +440,14 @@ watch(
 
 .heading-tools {
   display: flex;
-  gap: 9px;
+  gap: var(--space-2);
 }
 
 .filter-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: var(--space-4);
 }
 
 .total-note {
@@ -458,7 +458,7 @@ watch(
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -468,14 +468,14 @@ watch(
 
 .coupon-list {
   display: grid;
-  gap: 13px;
+  gap: var(--space-3);
 }
 
 .coupon-card {
   display: flex;
   align-items: center;
-  gap: 19px;
-  padding: 18px 21px;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--line);
   border-radius: 15px;
   background: rgba(255, 253, 249, 0.94);
@@ -491,8 +491,8 @@ watch(
   width: 112px;
   flex: 0 0 auto;
   justify-items: center;
-  gap: 4px;
-  padding: 15px 10px;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-2);
   border-right: 1px dashed var(--line);
   color: var(--danger);
 }
@@ -514,14 +514,14 @@ watch(
   display: grid;
   min-width: 0;
   flex: 1;
-  gap: 9px;
+  gap: var(--space-2);
 }
 
 .coupon-title-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .coupon-title-row h3 {
@@ -533,7 +533,7 @@ watch(
 
 .type-tag,
 .status-pill {
-  padding: 3px 7px;
+  padding: 3px var(--space-2);
   border-radius: 5px;
   font-size: var(--text-xs);
 }
@@ -556,7 +556,7 @@ watch(
 .coupon-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px 15px;
+  gap: var(--space-1) var(--space-4);
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
@@ -565,7 +565,7 @@ watch(
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-2);
 }
 
 .list-shell {
@@ -590,8 +590,8 @@ watch(
   min-height: 280px;
   align-content: center;
   justify-items: center;
-  gap: 9px;
-  padding: 64px 20px;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 15px;
   color: var(--ink-muted);
@@ -623,7 +623,7 @@ watch(
 
 .form-row {
   display: grid;
-  gap: 13px;
+  gap: var(--space-3);
 }
 
 .form-row.three {
@@ -636,7 +636,7 @@ watch(
 
 .form-hint {
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   border-left: 2px solid var(--accent);
   border-radius: 0 7px 7px 0;
   color: var(--ink-soft);

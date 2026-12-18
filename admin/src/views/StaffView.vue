@@ -337,14 +337,14 @@ watch(
 <style scoped>
 .staff-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -355,7 +355,7 @@ watch(
 }
 
 .heading-desc {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
@@ -363,12 +363,12 @@ watch(
 
 .heading-tools {
   display: flex;
-  gap: 9px;
+  gap: var(--space-2);
 }
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -379,8 +379,8 @@ watch(
 .info-strip {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 13px 16px;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 11px;
   color: var(--ink-soft);
@@ -406,15 +406,15 @@ watch(
 
 .staff-list {
   display: grid;
-  gap: 13px;
+  gap: var(--space-3);
 }
 
 .staff-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 18px 21px;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--line);
   border-radius: 15px;
   background: rgba(255, 253, 249, 0.94);
@@ -425,7 +425,7 @@ watch(
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 13px;
+  gap: var(--space-3);
 }
 
 .avatar {
@@ -445,7 +445,7 @@ watch(
 .person-copy {
   display: grid;
   min-width: 0;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .person-copy strong {
@@ -457,8 +457,8 @@ watch(
 }
 
 .person-copy strong em {
-  margin-left: 5px;
-  padding: 2px 5px;
+  margin-left: var(--space-1);
+  padding: 2px var(--space-1);
   border-radius: 4px;
   color: var(--brand-dark);
   background: var(--accent-soft);
@@ -480,13 +480,13 @@ watch(
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .control {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-2);
   color: var(--ink-muted);
   font-size: var(--text-xs);
   white-space: nowrap;
@@ -499,8 +499,8 @@ watch(
 .state-panel {
   display: grid;
   justify-items: center;
-  gap: 9px;
-  padding: 64px 20px;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 15px;
   color: var(--ink-muted);
@@ -531,13 +531,13 @@ watch(
 
 .form-row {
   display: grid;
-  gap: 13px;
+  gap: var(--space-3);
   grid-template-columns: 1fr 1fr;
 }
 
 .role-hint {
-  margin: 0 0 10px;
-  padding: 9px 11px;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
   color: var(--accent-dark);
@@ -569,7 +569,7 @@ watch(
   }
 
   .info-strong {
-    margin-left: 16px;
+    margin-left: var(--space-4);
   }
 }
 

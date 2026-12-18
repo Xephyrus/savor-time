@@ -139,10 +139,10 @@ async function submit() {
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  padding: 46px 56px 40px;
+  padding: var(--space-9) var(--space-9) var(--space-8);
   color: var(--on-dark);
   background:
-    radial-gradient(circle at 82% 76%, rgba(201, 120, 44, 0.28), transparent 34%),
+  radial-gradient(circle at 82% 76%, rgba(180, 83, 9, 0.22), transparent 34%),
     linear-gradient(145deg, var(--sidebar) 0%, var(--brand-dark) 48%, var(--brand) 100%);
 }
 
@@ -173,7 +173,7 @@ async function submit() {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: var(--space-3);
 }
 
 .brand-mark {
@@ -205,11 +205,11 @@ async function submit() {
   position: relative;
   z-index: 1;
   max-width: 590px;
-  margin: 80px 0 auto;
+  margin: var(--space-11) 0 auto;
 }
 
 .art-kicker {
-  margin: 0 0 24px;
+  margin: 0 0 var(--space-6);
   color: var(--on-dark-accent);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
@@ -227,7 +227,7 @@ async function submit() {
 
 .art-desc {
   max-width: 390px;
-  margin: 28px 0 0;
+  margin: var(--space-6) 0 0;
   color: var(--on-dark-muted);
   font-size: 15px;
   line-height: 1.9;
@@ -264,7 +264,7 @@ async function submit() {
 }
 
 .art-stamp small {
-  margin-top: 5px;
+  margin-top: var(--space-1);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   line-height: 1.2;
@@ -286,7 +286,7 @@ async function submit() {
   display: grid;
   min-height: 100vh;
   place-items: center;
-  padding: 40px;
+  padding: var(--space-8);
 }
 
 .login-card {
@@ -302,26 +302,26 @@ async function submit() {
 }
 
 .login-desc {
-  margin: 12px 0 32px;
+  margin: var(--space-3) 0 var(--space-7);
   color: var(--ink-soft);
   font-size: var(--text-md);
 }
 
 .login-form {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .field {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--ink-soft);
   font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .field :deep(.el-input__wrapper) {
-  padding: 2px 15px;
+  padding: 2px var(--space-4);
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line) inset;
@@ -333,7 +333,7 @@ async function submit() {
 
 .login-error {
   margin: -4px 0 0;
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid color-mix(in srgb, var(--danger) 28%, white);
   border-radius: var(--radius-sm);
   color: var(--danger);
@@ -350,14 +350,14 @@ async function submit() {
 }
 
 .login-hint {
-  margin: 24px 0 0;
+  margin: var(--space-6) 0 0;
   color: var(--ink-muted);
   font-size: var(--text-xs);
   line-height: 1.8;
 }
 
 .login-hint code {
-  padding: 2px 5px;
+  padding: 2px var(--space-1);
   border-radius: 4px;
   color: var(--brand-dark);
   background: var(--brand-soft);
@@ -372,11 +372,11 @@ async function submit() {
 
   .login-art {
     min-height: 270px;
-    padding: 28px 28px 26px;
+    padding: var(--space-6) var(--space-6) var(--space-6);
   }
 
   .art-copy {
-    margin: 36px 0 0;
+    margin: var(--space-7) 0 0;
   }
 
   .art-copy h1 {
@@ -391,7 +391,7 @@ async function submit() {
 
   .login-panel {
     min-height: auto;
-    padding: 36px 26px 48px;
+    padding: var(--space-7) var(--space-6) var(--space-9);
   }
 }
 </style>

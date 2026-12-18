@@ -805,14 +805,14 @@ watch(
 <style scoped>
 .menu-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -823,14 +823,14 @@ watch(
 }
 
 .heading-desc {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
 }
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -841,7 +841,7 @@ watch(
 .menu-layout {
   display: grid;
   align-items: start;
-  gap: 22px;
+  gap: var(--space-5);
   grid-template-columns: minmax(230px, 250px) minmax(0, 1fr);
 }
 
@@ -857,8 +857,8 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 16px 16px 12px;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 
@@ -875,16 +875,16 @@ watch(
 
 .category-list {
   display: grid;
-  gap: 4px;
-  padding: 9px;
+  gap: var(--space-1);
+  padding: var(--space-2);
 }
 
 .category-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
-  padding: 11px 10px;
+  padding: var(--space-3) var(--space-2);
   border: 0;
   border-radius: 9px;
   color: var(--ink-soft);
@@ -926,7 +926,7 @@ watch(
 }
 
 .category-main small {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
@@ -953,23 +953,23 @@ watch(
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 15px;
-  padding: 0 2px 14px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: 0 2px var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 
 .dish-area-head h3 {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-2);
   margin: 0;
   font-family: var(--font-sans);
   font-size: 24px;
 }
 
 .off-tag {
-  padding: 3px 6px;
+  padding: 3px var(--space-1);
   border-radius: 4px;
   color: var(--ink-muted);
   background: var(--paper);
@@ -983,7 +983,7 @@ watch(
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .category-actions :deep(.el-button + .el-button) {
@@ -992,7 +992,7 @@ watch(
 
 .dish-grid {
   display: grid;
-  gap: 14px;
+  gap: var(--space-3);
   grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
 }
 
@@ -1000,7 +1000,7 @@ watch(
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding: 18px 18px 15px;
+  padding: var(--space-4) var(--space-4) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 14px;
   background: rgba(255, 253, 249, 0.94);
@@ -1015,7 +1015,23 @@ watch(
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
+}
+
+.dish-title-block {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dish-thumb {
+  width: 64px;
+  height: 64px;
+  max-width: 64px;
+  flex: 0 0 64px;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
 .dish-title {
@@ -1037,12 +1053,12 @@ watch(
 .dish-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 8px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .badge {
-  padding: 3px 6px;
+  padding: 3px var(--space-1);
   border-radius: 4px;
   font-size: var(--text-xs);
   line-height: 1.2;
@@ -1077,7 +1093,7 @@ watch(
 
 .dish-desc {
   min-height: 20px;
-  margin: 11px 0 0;
+  margin: var(--space-3) 0 0;
   color: var(--ink-muted);
   font-size: 12px;
   line-height: 1.65;
@@ -1085,9 +1101,9 @@ watch(
 
 .sku-list {
   display: grid;
-  gap: 7px;
-  margin-top: 13px;
-  padding-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px dashed var(--line);
 }
 
@@ -1095,8 +1111,8 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border-radius: 8px;
   background: var(--paper);
 }
@@ -1136,15 +1152,15 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: var(--space-3);
 }
 
 .dish-foot-actions {
   display: flex;
   flex: 0 0 auto;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .dish-foot :deep(.el-button + .el-button) {
@@ -1154,8 +1170,8 @@ watch(
 .state-panel {
   display: grid;
   justify-items: center;
-  gap: 9px;
-  padding: 52px 20px;
+  gap: var(--space-2);
+  padding: var(--space-9) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 15px;
   color: var(--ink-muted);
@@ -1165,7 +1181,7 @@ watch(
 }
 
 .state-panel.large {
-  padding: 78px 20px;
+  padding: var(--space-11) var(--space-5);
 }
 
 .dish-empty {
@@ -1174,7 +1190,7 @@ watch(
   min-height: 250px;
   margin-inline: auto;
   align-content: center;
-  padding: 32px 24px;
+  padding: var(--space-7) var(--space-6);
   border-style: solid;
   background:
     radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--accent-soft) 70%, transparent), transparent 62%),
@@ -1213,7 +1229,7 @@ watch(
 
 .form-row {
   display: grid;
-  gap: 13px;
+  gap: var(--space-3);
 }
 
 .form-row.two {
@@ -1227,13 +1243,13 @@ watch(
 
 .switch-pair {
   display: grid;
-  gap: 10px;
+  gap: var(--space-2);
   grid-template-columns: 1fr 1fr;
 }
 
 .form-note {
-  margin: 3px 0 13px;
-  padding: 9px 11px;
+  margin: 3px 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
   color: var(--accent-dark);
@@ -1243,11 +1259,11 @@ watch(
 }
 
 .edit-form :deep(.el-form-item) {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
 }
 
 .edit-form :deep(.el-form-item__label) {
-  padding-bottom: 5px;
+  padding-bottom: var(--space-1);
   color: var(--ink-soft);
   font-size: 12px;
   line-height: 1.3;
@@ -1270,7 +1286,7 @@ watch(
     display: flex;
     width: max-content;
     min-width: 100%;
-    padding: 0 10px 10px;
+    padding: 0 var(--space-2) var(--space-2);
   }
 
   .category-item {

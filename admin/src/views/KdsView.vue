@@ -209,14 +209,14 @@ onBeforeUnmount(() => {
 <style scoped>
 .kds-page {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .page-heading h2 {
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
 }
 
 .heading-desc {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .updated-note {
@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
 
 .error-box {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--brand-dark);
@@ -260,13 +260,13 @@ onBeforeUnmount(() => {
 .kds-columns {
   display: grid;
   align-items: start;
-  gap: 15px;
+  gap: var(--space-4);
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .kds-column {
   min-width: 0;
-  padding: 17px 15px 15px;
+  padding: var(--space-4) var(--space-4) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 16px;
   background: color-mix(in srgb, var(--paper) 80%, var(--brand-soft));
@@ -286,14 +286,14 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: 3px 4px 14px;
+  gap: var(--space-3);
+  padding: 3px var(--space-1) var(--space-3);
 }
 
 .column-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 21px;
@@ -317,7 +317,7 @@ onBeforeUnmount(() => {
 
 .column-hint {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--space-1);
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
 }
 
 .column-empty {
-  padding: 30px 12px;
+  padding: var(--space-7) var(--space-3);
   border: 1px dashed var(--line);
   border-radius: 11px;
   color: var(--ink-muted);
@@ -359,8 +359,8 @@ onBeforeUnmount(() => {
 
 .column-list {
   display: grid;
-  gap: 11px;
-  padding-right: 4px;
+  gap: var(--space-3);
+  padding-right: var(--space-1);
 }
 
 .kds-card-enter-active,
@@ -374,7 +374,7 @@ onBeforeUnmount(() => {
 }
 
 .kds-card {
-  padding: 15px 15px 12px;
+  padding: var(--space-4) var(--space-4) var(--space-3);
   border: 1px solid var(--line);
   border-radius: 13px;
   background: var(--surface);
@@ -385,13 +385,13 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 9px;
+  gap: var(--space-2);
 }
 
 .card-id {
   display: grid;
   min-width: 0;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .card-type {
@@ -409,7 +409,7 @@ onBeforeUnmount(() => {
 
 .pickup-code {
   flex: 0 0 auto;
-  padding: 4px 7px;
+  padding: var(--space-1) var(--space-2);
   border-radius: 6px;
   color: var(--danger);
   background: var(--accent-soft);
@@ -422,17 +422,17 @@ onBeforeUnmount(() => {
 .card-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 11px;
-  margin-top: 9px;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
 
 .kds-items {
   display: grid;
-  gap: 7px;
-  margin: 12px 0 0;
-  padding: 11px 0 0;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) 0 0;
   border-top: 1px dashed var(--line);
   list-style: none;
 }
@@ -440,7 +440,7 @@ onBeforeUnmount(() => {
 .kds-items li {
   display: grid;
   align-items: baseline;
-  gap: 2px 8px;
+  gap: 2px var(--space-2);
   grid-template-columns: minmax(0, 1fr) auto auto;
 }
 
@@ -462,8 +462,8 @@ onBeforeUnmount(() => {
 }
 
 .kds-remark {
-  margin: 12px 0 0;
-  padding: 8px 9px;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-2);
   border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
   color: var(--ink-soft);
@@ -476,8 +476,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .card-foot :deep(.el-button) {
@@ -492,7 +492,7 @@ onBeforeUnmount(() => {
 }
 
 .state-panel {
-  padding: 60px 20px;
+  padding: var(--space-10) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: 15px;
   color: var(--ink-muted);
@@ -514,7 +514,7 @@ onBeforeUnmount(() => {
   }
 
   .column-empty {
-    padding: 17px 12px;
+    padding: var(--space-4) var(--space-3);
   }
 }
 
