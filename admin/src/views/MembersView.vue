@@ -1,6 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import {
+  ElAvatar,
+  ElButton,
+  ElDialog,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElInputNumber,
+  ElMessage,
+  ElPagination,
+  ElScrollbar,
+  ElTable,
+  ElTableColumn,
+} from 'element-plus'
 import { adjustStoreStoredValue, fetchStoreMembers } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -63,7 +76,8 @@ function resetSearch() {
   void load()
 }
 
-function openAdjust(member: StoreMember) {
+function openAdjust(rawMember: unknown) {
+  const member = rawMember as StoreMember
   editingMember.value = member
   amountYuan.value = 500
   remark.value = ''
@@ -115,7 +129,8 @@ function changePage(nextPage: number) {
   void load()
 }
 
-function memberName(member: StoreMember): string {
+function memberName(rawMember: unknown): string {
+  const member = rawMember as StoreMember
   return member.nickname || member.name || `会员 #${member.user_id}`
 }
 

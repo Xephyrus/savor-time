@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import {
+  ElButton,
+  ElDialog,
+  ElInput,
+  ElMessage,
+  ElPagination,
+  ElScrollbar,
+} from 'element-plus'
 import {
   closeStoreShift,
   fetchCurrentShift,
@@ -256,19 +263,21 @@ watch(
       :close-on-click-modal="false"
     >
       <template v-if="current && currentSummary">
-        <p class="dialog-hint">
-          本次当班共 {{ currentSummary.orders_count }} 笔支付订单，实收 {{ formatMoney(currentSummary.paid_amount) }}，
-          退款 {{ formatMoney(currentSummary.refund_amount) }}，净额 {{ formatMoney(currentSummary.net_amount) }}。
-          结束后会保存当班快照，不能再次修改。
-        </p>
-        <el-input
-          v-model="closingNote"
-          type="textarea"
-          :rows="4"
-          maxlength="255"
-          show-word-limit
-          placeholder="交班备注（选填，例如：现金已交接 / 下一班注意库存）"
-        />
+        <el-scrollbar class="dialog-body-scroll" max-height="60vh">
+          <p class="dialog-hint">
+            本次当班共 {{ currentSummary.orders_count }} 笔支付订单，实收 {{ formatMoney(currentSummary.paid_amount) }}，
+            退款 {{ formatMoney(currentSummary.refund_amount) }}，净额 {{ formatMoney(currentSummary.net_amount) }}。
+            结束后会保存当班快照，不能再次修改。
+          </p>
+          <el-input
+            v-model="closingNote"
+            type="textarea"
+            :rows="4"
+            maxlength="255"
+            show-word-limit
+            placeholder="交班备注（选填，例如：现金已交接 / 下一班注意库存）"
+          />
+        </el-scrollbar>
       </template>
       <template #footer>
         <el-button @click="closeDialogVisible = false">取消</el-button>
