@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ef7668fea833cbeca3ef154ccf50f59b",
+    "content-hash": "3b0f5e1362112a82210841534e684034",
     "packages": [
         {
             "name": "brick/math",
@@ -1501,16 +1501,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.14",
+            "version": "2.10.15",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "c71371e7c54f5b3c2b935d729ed0f61f3a74ea39"
+                "reference": "6834fd5fd833f721fdfe2786b91a06516a47acd9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/c71371e7c54f5b3c2b935d729ed0f61f3a74ea39",
-                "reference": "c71371e7c54f5b3c2b935d729ed0f61f3a74ea39",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/6834fd5fd833f721fdfe2786b91a06516a47acd9",
+                "reference": "6834fd5fd833f721fdfe2786b91a06516a47acd9",
                 "shasum": ""
             },
             "require": {
@@ -1600,8 +1600,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-17T13:36:52+00:00",
-            "published-time": "2026-12-17T13:42:52+00:00"
+            "time": "2026-12-18T04:09:16+00:00",
+            "published-time": "2026-12-18T04:16:28+00:00"
         },
         {
             "name": "league/config",
@@ -6335,16 +6335,16 @@
     "packages-dev": [
         {
             "name": "composer/semver",
-            "version": "3.6.1",
+            "version": "3.6.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/composer/semver.git",
-                "reference": "043e838aba4411bd027634927a363aede5cf6c0e"
+                "reference": "b3f93f75858c53e9f064d1eacc6a8a00949ea643"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/composer/semver/zipball/043e838aba4411bd027634927a363aede5cf6c0e",
-                "reference": "043e838aba4411bd027634927a363aede5cf6c0e",
+                "url": "https://api.github.com/repos/composer/semver/zipball/b3f93f75858c53e9f064d1eacc6a8a00949ea643",
+                "reference": "b3f93f75858c53e9f064d1eacc6a8a00949ea643",
                 "shasum": ""
             },
             "require": {
@@ -6396,7 +6396,7 @@
             "support": {
                 "irc": "ircs://irc.libera.chat:6697/composer",
                 "issues": "https://github.com/composer/semver/issues",
-                "source": "https://github.com/composer/semver/tree/3.6.1"
+                "source": "https://github.com/composer/semver/tree/3.6.2"
             },
             "funding": [
                 {
@@ -6408,8 +6408,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-14T15:35:00+00:00",
-            "published-time": "2026-12-14T15:37:02+00:00"
+            "time": "2026-12-15T21:34:37+00:00",
+            "published-time": "2026-12-15T21:35:17+00:00"
         },
         {
             "name": "fakerphp/faker",
@@ -6604,80 +6604,17 @@
             "published-time": "2026-06-16T10:52:40+00:00"
         },
         {
-            "name": "laravel/agent-detector",
-            "version": "v2.0.5",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/laravel/agent-detector.git",
-                "reference": "9e0d78ab6848d34f3ce5a438ca99ae082afd910a"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/laravel/agent-detector/zipball/9e0d78ab6848d34f3ce5a438ca99ae082afd910a",
-                "reference": "9e0d78ab6848d34f3ce5a438ca99ae082afd910a",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.2.0"
-            },
-            "require-dev": {
-                "laravel/pint": "^1.24.0",
-                "pestphp/pest": "^3.8.5|^4.1.0",
-                "pestphp/pest-plugin-type-coverage": "^3.0|^4.0.2",
-                "phpstan/phpstan": "^2.1.26",
-                "rector/rector": "^2.1.7",
-                "symfony/var-dumper": "^7.3.3"
-            },
-            "type": "library",
-            "autoload": {
-                "files": [
-                    "src/functions.php"
-                ],
-                "psr-4": {
-                    "Laravel\\AgentDetector\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Taylor Otwell",
-                    "email": "taylor@laravel.com"
-                }
-            ],
-            "description": "Detect if code is running in an AI agent or automated development environment",
-            "homepage": "https://github.com/laravel/agent-detector",
-            "keywords": [
-                "Agent",
-                "ai",
-                "automation",
-                "claude",
-                "cursor",
-                "detection",
-                "devin",
-                "php"
-            ],
-            "support": {
-                "issues": "https://github.com/laravel/agent-detector/issues",
-                "source": "https://github.com/laravel/agent-detector"
-            },
-            "time": "2026-10-20T16:40:29+00:00",
-            "published-time": "2026-10-20T16:41:46+00:00"
-        },
-        {
             "name": "laravel/boost",
-            "version": "v2.11.1",
+            "version": "v2.11.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/boost.git",
-                "reference": "2491c9258645fe0fa12bfafeb1e90d40b96341b9"
+                "reference": "df11f33496bb31fb6b452eb78550941c9208a3fc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/boost/zipball/2491c9258645fe0fa12bfafeb1e90d40b96341b9",
-                "reference": "2491c9258645fe0fa12bfafeb1e90d40b96341b9",
+                "url": "https://api.github.com/repos/laravel/boost/zipball/df11f33496bb31fb6b452eb78550941c9208a3fc",
+                "reference": "df11f33496bb31fb6b452eb78550941c9208a3fc",
                 "shasum": ""
             },
             "require": {
@@ -6732,8 +6669,8 @@
                 "issues": "https://github.com/laravel/boost/issues",
                 "source": "https://github.com/laravel/boost"
             },
-            "time": "2026-12-01T13:49:22+00:00",
-            "published-time": "2026-12-01T14:01:13+00:00"
+            "time": "2026-12-18T07:46:33+00:00",
+            "published-time": "2026-12-18T07:47:41+00:00"
         },
         {
             "name": "laravel/mcp",
@@ -6814,184 +6751,17 @@
             "published-time": "2026-12-10T17:37:10+00:00"
         },
         {
-            "name": "laravel/pail",
-            "version": "v1.3.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/laravel/pail.git",
-                "reference": "72d615ff1104717c1317c6d5d7eab679e43a0408"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/laravel/pail/zipball/72d615ff1104717c1317c6d5d7eab679e43a0408",
-                "reference": "72d615ff1104717c1317c6d5d7eab679e43a0408",
-                "shasum": ""
-            },
-            "require": {
-                "ext-mbstring": "*",
-                "illuminate/console": "^12.0|^13.0",
-                "illuminate/contracts": "^12.0|^13.0",
-                "illuminate/log": "^12.0|^13.0",
-                "illuminate/process": "^12.0|^13.0",
-                "illuminate/support": "^12.0|^13.0",
-                "nunomaduro/termwind": "^2.0",
-                "php": "^8.2",
-                "symfony/console": "^7.0|^8.0"
-            },
-            "require-dev": {
-                "laravel/framework": "^12.69|^13.30",
-                "laravel/pint": "^1.13",
-                "orchestra/testbench-core": "^10.8|^11.0",
-                "pestphp/pest": "^3.0|^4.0",
-                "pestphp/pest-plugin-type-coverage": "^3.0|^4.0",
-                "phpstan/phpstan": "^1.12.27",
-                "symfony/var-dumper": "^7.0|^8.0",
-                "symfony/yaml": "^7.0|^8.0"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Laravel\\Pail\\PailServiceProvider"
-                    ]
-                },
-                "branch-alias": {
-                    "dev-main": "1.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Laravel\\Pail\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Taylor Otwell",
-                    "email": "taylor@laravel.com"
-                },
-                {
-                    "name": "Nuno Maduro",
-                    "email": "enunomaduro@gmail.com"
-                }
-            ],
-            "description": "Easily delve into your Laravel application's log files directly from the command line.",
-            "homepage": "https://github.com/laravel/pail",
-            "keywords": [
-                "dev",
-                "laravel",
-                "logs",
-                "php",
-                "tail"
-            ],
-            "support": {
-                "issues": "https://github.com/laravel/pail/issues",
-                "source": "https://github.com/laravel/pail"
-            },
-            "time": "2026-11-09T14:56:19+00:00",
-            "published-time": "2026-11-10T16:07:50+00:00"
-        },
-        {
-            "name": "laravel/pao",
-            "version": "v1.1.6",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/laravel/pao.git",
-                "reference": "1266f9ccd0f97105983e9d88ffcedb844b8d4898"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/laravel/pao/zipball/1266f9ccd0f97105983e9d88ffcedb844b8d4898",
-                "reference": "1266f9ccd0f97105983e9d88ffcedb844b8d4898",
-                "shasum": ""
-            },
-            "require": {
-                "laravel/agent-detector": "^2.0.5",
-                "php": "^8.3"
-            },
-            "conflict": {
-                "laravel/framework": "<12.0.0",
-                "nunomaduro/collision": "<8.9.3",
-                "pestphp/pest": "<4.6.3 || >=6.0.0",
-                "phpunit/phpunit": "<12.5.23 || >=13.0.0 <13.1.7 || >=14.0.0"
-            },
-            "require-dev": {
-                "brianium/paratest": "^7.20.0",
-                "laravel/pint": "^1.32.3",
-                "orchestra/testbench": "^10.11.0 || ^11.3.0",
-                "pestphp/pest": "^4.7.8 || ^5.2.1",
-                "pestphp/pest-plugin-type-coverage": "^4.0.6 || ^5.0.2",
-                "phpstan/phpstan": "^2.3.7",
-                "rector/rector": "^2.8.5",
-                "symfony/process": "^7.4.13 || ^8.1.10",
-                "symfony/var-dumper": "^7.4.15 || ^8.1.10"
-            },
-            "type": "library",
-            "extra": {
-                "pest": {
-                    "plugins": [
-                        "Laravel\\Pao\\Drivers\\Pest\\Plugin"
-                    ]
-                },
-                "laravel": {
-                    "providers": [
-                        "Laravel\\Pao\\Laravel\\ServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "files": [
-                    "src/Autoload.php"
-                ],
-                "psr-4": {
-                    "Laravel\\Pao\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Taylor Otwell",
-                    "email": "taylor@laravel.com"
-                }
-            ],
-            "description": "Agent-optimized output for PHP testing tools",
-            "keywords": [
-                "Agent",
-                "PHPStan",
-                "ai",
-                "dev",
-                "paratest",
-                "pest",
-                "php",
-                "phpunit",
-                "rector",
-                "testing"
-            ],
-            "support": {
-                "issues": "https://github.com/laravel/pao/issues",
-                "source": "https://github.com/laravel/pao"
-            },
-            "time": "2026-11-19T13:50:51+00:00",
-            "published-time": "2026-11-19T13:55:50+00:00"
-        },
-        {
             "name": "laravel/pint",
-            "version": "v1.32.4",
+            "version": "v1.33.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/pint.git",
-                "reference": "a7a7150d8bad0bb8e8b15abd1e33ee27e234de3f"
+                "reference": "56b81ee527ee7478615b53ac5c344839f8a9f131"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/pint/zipball/a7a7150d8bad0bb8e8b15abd1e33ee27e234de3f",
-                "reference": "a7a7150d8bad0bb8e8b15abd1e33ee27e234de3f",
+                "url": "https://api.github.com/repos/laravel/pint/zipball/56b81ee527ee7478615b53ac5c344839f8a9f131",
+                "reference": "56b81ee527ee7478615b53ac5c344839f8a9f131",
                 "shasum": ""
             },
             "require": {
@@ -7002,9 +6772,9 @@
                 "php": "^8.3.0"
             },
             "require-dev": {
-                "composer/semver": "^3.6.1",
+                "composer/semver": "^3.6.2",
                 "friendsofphp/php-cs-fixer": "^3.95.33",
-                "illuminate/view": "^13.46.0",
+                "illuminate/view": "^13.47.0",
                 "larastan/larastan": "^3.16.0",
                 "laravel-zero/framework": "^13.1.0",
                 "laravel/agent-detector": "^2.0.5",
@@ -7048,21 +6818,21 @@
                 "issues": "https://github.com/laravel/pint/issues",
                 "source": "https://github.com/laravel/pint"
             },
-            "time": "2026-12-14T18:13:18+00:00",
-            "published-time": "2026-12-14T18:16:10+00:00"
+            "time": "2026-12-15T22:50:58+00:00",
+            "published-time": "2026-12-15T22:54:23+00:00"
         },
         {
             "name": "laravel/roster",
-            "version": "v1.1.0",
+            "version": "v1.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/roster.git",
-                "reference": "a6d44659dc4c3351cee8e3f67ad7dd488e92864e"
+                "reference": "d95d098cf99f1207d8c1243c350106609deff894"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/roster/zipball/a6d44659dc4c3351cee8e3f67ad7dd488e92864e",
-                "reference": "a6d44659dc4c3351cee8e3f67ad7dd488e92864e",
+                "url": "https://api.github.com/repos/laravel/roster/zipball/d95d098cf99f1207d8c1243c350106609deff894",
+                "reference": "d95d098cf99f1207d8c1243c350106609deff894",
                 "shasum": ""
             },
             "require": {
@@ -7111,8 +6881,8 @@
                 "issues": "https://github.com/laravel/roster/issues",
                 "source": "https://github.com/laravel/roster"
             },
-            "time": "2026-11-30T04:17:45+00:00",
-            "published-time": "2026-12-01T13:09:30+00:00"
+            "time": "2026-12-16T09:52:45+00:00",
+            "published-time": "2026-12-16T11:57:25+00:00"
         },
         {
             "name": "mockery/mockery",
@@ -7196,67 +6966,6 @@
             },
             "time": "2026-08-19T19:37:52+00:00",
             "published-time": "2026-08-19T19:38:57+00:00"
-        },
-        {
-            "name": "myclabs/deep-copy",
-            "version": "1.14.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/myclabs/DeepCopy.git",
-                "reference": "8680aa248f8e07bc8fb43f56f0f5fc77a0c96aae"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/myclabs/DeepCopy/zipball/8680aa248f8e07bc8fb43f56f0f5fc77a0c96aae",
-                "reference": "8680aa248f8e07bc8fb43f56f0f5fc77a0c96aae",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.0"
-            },
-            "conflict": {
-                "doctrine/collections": "<1.6.8",
-                "doctrine/common": "<2.13.3 || >=3 <3.2.2"
-            },
-            "require-dev": {
-                "doctrine/collections": "^1.6.8",
-                "doctrine/common": "^2.13.3 || ^3.2.2",
-                "phpspec/prophecy": "^1.10",
-                "phpunit/phpunit": "^7.5.20 || ^8.5.23 || ^9.5.13"
-            },
-            "type": "library",
-            "autoload": {
-                "files": [
-                    "src/DeepCopy/deep_copy.php"
-                ],
-                "psr-4": {
-                    "DeepCopy\\": "src/DeepCopy/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "description": "Create deep copies (clones) of your objects",
-            "keywords": [
-                "clone",
-                "copy",
-                "duplicate",
-                "object",
-                "object graph"
-            ],
-            "support": {
-                "issues": "https://github.com/myclabs/DeepCopy/issues",
-                "source": "https://github.com/myclabs/DeepCopy/tree/1.14.0"
-            },
-            "funding": [
-                {
-                    "url": "https://github.com/mnapoli",
-                    "type": "github"
-                }
-            ],
-            "time": "2026-08-11T10:17:44+00:00",
-            "published-time": "2026-08-11T10:29:20+00:00"
         },
         {
             "name": "nunomaduro/collision",
@@ -7357,16 +7066,16 @@
         },
         {
             "name": "orchestra/sidekick",
-            "version": "v1.2.23",
+            "version": "v1.2.24",
             "source": {
                 "type": "git",
                 "url": "https://github.com/orchestral/sidekick.git",
-                "reference": "cbdfe583afc069be2ca6790489e9dda007d14d00"
+                "reference": "0966b41575bb37dcf56ef2e41a83d9c73d7461a7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/orchestral/sidekick/zipball/cbdfe583afc069be2ca6790489e9dda007d14d00",
-                "reference": "cbdfe583afc069be2ca6790489e9dda007d14d00",
+                "url": "https://api.github.com/repos/orchestral/sidekick/zipball/0966b41575bb37dcf56ef2e41a83d9c73d7461a7",
+                "reference": "0966b41575bb37dcf56ef2e41a83d9c73d7461a7",
                 "shasum": ""
             },
             "require": {
@@ -7410,10 +7119,10 @@
             "description": "Packages Toolkit Utilities and Helpers for Laravel",
             "support": {
                 "issues": "https://github.com/orchestral/sidekick/issues",
-                "source": "https://github.com/orchestral/sidekick/tree/v1.2.23"
+                "source": "https://github.com/orchestral/sidekick/tree/v1.2.24"
             },
-            "time": "2026-09-29T13:27:26+00:00",
-            "published-time": "2026-09-29T13:36:25+00:00"
+            "time": "2026-12-17T07:13:39+00:00",
+            "published-time": "2026-12-17T07:14:49+00:00"
         },
         {
             "name": "phar-io/manifest",
@@ -7537,33 +7246,33 @@
         },
         {
             "name": "phpunit/php-code-coverage",
-            "version": "12.5.8",
+            "version": "12.5.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "7440368d94738d54f2c1de24dbd3871793bbb0dd"
+                "reference": "4eb46f07d1bb05e3823d75f901a43ba003a3d21e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/7440368d94738d54f2c1de24dbd3871793bbb0dd",
-                "reference": "7440368d94738d54f2c1de24dbd3871793bbb0dd",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/4eb46f07d1bb05e3823d75f901a43ba003a3d21e",
+                "reference": "4eb46f07d1bb05e3823d75f901a43ba003a3d21e",
                 "shasum": ""
             },
             "require": {
                 "ext-dom": "*",
                 "ext-libxml": "*",
                 "ext-xmlwriter": "*",
-                "nikic/php-parser": "^5.9.0",
+                "nikic/php-parser": "^5.10.0",
                 "php": ">=8.3",
                 "phpunit/php-text-template": "^5.0.1",
-                "sebastian/complexity": "^5.0",
+                "sebastian/complexity": "^5.0.1",
                 "sebastian/environment": "^8.1.2",
                 "sebastian/lines-of-code": "^4.0.1",
-                "sebastian/version": "^6.0",
+                "sebastian/version": "^6.0.2",
                 "theseer/tokenizer": "^2.0.1"
             },
             "require-dev": {
-                "phpunit/phpunit": "^12.5.37"
+                "phpunit/phpunit": "^12.5.48"
             },
             "suggest": {
                 "ext-pcov": "PHP extension that provides line coverage",
@@ -7601,7 +7310,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/php-code-coverage/issues",
                 "security": "https://github.com/sebastianbergmann/php-code-coverage/security/policy",
-                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/12.5.8"
+                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/12.5.10"
             },
             "funding": [
                 {
@@ -7615,14 +7324,10 @@
                 {
                     "url": "https://thanks.dev/u/gh/sebastianbergmann",
                     "type": "thanks_dev"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/phpunit/php-code-coverage",
-                    "type": "tidelift"
                 }
             ],
-            "time": "2026-10-03T14:03:50+00:00",
-            "published-time": "2026-10-03T14:04:33+00:00"
+            "time": "2026-12-16T08:45:55+00:00",
+            "published-time": "2026-12-16T08:50:19+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
@@ -7899,16 +7604,16 @@
         },
         {
             "name": "phpunit/phpunit",
-            "version": "12.5.48",
+            "version": "12.5.50",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpunit.git",
-                "reference": "6f479ab46541b693771345c3ffeebf9292dae37a"
+                "reference": "f8fe9769e32df4a357c7c70a97c79907f41177b4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/6f479ab46541b693771345c3ffeebf9292dae37a",
-                "reference": "6f479ab46541b693771345c3ffeebf9292dae37a",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/f8fe9769e32df4a357c7c70a97c79907f41177b4",
+                "reference": "f8fe9769e32df4a357c7c70a97c79907f41177b4",
                 "shasum": ""
             },
             "require": {
@@ -7918,17 +7623,16 @@
                 "ext-libxml": "*",
                 "ext-mbstring": "*",
                 "ext-xmlwriter": "*",
-                "myclabs/deep-copy": "^1.14.0",
                 "phar-io/manifest": "^2.0.4",
                 "phar-io/version": "^3.2.1",
                 "php": ">=8.3",
-                "phpunit/php-code-coverage": "^12.5.8",
+                "phpunit/php-code-coverage": "^12.5.10",
                 "phpunit/php-file-iterator": "^6.0.2",
                 "phpunit/php-invoker": "^6.0.0",
                 "phpunit/php-text-template": "^5.0.1",
                 "phpunit/php-timer": "^8.0.0",
                 "sebastian/cli-parser": "^4.2.1",
-                "sebastian/comparator": "^7.1.8",
+                "sebastian/comparator": "^7.1.9",
                 "sebastian/diff": "^7.0.1",
                 "sebastian/environment": "^8.1.2",
                 "sebastian/exporter": "^7.0.3",
@@ -7977,7 +7681,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpunit/issues",
                 "security": "https://github.com/sebastianbergmann/phpunit/security/policy",
-                "source": "https://github.com/sebastianbergmann/phpunit/tree/12.5.48"
+                "source": "https://github.com/sebastianbergmann/phpunit/tree/12.5.50"
             },
             "funding": [
                 {
@@ -7985,8 +7689,8 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-12-08T13:04:50+00:00",
-            "published-time": "2026-12-08T13:06:53+00:00"
+            "time": "2026-12-16T08:54:14+00:00",
+            "published-time": "2026-12-16T08:57:12+00:00"
         },
         {
             "name": "sebastian/cli-parser",
@@ -9074,16 +8778,16 @@
         },
         {
             "name": "symfony/yaml",
-            "version": "v8.2.1",
+            "version": "v8.2.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/yaml.git",
-                "reference": "2b59d67f959434da4d8bccd575d0d8eab5ffa74c"
+                "reference": "0125834befd5ec35e087c7b4df9d4181a4837149"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/yaml/zipball/2b59d67f959434da4d8bccd575d0d8eab5ffa74c",
-                "reference": "2b59d67f959434da4d8bccd575d0d8eab5ffa74c",
+                "url": "https://api.github.com/repos/symfony/yaml/zipball/0125834befd5ec35e087c7b4df9d4181a4837149",
+                "reference": "0125834befd5ec35e087c7b4df9d4181a4837149",
                 "shasum": ""
             },
             "require": {
@@ -9127,7 +8831,7 @@
             "description": "Loads and dumps YAML files",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/yaml/tree/v8.2.1"
+                "source": "https://github.com/symfony/yaml/tree/v8.2.2"
             },
             "funding": [
                 {
@@ -9147,8 +8851,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T11:05:09+00:00",
-            "published-time": "2026-12-10T12:19:52+00:00"
+            "time": "2026-12-16T07:52:44+00:00",
+            "published-time": "2026-12-16T08:39:52+00:00"
         },
         {
             "name": "theseer/tokenizer",

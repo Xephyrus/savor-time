@@ -86,7 +86,68 @@ $result = DB::transaction(
 
 参考：`api/app/Services/Orders/OrderService.php`。
 
-## 4. 相关文件
+## 4. 分页：`getCollection()` 与 LengthAwarePaginator
+
+`Illuminate\Contracts\Pagination\LengthAwarePaginator` **没有** `getCollection()`。语言服务在变量被标成 Contracts 接口时会报 **PHP0418**（unknown method），尽管运行时 `paginate()` 返回的具体类有该方法。
+
+### 规则
+
+- 需要调用 `getCollection()` / `through()` 等具体类方法时，类型使用 **`Illuminate\Pagination\LengthAwarePaginator`**（具体类），不要用 Contracts 接口。
+- 若只调用接口上已有的方法（`items()`、`total()`、`currentPage()`、`perPage()` 等），可用 Contracts，或继续用具体类保持一致。
+- `map` 回调参数仍用 `mixed` + `Type::as(...)`，与 §2 相同。
+
+### 示例
+
+```php
+use App\Support\Type;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+/** @var LengthAwarePaginator<int, OrderReview> $paginator */
+$paginator = $query->orderByDesc('id')->paginate($perPage);
+
+return [
+    'items' => $paginator->getCollection()
+        ->map(fn (mixed $review): array => $this->present(Type::as($review, OrderReview::class)))
+        ->values()
+        ->all(),
+    'total' => $paginator->total(),
+];
+```
+
+```php
+// ❌ Contracts 接口上没有 getCollection()
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+```
+
+## 5. 本地文件 URL：勿对 Filesystem 合约调用 `url()`
+
+`Storage::disk(...)` 的静态返回类型是 `Illuminate\Contracts\Filesystem\Filesystem`，该合约 **没有** `url()`（`url()` 在 `FilesystemAdapter` 上）。直接 `Storage::disk('public')->url($path)` 会触发 **PHP0418**。
+
+### 规则
+
+- **public disk 对外 URL**：用 `APP_URL` + `/storage/` + 相对路径拼绝对地址，不要依赖 `Filesystem::url()`。
+- 落盘仍用 `UploadedFile::storeAs(..., 'public')` 或 `Storage::disk('public')->put(...)`。
+- 返回给前端的图片地址须为绝对 URL，以满足现有 `url` 校验（如 `cover_url` / `banner_url`）。
+
+### 示例
+
+```php
+$path = $file->storeAs($directory, $filename, 'public');
+
+return [
+    'url' => rtrim((string) config('app.url'), '/').'/storage/'.ltrim($path, '/'),
+    'path' => $path,
+];
+```
+
+```php
+// ❌ 语言服务按 Contracts\Filesystem 推断，无 url()
+Storage::disk('public')->url($path);
+```
+
+本地与生产需执行 `php artisan storage:link`，使 `/storage/...` 可访问。
+
+## 6. 相关文件
 
 | 约定 | 参考实现 |
 | --- | --- |
@@ -94,3 +155,5 @@ $result = DB::transaction(
 | 持久化用的 `$now` | `api/app/Services/Orders/OrderService.php`、`PaymentService.php` |
 | Collection map 收窄 | `api/app/Support/Type.php` 及各 Service 的 `map` 用法 |
 | 拆分过大事务方法 | `api/app/Services/Orders/OrderService.php` |
+| 分页 `getCollection()` | `api/app/Services/Reviews/ReviewService.php` |
+| public disk 绝对 URL | `api/app/Services/Uploads/StoreUploadService.php` |

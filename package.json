@@ -14,12 +14,7 @@
     "build:uniapp": "pnpm --filter @savor-time/uniapp build",
     "build:uniapp:h5": "pnpm --filter @savor-time/uniapp build:h5",
     "typecheck": "pnpm -r typecheck",
-    "brand:admin": "node scripts/generate-admin-brand-assets.mjs",
     "api:serve": "cd api && php artisan serve --host=0.0.0.0 --port=8000",
     "api:test": "cd api && php artisan test"
-  },
-  "devDependencies": {
-    "png-to-ico": "^3.0.2",
-    "sharp": "^0.35.6"
   }
 }

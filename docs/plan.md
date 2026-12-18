@@ -41,7 +41,7 @@
 
 UI 组件库建议：
 
-- 小程序端：**Wot Design Uni** 或 **uView Plus**（Vue3 支持好、餐饮常用组件齐全）
+- 小程序端：自研 `SavorIcon` + UniApp 原生组件（不再依赖 Wot Design / uView）
 - 后台：**Element Plus / Naive UI**
 
 ### 2. 后端技术栈（按本机新版环境修订）

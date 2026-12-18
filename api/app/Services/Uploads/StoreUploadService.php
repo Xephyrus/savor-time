@@ -8,7 +8,6 @@ use App\Enums\StorePermission;
 use App\Models\User;
 use App\Services\Admin\StoreAccessService;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 final class StoreUploadService
@@ -31,13 +30,9 @@ final class StoreUploadService
         $directory = sprintf('uploads/%d/%s/%s', $storeId, $purpose, now()->format('Ymd'));
         $filename = Str::uuid()->toString().'.'.$extension;
         $path = $file->storeAs($directory, $filename, 'public');
-        $relativeUrl = Storage::disk('public')->url($path);
-        $url = str_starts_with($relativeUrl, 'http://') || str_starts_with($relativeUrl, 'https://')
-            ? $relativeUrl
-            : rtrim((string) config('app.url'), '/').'/'.ltrim($relativeUrl, '/');
 
         return [
-            'url' => $url,
+            'url' => rtrim((string) config('app.url'), '/').'/storage/'.ltrim($path, '/'),
             'path' => $path,
             'purpose' => $purpose,
         ];

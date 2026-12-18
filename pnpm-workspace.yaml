@@ -57,7 +57,6 @@ overrides:
   '@vue/compiler-sfc@3.4.21': '3.4.38'
   '@vue/compiler-ssr@3.4.21': '3.4.38'
   '@vue/server-renderer@3.4.21': '3.4.38'
-  '@intlify/core-base@9.1.9': '9.14.5'
   '@babel/core@7.25.2': '7.29.20'
   adm-zip@0.5.16: '0.6.1'
   esbuild@0.20.2: '0.25.12'

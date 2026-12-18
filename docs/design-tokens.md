@@ -103,7 +103,7 @@
 - 跨页面公共样式（页面标题 / 空态 / 表单 / 分页 / 指标卡等）：[`admin/src/styles/shared.css`](../admin/src/styles/shared.css)
 - 全局引入：[`admin/src/style.css`](../admin/src/style.css)（在 Element 默认 CSS 之后加载）
 - 图标：`@element-plus/icons-vue`（侧栏 / 空态 / 箭头 / 星级；禁止用字符冒充图标）
-- 品牌图：源文件 `assets/brand.png`；后台 favicon / apple-touch / 侧栏标运行 `pnpm brand:admin` 写入 `admin/public/`
+- 品牌图：源文件 `assets/brand.png`；后台 favicon / apple-touch / 侧栏标已提交于 `admin/public/`
 - 元主题色：`admin/index.html` 与 `admin/public/site.webmanifest` 使用 `#3452b8`
 - UI 规范：[`docs/ui-guidelines.md`](ui-guidelines.md)
 

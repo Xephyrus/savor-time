@@ -28,18 +28,18 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 | 模块 | 目录 | 已落地的选型 |
 | --- | --- | --- |
 | REST API | `api/` | PHP 8.5.14、Laravel 13、MySQL、Redis、Predis 3.8、PHPUnit 12、Laravel Pint、Laravel Boost |
-| 顾客端 / 商家端小程序 | `uniapp/` | UniApp（Vue 3.4.38 + TypeScript 6.0 + Vite 6.4.6 + Pinia 2.2.4）、Wot Design Uni |
+| 顾客端 / 商家端小程序 | `uniapp/` | UniApp（Vue 3.4.38 + TypeScript 6.0 + Vite 6.4.6 + Pinia 2.2.4）、自研 `SavorIcon` |
 | 平台管理后台 | `admin/` | Vue 3.5 + TypeScript 6 + Vite 8.4 + Pinia 4 + Vue Router 4 + Element Plus 2.14 + `@element-plus/icons-vue` + Axios |
-| 前端工作区 | 根目录 | pnpm workspace（含 `brand:admin` 品牌图标生成） |
+| 前端工作区 | 根目录 | pnpm workspace（`admin` + `uniapp`） |
 
 版本选择说明：
 
 - Laravel 13 是规划文档允许的选型之一，当前 PHP 8.5 环境可正常运行；`api/composer.json` 把 Composer 平台 PHP 固定为 `8.5.14`，避免本地解析出偏离生产基线的依赖。
-- UniApp 使用官方 `vue3` tag 上当前的 `@dcloudio/* 3.0.0-5030920261208003`（2026-12-08 构建）；其内部编译器仍锁定 Vue 3.4.21、`@vue/*` 3.4.21 与 `vite` 5.2.8 peer 声明。项目已升级至 Vue 3.4.38（3.4 最新补丁）、TypeScript 6.0.3、`vue-tsc` 3.4.2、`@vue/tsconfig` 0.9.1、Pinia 2.2.4、vue-i18n 11.5.1。
+- UniApp 使用官方 `vue3` tag 上当前的 `@dcloudio/* 3.0.0-5030920261208003`（2026-12-08 构建）；其内部编译器仍锁定 Vue 3.4.21、`@vue/*` 3.4.21 与 `vite` 5.2.8 peer 声明。项目已升级至 Vue 3.4.38（3.4 最新补丁）、TypeScript 6.0.3、`vue-tsc` 3.4.2、`@vue/tsconfig` 0.9.1、Pinia 2.2.4。
 - `pnpm-workspace.yaml` 中的 scoped overrides 仅作用于 UniApp 旧版传递依赖：将 Vite 提升到 6.4.6、DCloud 锁定的 `@vue/*` 3.4.21 对齐到 3.4.38，并修复 DCloud CLI 传递的 esbuild / express / postcss / ws / jimp 等已知问题。这些是经过 H5 开发服务器、微信小程序 / H5 生产构建与类型检查验证的兼容覆盖；DCloud 发布新版本后应重新评估并移除不必要的 override。
-- 升级后 `pnpm audit --registry=https://registry.npmjs.org` 中 Vite 公告已清零；仍有 DCloud 上游构建链的 `@intlify` 9 / `@vue/server-renderer` 3.4 / `phin` 告警，需要 DCloud 更新依赖或后续单独验证 Vue 3.5 兼容后再消除。不要直接把 UniApp 的 Vue 升到 3.5 或移除这里的 override，否则可能与 DCloud 编译器不兼容。
+- 升级后 `pnpm audit --registry=https://registry.npmjs.org` 中 Vite 公告已清零；仍有 DCloud 上游构建链的 `@vue/server-renderer` 3.4 / `phin` 等告警，需要 DCloud 更新依赖或后续单独验证 Vue 3.5 兼容后再消除。不要直接把 UniApp 的 Vue 升到 3.5 或移除这里的 override，否则可能与 DCloud 编译器不兼容。
 - 规划文档建议 Predis 2.x；初始化时 2.x 被 Composer 报告安全公告并阻止安装，因此改用安全版本 **Predis 3.8**。本地无需 `ext-redis`，生产也可改用 `phpredis >= 6.2`。
-- 小程序 UI 选用 Wot Design Uni + 自研 `SavorIcon`；管理后台选用 Element Plus + `@element-plus/icons-vue`（禁止用字符冒充图标）。
+- 小程序 UI 选用自研 `SavorIcon`；管理后台选用 Element Plus + `@element-plus/icons-vue`（禁止用字符冒充图标）。
 - 本地 / CI PHP 基线为 **8.5.14**（2026-12-17 官方紧急安全补丁）；生产同分支须 ≥ 8.5.14。
 
 ## 目录结构
@@ -86,8 +86,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 │   ├── ui-guidelines.md         # Admin / 顾客端 UI 规范
 │   └── deployment-checklist.md  # 上线前预检 / 部署 / 安全清单
 ├── assets/                      # 品牌源图（brand.png → 后台 favicon 等）
-├── scripts/generate-admin-brand-assets.mjs  # 由 brand.png 生成 admin/public 图标
-├── package.json                 # 根工作区脚本（含 brand:admin）
+├── package.json                 # 根工作区脚本
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
 └── readme.md
@@ -147,7 +146,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 ### 顾客端 / 商家端（UniApp）
 
 - 初始化可编译的 UniApp 工程，仅保留当前需要的 H5 与微信小程序平台包，避免引入无关端侧依赖。
-- 接入 Pinia、Wot Design Uni（easycom）、统一 `uni.request` 封装与 API 错误类型。
+- 接入 Pinia、自研 `SavorIcon`、统一 `uni.request` 封装与 API 错误类型。
 - 完成顾客端页面：`pages/index/index`（首页 Hero；有门店 `banner_url` 时展示 Banner 图 / 会员卡 / 入口）、`pages/menu/menu`（分类菜单、多规格、购物车、领券入口）、`pages/coupons/coupons`（领券中心、我的优惠券、领取与去使用）、`pages/checkout/checkout`（确认订单、优惠券选择、积分抵扣、优惠与实付试算）、`pages/orders/orders`（我的订单）、`pages/order/detail`（订单详情、支付、取消与出餐进度、取餐码、积分抵扣 / 奖励、完成后评价与商家回复、再来一单）、`pages/mine/mine`（我的：资产、权益与服务入口）。
 - **顾客端视觉（蜜雪式大红）**：主色 `#E60012`，浅灰底 `#F5F5F5`，白卡片；底部原生 `tabBar` 为「首页 / 点餐 / 订单 / 我的」；共享 `SavorIcon`（色块入口 + bare 箭头/加减/勾选/搜索/购物车等）与 `--savor-*` CSS 变量（见 `uniapp/src/App.vue`、`uni.scss`）；页面内禁止用 `›` / `+` / `−` / 空态单字等文本冒充图标。管理后台使用靛蓝 + 杏橙运营台主题，两套视觉并存。
 - **订单列表交互**：`全部 / 进行中 / 已结束` 支持点击与左右滑动切换；按 Tab 缓存列表，静默刷新避免整页闪白；空态使用固定骨架 + 文案交叉淡入，避免尺寸跳动。
@@ -164,7 +163,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 完成员工登录、JWT 持久化、按门店角色权限显示导航与路由守卫；多门店账号可在顶栏切换当前门店。
 - 完成经营概览、订单工作台（接单 / 出餐 / 完成取餐 / 全额退款 / 重试退款）、桌台管理（状态总览 / 清台）、菜单管理、经营报表（日期范围 / 指标 / 每日明细 / 热销榜）、打印任务（筛选 / 重打）和员工管理（新增 / 改角色 / 启停 / 移除）。
 - 视觉主题为靛蓝 + 杏橙 + 冷灰蓝 token，Element Plus 已映射同一套 CSS 变量；侧栏深海军蓝高对比；间距统一采用 4px 基准的 `--space-*` 与页面 / 卡片 / 工具栏语义 token；跨页面公共布局 / 空态 / 表单 / 分页 / 指标卡样式集中到 `admin/src/styles/shared.css`，SFC 仅保留页面独有样式；Noto Sans SC、PC 字号 ≥ 12px。详见 [Design Tokens](docs/design-tokens.md) 与 [UI 规范](docs/ui-guidelines.md)。
-- **图标与品牌**：侧栏导航、空态、箭头、星级、按钮加号使用 Element Plus Icons；登录页 / 侧栏 / 启动遮罩使用 `admin/public/brand-mark*.png`；favicon / apple-touch / webmanifest 由 `assets/brand.png` 经 `pnpm brand:admin` 生成。
+- **图标与品牌**：侧栏导航、空态、箭头、星级、按钮加号使用 Element Plus Icons；登录页 / 侧栏使用 `admin/public/brand-mark*.png`；favicon / apple-touch / webmanifest 已放在 `admin/public/`（源图见 `assets/brand.png`）。
 - **筛选 Tab**：订单 / 优惠券 / 打印任务 / 评价等列表页使用等宽分段控件 + 滑动指示条（`--tab-count` / `--tab-active`）；切换时清空列表、固定 `list-shell` 高度并交叉淡入，避免内容区抖动。
 - Element Plus 组件按页面按需导入，路由页面独立分包；首屏使用静态加载遮罩，避免 JS 初始化期间页面闪现。构建检查使用 `pnpm build:admin`，不要通过提高 chunk 警告阈值掩盖全量导入。
 - 刷新按钮统一保持文字居中，加载图标覆盖显示而不改变按钮内容布局；分类 / 菜品编辑弹窗禁止点击遮罩误关闭，弹窗遮罩带背景模糊。菜单页适配窄屏分类列表与空分类状态。
@@ -322,7 +321,6 @@ pnpm build:uniapp:h5   # H5 构建，输出位置以 CLI 为准
 | --- | --- | --- |
 | 根目录 | `pnpm typecheck` | 检查管理后台与 UniApp 的 TypeScript / Vue 类型 |
 | 根目录 | `pnpm build` | 构建管理后台与微信小程序 |
-| 根目录 | `pnpm brand:admin` | 由 `assets/brand.png` 重新生成 `admin/public` favicon / 品牌图 |
 | 根目录 | `pnpm dev:admin` | 启动管理后台开发服务（默认 `http://127.0.0.1:5173`） |
 | 根目录 | `pnpm api:serve` | 启动 Laravel 开发服务 `0.0.0.0:8000`（可被局域网真机访问） |
 | 根目录 | `pnpm api:test` | 运行后端测试 |

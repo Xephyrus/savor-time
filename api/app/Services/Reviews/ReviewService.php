@@ -13,7 +13,7 @@ use App\Models\OrderReview;
 use App\Models\User;
 use App\Services\Admin\StoreAccessService;
 use App\Support\Type;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 

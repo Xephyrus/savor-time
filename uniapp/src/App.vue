@@ -25,7 +25,6 @@ page {
   --savor-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
   --savor-shadow-strong: 0 12rpx 32rpx rgba(0, 0, 0, 0.1);
   --savor-card-shadow: var(--savor-shadow);
-  --wot-color-theme: #e60012;
   --safe-area-top: 0px;
   --safe-area-right: 0px;
   --safe-area-bottom: 0px;

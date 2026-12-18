@@ -565,7 +565,7 @@ watch(
               {{ selectedCategory.status === 1 ? '停用分类' : '启用分类' }}
             </el-button>
             <el-button size="small" type="danger" plain @click="removeSelectedCategory">删除分类</el-button>
-            <el-button type="primary" :icon="Plus" @click="openCreateDish">新增菜品</el-button>
+            <el-button size="small" type="primary" :icon="Plus" @click="openCreateDish">新增菜品</el-button>
           </div>
         </header>
 
@@ -921,7 +921,7 @@ watch(
 
 .dish-area-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   margin-bottom: var(--space-4);
@@ -954,6 +954,14 @@ watch(
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+
+.category-actions :deep(.el-button),
+.dish-foot :deep(.el-button),
+.category-head :deep(.el-button) {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
 }
 
 .category-actions :deep(.el-button + .el-button) {

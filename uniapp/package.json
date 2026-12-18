@@ -10,8 +10,7 @@
     "build:h5": "uni build",
     "build:mp-weixin": "uni build -p mp-weixin && node scripts/patch-mp-vendor.mjs",
     "patch:mp-vendor": "node scripts/patch-mp-vendor.mjs",
-    "typecheck": "vue-tsc --noEmit",
-    "type-check": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-5030920261208003",
@@ -19,9 +18,7 @@
     "@dcloudio/uni-h5": "3.0.0-5030920261208003",
     "@dcloudio/uni-mp-weixin": "3.0.0-5030920261208003",
     "pinia": "2.2.4",
-    "vue": "3.4.38",
-    "vue-i18n": "11.5.1",
-    "wot-design-uni": "1.14.0"
+    "vue": "3.4.38"
   },
   "devDependencies": {
     "@dcloudio/types": "^3.4.32",
@@ -31,7 +28,6 @@
     "@vue/runtime-core": "3.4.38",
     "@vue/tsconfig": "0.9.1",
     "sass": "^1.109.0",
-    "sass-embedded": "^2.1.0",
     "typescript": "~6.0.3",
     "vite": "6.4.6",
     "vue-tsc": "3.4.2"
