@@ -94,6 +94,12 @@ const router = createRouter({
           component: () => import('@/views/MembersView.vue'),
           meta: { title: '会员储值', permission: 'marketing.manage' },
         },
+        {
+          path: 'refund-applications',
+          name: 'refund-applications',
+          component: () => import('@/views/RefundApplicationsView.vue'),
+          meta: { title: '退款申请', permission: 'orders.refund' },
+        },
       ],
     },
     {

@@ -10,6 +10,7 @@ import {
   List,
   Monitor,
   Printer,
+  RefreshLeft,
   Shop,
   Ticket,
   User,
@@ -43,6 +44,7 @@ const allModules: Array<{
   { path: '/reviews', label: '评价管理', icon: ChatDotRound, permission: 'orders.view', index: '11' },
   { path: '/shifts', label: '交接班', icon: Clock, permission: 'orders.view', index: '12' },
   { path: '/members', label: '会员储值', icon: Wallet, permission: 'marketing.manage', index: '13' },
+  { path: '/refund-applications', label: '退款申请', icon: RefreshLeft, permission: 'orders.refund', index: '14' },
 ]
 
 const modules = computed(() =>

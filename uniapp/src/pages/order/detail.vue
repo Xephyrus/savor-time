@@ -6,9 +6,11 @@ import {
   onShow,
 } from '@dcloudio/uni-app'
 import {
+  applyOrderRefund,
   cancelOrder,
   createOrderReview,
   fetchOrderDetail,
+  fetchOrderRefundApplication,
   fetchOrderReview,
   reorderOrder,
 } from '@/api/order'
@@ -18,6 +20,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDiningStore } from '@/stores/dining'
 import type {
   CustomerOrder,
+  CustomerRefundApplication,
   OrderStatus,
   OrderReview,
   PaymentParams,
@@ -42,6 +45,10 @@ const reviewRating = ref(5)
 const reviewContent = ref('')
 const reviewSubmitting = ref(false)
 const reordering = ref(false)
+const refundApplication = ref<CustomerRefundApplication | null>(null)
+const refundFormVisible = ref(false)
+const refundReason = ref('')
+const refundSubmitting = ref(false)
 
 const activeStatuses: OrderStatus[] = ['PAID', 'PREPARING', 'READY']
 const isActive = computed(
@@ -49,6 +56,19 @@ const isActive = computed(
 )
 const isWaitPay = computed(() => order.value?.status === 'WAIT_PAY')
 const canReview = computed(() => order.value?.status === 'COMPLETED')
+const refundableStatuses: OrderStatus[] = ['PAID', 'PREPARING', 'READY']
+const canApplyRefund = computed(() => {
+  const status = order.value?.status
+  if (!status || !refundableStatuses.includes(status)) {
+    return false
+  }
+
+  return refundApplication.value === null || refundApplication.value.status === 2
+})
+const showRefundSection = computed(() =>
+  refundApplication.value !== null
+  || Boolean(order.value?.status && refundableStatuses.includes(order.value.status)),
+)
 const canReorder = computed(() =>
   Boolean(
     order.value
@@ -193,6 +213,7 @@ async function load(showLoading = true) {
         } else {
           review.value = null
         }
+        await loadRefundApplication()
   } catch (error) {
     errorMessage.value = error instanceof ApiRequestError
       ? error.message
@@ -201,6 +222,54 @@ async function load(showLoading = true) {
     loading.value = false
     loadedOnce.value = true
     uni.stopPullDownRefresh()
+  }
+}
+
+async function loadRefundApplication() {
+  if (!orderNo.value) {
+    return
+  }
+
+  try {
+    refundApplication.value = await fetchOrderRefundApplication(orderNo.value)
+  } catch {
+    refundApplication.value = null
+  }
+}
+
+function toggleRefundForm() {
+  refundFormVisible.value = !refundFormVisible.value
+  if (refundFormVisible.value) {
+    refundReason.value = refundApplication.value?.reason ?? ''
+  }
+}
+
+async function submitRefundApplication() {
+  if (refundSubmitting.value || !order.value) {
+    return
+  }
+
+  const reason = refundReason.value.trim()
+  if (!reason) {
+    uni.showToast({ title: '请填写退款原因', icon: 'none', duration: 2000 })
+    return
+  }
+
+  refundSubmitting.value = true
+
+  try {
+    refundApplication.value = await applyOrderRefund(order.value.order_no, reason)
+    refundFormVisible.value = false
+    refundReason.value = ''
+    uni.showToast({ title: '退款申请已提交，请等待门店审核', icon: 'none', duration: 2400 })
+  } catch (error) {
+    uni.showToast({
+      title: error instanceof ApiRequestError ? error.message : '退款申请提交失败，请稍后重试',
+      icon: 'none',
+      duration: 2400,
+    })
+  } finally {
+    refundSubmitting.value = false
   }
 }
 
@@ -593,6 +662,64 @@ onPullDownRefresh(() => {
             <text>本单获得积分</text>
             <text>+{{ order.points_earned }} 积分</text>
           </view>
+        </view>
+      </view>
+
+      <view v-if="showRefundSection" class="refund-card">
+        <view class="refund-heading">
+          <view>
+            <text class="refund-kicker">REFUND REQUEST</text>
+            <text class="refund-title">退款申请</text>
+          </view>
+          <text
+            v-if="refundApplication"
+            class="refund-status"
+            :class="`refund-status-${refundApplication.status}`"
+          >
+            {{ refundApplication.status_label }}
+          </text>
+        </view>
+
+        <template v-if="refundApplication">
+          <view class="refund-line">
+            <text class="refund-label">申请原因</text>
+            <text class="refund-value">{{ refundApplication.reason }}</text>
+          </view>
+          <view v-if="refundApplication.review_note" class="refund-line">
+            <text class="refund-label">门店回复</text>
+            <text class="refund-value">{{ refundApplication.review_note }}</text>
+          </view>
+          <text class="refund-time">
+            提交于 {{ formatDateTime(refundApplication.created_at) }}<template v-if="refundApplication.reviewed_at"> · 审核于 {{ formatDateTime(refundApplication.reviewed_at) }}</template>
+          </text>
+          <text v-if="refundApplication.status === 0" class="refund-state-note">门店正在审核，请耐心等待。</text>
+          <text v-else-if="refundApplication.status === 1" class="refund-state-note">退款已提交处理，请留意原支付渠道到账通知。</text>
+          <text v-else-if="refundApplication.status === 2" class="refund-state-note">申请未通过，你可以修改原因后重新申请。</text>
+        </template>
+        <text v-else class="refund-desc">
+          如订单尚未完成或无法到店取餐，可提交退款申请，门店同意后会原路全额退款。
+        </text>
+
+        <button v-if="canApplyRefund" class="refund-apply-button" @click="toggleRefundForm">
+          {{ refundFormVisible ? '收起退款申请' : (refundApplication ? '重新申请退款' : '申请退款') }}
+        </button>
+
+        <view v-if="canApplyRefund && refundFormVisible" class="refund-form">
+          <textarea
+            v-model="refundReason"
+            class="refund-textarea"
+            maxlength="255"
+            placeholder="请说明退款原因（必填），例如：临时有事无法到店"
+            placeholder-class="review-placeholder"
+            auto-height
+          />
+          <button
+            class="refund-submit-button"
+            :disabled="refundSubmitting"
+            @click="submitRefundApplication"
+          >
+            {{ refundSubmitting ? '正在提交…' : '提交退款申请' }}
+          </button>
         </view>
       </view>
 
@@ -1334,6 +1461,162 @@ onPullDownRefresh(() => {
 }
 
 .reorder-button[disabled] {
+  opacity: 0.65;
+}
+
+.refund-card {
+  margin-top: 21rpx;
+  padding: 27rpx 28rpx;
+  border: 1rpx solid #ecd6c4;
+  border-radius: 24rpx;
+  background: #fffaf4;
+  box-shadow: 0 16rpx 35rpx -32rpx rgba(91, 54, 30, 0.42);
+}
+
+.refund-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18rpx;
+}
+
+.refund-kicker {
+  display: block;
+  color: #b78c6e;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+}
+
+.refund-title {
+  display: block;
+  margin-top: 4rpx;
+  color: #453020;
+  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
+  font-size: 33rpx;
+  font-weight: 700;
+}
+
+.refund-status {
+  flex: 0 0 auto;
+  padding: 7rpx 15rpx;
+  border-radius: 999rpx;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.refund-status-0 {
+  color: #925914;
+  background: #fff0d7;
+}
+
+.refund-status-1 {
+  color: #287251;
+  background: #e5f3ea;
+}
+
+.refund-status-2 {
+  color: #a3352a;
+  background: #fde6e2;
+}
+
+.refund-line {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 17rpx;
+  color: #5c4635;
+  font-size: 25rpx;
+  line-height: 1.75;
+}
+
+.refund-label {
+  width: 118rpx;
+  flex: 0 0 auto;
+  color: #a18b79;
+  font-size: 22rpx;
+}
+
+.refund-value {
+  min-width: 0;
+  flex: 1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.refund-time {
+  display: block;
+  margin-top: 13rpx;
+  color: #a18b79;
+  font-size: 21rpx;
+  line-height: 1.6;
+}
+
+.refund-state-note {
+  display: block;
+  margin-top: 12rpx;
+  color: #8e6b52;
+  font-size: 23rpx;
+  line-height: 1.7;
+}
+
+.refund-desc {
+  display: block;
+  margin-top: 15rpx;
+  color: #8d7460;
+  font-size: 24rpx;
+  line-height: 1.75;
+}
+
+.refund-apply-button {
+  height: 76rpx;
+  margin: 19rpx 0 0;
+  padding: 0;
+  border: 1rpx solid #dda27d;
+  border-radius: 999rpx;
+  color: #a44d28;
+  background: #fff4e8;
+  font-size: 25rpx;
+  font-weight: 600;
+  line-height: 76rpx;
+}
+
+.refund-apply-button::after,
+.refund-submit-button::after {
+  border: 0;
+}
+
+.refund-form {
+  margin-top: 17rpx;
+}
+
+.refund-textarea {
+  width: 100%;
+  min-height: 135rpx;
+  padding: 18rpx 20rpx;
+  border: 1rpx solid #e8d7c3;
+  border-radius: 16rpx;
+  color: #513c2b;
+  background: #fffdf9;
+  font-size: 25rpx;
+  line-height: 1.75;
+  box-sizing: border-box;
+}
+
+.refund-submit-button {
+  height: 77rpx;
+  margin: 15rpx 0 0;
+  padding: 0;
+  border-radius: 999rpx;
+  color: #fff8ef;
+  background: #c45b2f;
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 77rpx;
+}
+
+.refund-submit-button[disabled] {
   opacity: 0.65;
 }
 </style>

@@ -4,6 +4,7 @@ import type {
   CreateOrderReviewPayload,
   CartSummary,
   CustomerOrder,
+  CustomerRefundApplication,
   OrderReview,
   OrderListResult,
 } from '@/types/customer'
@@ -62,5 +63,19 @@ export function reorderOrder(orderNo: string, tableId: number | null) {
     url: `/orders/${encodeURIComponent(orderNo)}/reorder`,
     method: 'POST',
     data: tableId ? { table_id: tableId } : {},
+  })
+}
+
+export function fetchOrderRefundApplication(orderNo: string) {
+  return request<CustomerRefundApplication | null>({
+    url: `/orders/${encodeURIComponent(orderNo)}/refund-application`,
+  })
+}
+
+export function applyOrderRefund(orderNo: string, reason: string) {
+  return request<CustomerRefundApplication>({
+    url: `/orders/${encodeURIComponent(orderNo)}/refund-application`,
+    method: 'POST',
+    data: { reason },
   })
 }

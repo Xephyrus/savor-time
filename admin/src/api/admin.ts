@@ -32,6 +32,8 @@ import type {
   StoreShift,
   StoreShiftListResult,
   StoreMemberListResult,
+  RefundApplication,
+  RefundApplicationListResult,
   StoreCoupon,
   StoreCouponList,
   StoreCouponPayload,
@@ -321,4 +323,21 @@ export function adjustStoreStoredValue(
     amount_delta: amountDelta,
     ...(remark ? { remark } : {}),
   })
+}
+
+export function fetchRefundApplications(
+  storeId: number,
+  params: { status?: number; page?: number; per_page?: number } = {},
+) {
+  return apiGet<RefundApplicationListResult>('/store/refund-applications', {
+    params: { store_id: storeId, ...params },
+  })
+}
+
+export function approveRefundApplication(applicationId: number) {
+  return apiPost<unknown>(`/store/refund-applications/${applicationId}/approve`)
+}
+
+export function rejectRefundApplication(applicationId: number, note: string) {
+  return apiPost<RefundApplication>(`/store/refund-applications/${applicationId}/reject`, { note })
 }

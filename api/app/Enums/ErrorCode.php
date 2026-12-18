@@ -39,6 +39,7 @@ enum ErrorCode: int
     case CategoryHasDishes = 40970;
     case LastSkuCannotDelete = 40971;
     case OrderNotRefundable = 40980;
+    case RefundApplicationExists = 40981;
     case LastOwnerRequired = 40990;
     case TableNotOccupied = 40923;
     case TableMergeNotAllowed = 40924;
@@ -64,7 +65,8 @@ enum ErrorCode: int
             self::IdempotencyInProgress, self::TableOccupied, self::TableUnavailable, self::OutOfStock,
             self::OrderCannotCancel, self::InvalidOrderTransition, self::OrderNotPayable, self::OrderExpired,
             self::TableCannotClean, self::CategoryHasDishes, self::LastSkuCannotDelete, self::OrderNotRefundable,
-            self::LastOwnerRequired, self::TableNotOccupied, self::TableMergeNotAllowed, self::CouponHasClaims => 409,
+            self::LastOwnerRequired, self::TableNotOccupied, self::TableMergeNotAllowed, self::CouponHasClaims,
+            self::RefundApplicationExists => 409,
             self::OrderNotReadyToComplete, self::PickupCodeInvalid => 409,
             self::ValidationFailed, self::SkuUnavailable, self::CartEmpty, self::CouponInvalid,
             self::CouponNotApplicable, self::CouponExhausted, self::CouponClaimLimit => 422,
@@ -114,6 +116,7 @@ enum ErrorCode: int
             self::CategoryHasDishes => '分类下还有菜品，无法删除',
             self::LastSkuCannotDelete => '菜品至少需要保留一个规格',
             self::OrderNotRefundable => '当前订单不可退款',
+            self::RefundApplicationExists => '该订单已有退款申请，请勿重复提交',
             self::LastOwnerRequired => '门店至少需要保留一名启用中的所有者',
             self::TableNotOccupied => '桌台当前没有可操作的订单',
             self::TableMergeNotAllowed => '并台目标需要是已开台且尚未下单的桌台',

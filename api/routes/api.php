@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\MerchantOrderController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderPickupController;
+use App\Http\Controllers\Api\OrderRefundApplicationController;
 use App\Http\Controllers\Api\OrderReviewController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\StoreCategoryController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Api\StoreMemberPointController;
 use App\Http\Controllers\Api\StoreMemberStoredValueController;
 use App\Http\Controllers\Api\StoreMenuController;
 use App\Http\Controllers\Api\StorePrintJobController;
+use App\Http\Controllers\Api\StoreRefundApplicationController;
 use App\Http\Controllers\Api\StoreReportController;
 use App\Http\Controllers\Api\StoreReviewController;
 use App\Http\Controllers\Api\StoreShiftController;
@@ -87,6 +89,11 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/orders/{orderNo}/reorder', [OrderController::class, 'reorder'])
         ->middleware('throttle:20,1')
         ->name('api.orders.reorder');
+    Route::get('/orders/{orderNo}/refund-application', [OrderRefundApplicationController::class, 'show'])
+        ->name('api.orders.refund-application.show');
+    Route::post('/orders/{orderNo}/refund-application', [OrderRefundApplicationController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('api.orders.refund-application.store');
 
     Route::get('/store/orders', [MerchantOrderController::class, 'index'])->name('api.store.orders.index');
     Route::get('/store/orders/{orderNo}', [MerchantOrderController::class, 'show'])->name('api.store.orders.show');
@@ -95,6 +102,12 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/store/orders/{orderNo}/complete', [MerchantOrderController::class, 'complete'])->name('api.store.orders.complete');
     Route::post('/store/orders/{orderNo}/verify', OrderPickupController::class)->name('api.store.orders.verify');
     Route::post('/store/orders/{orderNo}/refund', [MerchantOrderController::class, 'refund'])->name('api.store.orders.refund');
+    Route::get('/store/refund-applications', [StoreRefundApplicationController::class, 'index'])
+        ->name('api.store.refund-applications.index');
+    Route::post('/store/refund-applications/{refundApplication}/approve', [StoreRefundApplicationController::class, 'approve'])
+        ->name('api.store.refund-applications.approve');
+    Route::post('/store/refund-applications/{refundApplication}/reject', [StoreRefundApplicationController::class, 'reject'])
+        ->name('api.store.refund-applications.reject');
     Route::get('/store/reviews', [StoreReviewController::class, 'index'])->name('api.store.reviews.index');
     Route::post('/store/reviews/{orderReview}/reply', [StoreReviewController::class, 'reply'])->name('api.store.reviews.reply');
 

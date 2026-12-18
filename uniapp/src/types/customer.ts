@@ -225,6 +225,17 @@ export interface CreateOrderReviewPayload {
   images?: string[]
 }
 
+export interface CustomerRefundApplication {
+  id: number
+  order_no: string | null
+  reason: string
+  status: number
+  status_label: string
+  review_note: string | null
+  reviewed_at: string | null
+  created_at: string | null
+}
+
 export interface CouponSummary {
   id: number
   name: string

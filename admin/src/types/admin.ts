@@ -451,3 +451,40 @@ export interface StoreMemberListResult {
   page: number
   per_page: number
 }
+
+export interface RefundApplication {
+  id: number
+  store_id: number
+  order_no: string | null
+  order: {
+    id: number
+    status: string | null
+    status_label: string | null
+    total_amount: number
+    pay_amount: number
+    paid_amount: number
+  } | null
+  user: {
+    id: number | null
+    nickname: string | null
+    name: string | null
+    phone: string | null
+  }
+  reason: string
+  status: number
+  status_label: string
+  review_note: string | null
+  reviewed_by: {
+    id: number | null
+    name: string | null
+  } | null
+  reviewed_at: string | null
+  created_at: string | null
+}
+
+export interface RefundApplicationListResult {
+  items: RefundApplication[]
+  total: number
+  page: number
+  per_page: number
+}
