@@ -1,4 +1,12 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from './http'
+import { apiDelete, apiGet, apiPatch, apiPost, apiRequest } from './http'
+
+export type StoreUploadPurpose = 'dish' | 'banner' | 'general'
+
+export interface StoreUploadResult {
+  url: string
+  path: string
+  purpose: StoreUploadPurpose
+}
 import type {
   AdminLoginResult,
   AdminProfile,
@@ -21,6 +29,8 @@ import type {
   StoreCreateResult,
   StoreReview,
   StoreReviewListResult,
+  StoreShift,
+  StoreShiftListResult,
   StoreCoupon,
   StoreCouponList,
   StoreCouponPayload,
@@ -145,6 +155,24 @@ export function deleteStoreCoupon(couponId: number) {
   return apiDelete<null>(`/store/coupons/${couponId}`)
 }
 
+export function uploadStoreImage(
+  storeId: number,
+  file: File,
+  purpose: StoreUploadPurpose = 'general',
+) {
+  const form = new FormData()
+  form.append('store_id', String(storeId))
+  form.append('purpose', purpose)
+  form.append('file', file)
+
+  return apiRequest<StoreUploadResult>({
+    url: '/store/uploads',
+    method: 'POST',
+    data: form,
+    timeout: 30_000,
+  })
+}
+
 export function fetchStoreProfile(storeId: number) {
   return apiGet<StoreProfile>('/store/profile', { params: { store_id: storeId } })
 }
@@ -236,4 +264,32 @@ export function updateStoreSku(skuId: number, payload: SkuPayload) {
 
 export function deleteStoreSku(skuId: number) {
   return apiDelete<null>(`/store/skus/${skuId}`)
+}
+
+export function fetchCurrentShift(storeId: number) {
+  return apiGet<StoreShift | null>('/store/shifts/current', {
+    params: { store_id: storeId },
+  })
+}
+
+export function fetchStoreShifts(
+  storeId: number,
+  params: { page?: number; per_page?: number } = {},
+) {
+  return apiGet<StoreShiftListResult>('/store/shifts', {
+    params: { store_id: storeId, ...params },
+  })
+}
+
+export function openStoreShift(storeId: number, note?: string) {
+  return apiPost<StoreShift>('/store/shifts/open', {
+    store_id: storeId,
+    ...(note ? { note } : {}),
+  })
+}
+
+export function closeStoreShift(shiftId: number, note?: string) {
+  return apiPost<StoreShift>(`/store/shifts/${shiftId}/close`, {
+    ...(note ? { note } : {}),
+  })
 }

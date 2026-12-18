@@ -137,7 +137,8 @@ UI 组件库建议：
 
 #### 2.7 文件存储与实时提醒
 
-- **图片**：阿里云 OSS / 腾讯云 COS，前端直传 + 后端签名，缩略图处理
+- **图片（当前）**：门店运营侧本地上传走 Laravel `public` disk（`storage/app/public` + `php artisan storage:link`），接口 `POST /api/store/uploads`，用于菜品封面与单张门店 Banner；返回带 `APP_URL` 的绝对 URL。
+- **图片（规划）**：生产再迁阿里云 OSS / 腾讯云 COS，前端直传 + 后端签名，缩略图 / WebP 处理；接口与字段（`cover_url` / `banner_url`）保持 URL 形态以便切换。
 - **提醒**：微信订阅消息 + WebSocket / 短轮询
 - **后厨**：云打印机（飞鹅/易联云），按菜品分类分单打印，失败重试 + 告警
 

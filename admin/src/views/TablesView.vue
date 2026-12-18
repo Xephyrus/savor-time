@@ -9,6 +9,7 @@ import {
   ElIcon,
   ElMessage,
   ElOption,
+  ElScrollbar,
   ElSelect,
 } from 'element-plus'
 import {
@@ -270,32 +271,35 @@ watch(
       v-model="actionDialogVisible"
       :title="actionMode === 'transfer' ? '转台' : '并台'"
       width="min(480px, 94vw)"
+      align-center
       :close-on-click-modal="false"
     >
-      <div v-if="actionSource" class="action-summary">
-        <span>源桌台</span>
-        <strong>{{ actionSource.table_no }}</strong>
-        <small>{{ actionSource.area_name || '未分区' }} · {{ actionSource.capacity }} 人桌</small>
-      </div>
-      <el-form label-position="top">
-        <el-form-item :label="actionMode === 'transfer' ? '目标空闲桌台' : '目标已开台桌台'">
-          <el-select v-model="targetTableId" style="width: 100%">
-            <el-option
-              v-for="item in actionCandidates"
-              :key="item.id"
-              :label="`${item.table_no}${item.area_name ? ' · ' + item.area_name : ''}（${item.capacity} 人）`"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <p class="action-hint">
-        {{
-          actionMode === 'transfer'
-            ? '转台后，原桌台自动进入待清台，目标桌台承接当前订单。'
-            : '并台仅支持将源桌台订单并入已开台且尚未下单的目标桌台；原桌台进入待清台。'
-        }}
-      </p>
+      <el-scrollbar class="dialog-body-scroll" max-height="60vh">
+        <div v-if="actionSource" class="action-summary">
+          <span>源桌台</span>
+          <strong>{{ actionSource.table_no }}</strong>
+          <small>{{ actionSource.area_name || '未分区' }} · {{ actionSource.capacity }} 人桌</small>
+        </div>
+        <el-form label-position="top">
+          <el-form-item :label="actionMode === 'transfer' ? '目标空闲桌台' : '目标已开台桌台'">
+            <el-select v-model="targetTableId" style="width: 100%">
+              <el-option
+                v-for="item in actionCandidates"
+                :key="item.id"
+                :label="`${item.table_no}${item.area_name ? ' · ' + item.area_name : ''}（${item.capacity} 人）`"
+                :value="item.id"
+              />
+            </el-select>
+          </el-form-item>
+        </el-form>
+        <p class="action-hint">
+          {{
+            actionMode === 'transfer'
+              ? '转台后，原桌台自动进入待清台，目标桌台承接当前订单。'
+              : '并台仅支持将源桌台订单并入已开台且尚未下单的目标桌台；原桌台进入待清台。'
+          }}
+        </p>
+      </el-scrollbar>
       <template #footer>
         <el-button @click="actionDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="actionSubmitting" @click="submitAction">

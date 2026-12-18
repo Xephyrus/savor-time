@@ -11,6 +11,7 @@ import {
   ElMessage,
   ElMessageBox,
   ElOption,
+  ElScrollbar,
   ElSelect,
   ElSwitch,
 } from 'element-plus'
@@ -289,39 +290,42 @@ watch(
       v-model="dialogVisible"
       title="新增员工"
       width="min(520px, 94vw)"
+      align-center
       :close-on-click-modal="false"
     >
-      <el-form label-position="top">
-        <div class="form-row">
-          <el-form-item label="姓名">
-            <el-input v-model="form.name" maxlength="60" placeholder="例如：小王" />
+      <el-scrollbar class="dialog-body-scroll" max-height="60vh">
+        <el-form label-position="top">
+          <div class="form-row">
+            <el-form-item label="姓名">
+              <el-input v-model="form.name" maxlength="60" placeholder="例如：小王" />
+            </el-form-item>
+            <el-form-item label="门店角色">
+              <el-select v-model="form.role" style="width: 100%">
+                <el-option
+                  v-for="option in roleOptions"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </el-select>
+            </el-form-item>
+          </div>
+          <el-form-item label="登录邮箱">
+            <el-input v-model="form.email" type="email" autocomplete="off" placeholder="name@example.com" />
           </el-form-item>
-          <el-form-item label="门店角色">
-            <el-select v-model="form.role" style="width: 100%">
-              <el-option
-                v-for="option in roleOptions"
-                :key="option.value"
-                :label="option.label"
-                :value="option.value"
-              />
-            </el-select>
+          <el-form-item label="初始密码（至少 8 位）">
+            <el-input
+              v-model="form.password"
+              type="password"
+              show-password
+              autocomplete="new-password"
+              placeholder="请为员工设置初始登录密码"
+            />
           </el-form-item>
-        </div>
-        <el-form-item label="登录邮箱">
-          <el-input v-model="form.email" type="email" autocomplete="off" placeholder="name@example.com" />
-        </el-form-item>
-        <el-form-item label="初始密码（至少 8 位）">
-          <el-input
-            v-model="form.password"
-            type="password"
-            show-password
-            autocomplete="new-password"
-            placeholder="请为员工设置初始登录密码"
-          />
-        </el-form-item>
-        <p class="role-hint">{{ roleHint(form.role) }}</p>
-        <p class="form-note">创建后请将登录邮箱和初始密码安全地告知员工，并提醒其妥善保管。</p>
-      </el-form>
+          <p class="role-hint">{{ roleHint(form.role) }}</p>
+          <p class="form-note">创建后请将登录邮箱和初始密码安全地告知员工，并提醒其妥善保管。</p>
+        </el-form>
+      </el-scrollbar>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="creating" @click="create">创建员工</el-button>

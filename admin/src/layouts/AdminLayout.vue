@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import {
+  Clock,
   ChatDotRound,
   DataAnalysis,
   DataLine,
@@ -39,6 +40,7 @@ const allModules: Array<{
   { path: '/staff', label: '员工管理', icon: User, permission: 'staff.manage', index: '09' },
   { path: '/store-settings', label: '门店设置', icon: Shop, permission: 'staff.manage', index: '10' },
   { path: '/reviews', label: '评价管理', icon: ChatDotRound, permission: 'orders.view', index: '11' },
+  { path: '/shifts', label: '交接班', icon: Clock, permission: 'orders.view', index: '12' },
 ]
 
 const modules = computed(() =>
@@ -423,21 +425,16 @@ async function handleLogout() {
   padding: 34px 44px 56px;
 }
 
+/* Opacity-only: transform on the page shell breaks Element Plus range editors
+   (date picker / select) that measure layout during enter. */
 .page-enter-active,
 .page-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
+  transition: opacity 0.18s ease;
 }
 
-.page-enter-from {
-  opacity: 0;
-  transform: translateY(10px);
-}
-
+.page-enter-from,
 .page-leave-to {
   opacity: 0;
-  transform: translateY(-4px);
 }
 
 @media (prefers-reduced-motion: reduce) {

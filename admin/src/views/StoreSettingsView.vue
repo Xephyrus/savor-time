@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import { Plus } from '@element-plus/icons-vue'
-import { ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus'
+import { ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElMessage, ElScrollbar } from 'element-plus'
 import {
   createStore,
   fetchStoreProfile,
   updateStoreProfile,
 } from '@/api/admin'
 import { ApiError } from '@/api/http'
+import ImageUploadField from '@/components/ImageUploadField.vue'
 import { useAuthStore } from '@/stores/auth'
 import type { StoreProfilePayload } from '@/types/admin'
 
@@ -15,6 +16,7 @@ interface ProfileForm {
   name: string
   contact_phone: string
   address: string
+  banner_url: string
   business_hours_open: string
   business_hours_close: string
 }
@@ -29,6 +31,7 @@ const form = reactive<ProfileForm>({
   name: '',
   contact_phone: '',
   address: '',
+  banner_url: '',
   business_hours_open: '',
   business_hours_close: '',
 })
@@ -36,6 +39,7 @@ const createForm = reactive<ProfileForm>({
   name: '',
   contact_phone: '',
   address: '',
+  banner_url: '',
   business_hours_open: '10:00',
   business_hours_close: '22:00',
 })
@@ -48,6 +52,7 @@ function fillForm(
     name: source.name ?? '',
     contact_phone: source.contact_phone ?? '',
     address: source.address ?? '',
+    banner_url: source.banner_url ?? '',
     business_hours_open: source.business_hours_open ?? '',
     business_hours_close: source.business_hours_close ?? '',
   })
@@ -66,6 +71,7 @@ function buildPayload(target: ProfileForm): StoreProfilePayload | null {
     name: target.name.trim(),
     contact_phone: target.contact_phone.trim() || null,
     address: target.address.trim() || null,
+    banner_url: target.banner_url.trim() || null,
     business_hours_open: open,
     business_hours_close: close,
   }
@@ -125,6 +131,7 @@ function openCreate() {
     name: '',
     contact_phone: '',
     address: '',
+    banner_url: '',
     business_hours_open: '10:00',
     business_hours_close: '22:00',
   })
@@ -206,6 +213,14 @@ watch(
               <el-input v-model="form.address" maxlength="255" placeholder="选填" />
             </el-form-item>
           </div>
+          <el-form-item label="首页 Banner">
+            <ImageUploadField
+              v-model="form.banner_url"
+              purpose="banner"
+              placeholder="https://example.com/banner.jpg"
+              hint="建议横图；支持 jpg / png / webp，最大 2MB。保存门店资料后才会写入门店。"
+            />
+          </el-form-item>
           <div class="form-row">
             <el-form-item label="营业开始时间（HH:mm）">
               <el-input v-model="form.business_hours_open" maxlength="5" placeholder="例如 10:00" />
@@ -245,30 +260,33 @@ watch(
       v-model="createDialogVisible"
       title="创建新门店"
       width="min(560px, 94vw)"
+      align-center
       :close-on-click-modal="false"
     >
-      <el-form label-position="top">
-        <el-form-item label="门店名称">
-          <el-input v-model="createForm.name" maxlength="100" placeholder="例如：好食光二店" />
-        </el-form-item>
-        <div class="form-row">
-          <el-form-item label="联系电话">
-            <el-input v-model="createForm.contact_phone" maxlength="20" placeholder="选填" />
+      <el-scrollbar class="dialog-body-scroll" max-height="60vh">
+        <el-form label-position="top">
+          <el-form-item label="门店名称">
+            <el-input v-model="createForm.name" maxlength="100" placeholder="例如：好食光二店" />
           </el-form-item>
-          <el-form-item label="门店地址">
-            <el-input v-model="createForm.address" maxlength="255" placeholder="选填" />
-          </el-form-item>
-        </div>
-        <div class="form-row">
-          <el-form-item label="营业开始时间（HH:mm）">
-            <el-input v-model="createForm.business_hours_open" maxlength="5" placeholder="例如 10:00" />
-          </el-form-item>
-          <el-form-item label="营业结束时间（HH:mm）">
-            <el-input v-model="createForm.business_hours_close" maxlength="5" placeholder="例如 22:00" />
-          </el-form-item>
-        </div>
-        <p class="form-hint">创建者会自动成为新门店所有者。时间格式为 24 小时制 HH:mm；开始与结束时间需同时填写。</p>
-      </el-form>
+          <div class="form-row">
+            <el-form-item label="联系电话">
+              <el-input v-model="createForm.contact_phone" maxlength="20" placeholder="选填" />
+            </el-form-item>
+            <el-form-item label="门店地址">
+              <el-input v-model="createForm.address" maxlength="255" placeholder="选填" />
+            </el-form-item>
+          </div>
+          <div class="form-row">
+            <el-form-item label="营业开始时间（HH:mm）">
+              <el-input v-model="createForm.business_hours_open" maxlength="5" placeholder="例如 10:00" />
+            </el-form-item>
+            <el-form-item label="营业结束时间（HH:mm）">
+              <el-input v-model="createForm.business_hours_close" maxlength="5" placeholder="例如 22:00" />
+            </el-form-item>
+          </div>
+          <p class="form-hint">创建者会自动成为新门店所有者。时间格式为 24 小时制 HH:mm；开始与结束时间需同时填写。</p>
+        </el-form>
+      </el-scrollbar>
       <template #footer>
         <el-button @click="createDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="creating" @click="submitCreate">创建门店</el-button>

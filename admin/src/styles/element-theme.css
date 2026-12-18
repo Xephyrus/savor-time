@@ -119,6 +119,50 @@
   -webkit-backdrop-filter: blur(8px);
 }
 
+/* Vertically center dialogs (align-center + overlay flex; ref easypost admin) */
+.el-overlay-dialog {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.el-dialog:not(.is-fullscreen) {
+  margin: 0 !important;
+  max-height: min(80vh, 900px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.el-dialog:not(.is-fullscreen) .el-dialog__header,
+.el-dialog:not(.is-fullscreen) .el-dialog__footer {
+  flex-shrink: 0;
+}
+
+.el-dialog:not(.is-fullscreen) .el-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 16px;
+  padding-bottom: 8px;
+}
+
+/* Form / content scroll shell — use el-scrollbar.dialog-body-scroll inside body */
+.dialog-body-scroll {
+  width: 100%;
+  max-height: 60vh;
+  box-sizing: border-box;
+}
+
+.dialog-body-scroll > .el-scrollbar__wrap {
+  max-height: 60vh;
+}
+
+.dialog-body-scroll .el-scrollbar__view {
+  padding-right: 8px;
+  box-sizing: border-box;
+}
+
 .el-dialog__header {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
@@ -139,10 +183,30 @@
 
 .el-input__wrapper,
 .el-textarea__inner,
-.el-select__wrapper {
+.el-select__wrapper,
+.el-range-editor.el-input__wrapper {
   border-radius: var(--radius-md);
   box-shadow: 0 0 0 1px var(--line) inset;
   background-color: var(--surface);
+}
+
+.el-range-editor.el-input__wrapper.is-active,
+.el-range-editor.el-input__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--brand) inset !important;
+}
+
+.el-date-editor.el-date-editor--daterange {
+  --el-date-editor-width: 280px;
+  justify-content: space-between;
+}
+
+.el-date-editor .el-range-input {
+  background: transparent;
+  color: var(--ink);
+}
+
+.el-date-editor .el-range-separator {
+  color: var(--ink-soft);
 }
 
 .el-input__wrapper.is-focus,

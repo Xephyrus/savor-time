@@ -30,12 +30,14 @@ class StoreManagementControllerTest extends TestCase
             'name' => '好食光 · 新名字',
             'contact_phone' => '13800000000',
             'address' => '幸福路 88 号',
+            'banner_url' => 'https://cdn.example.com/banner.jpg',
             'business_hours_open' => '09:30',
             'business_hours_close' => '21:30',
         ])->assertOk()
             ->assertJsonPath('data.name', '好食光 · 新名字')
             ->assertJsonPath('data.contact_phone', '13800000000')
             ->assertJsonPath('data.address', '幸福路 88 号')
+            ->assertJsonPath('data.banner_url', 'https://cdn.example.com/banner.jpg')
             ->assertJsonPath('data.business_hours_open', '09:30')
             ->assertJsonPath('data.business_hours_close', '21:30')
             ->assertJsonPath('data.business_hours', '09:30 - 21:30');
@@ -43,12 +45,14 @@ class StoreManagementControllerTest extends TestCase
             'id' => $store->getKey(),
             'name' => '好食光 · 新名字',
             'address' => '幸福路 88 号',
+            'banner_url' => 'https://cdn.example.com/banner.jpg',
         ]);
         $this->assertSame(['open' => '09:30', 'close' => '21:30'], $store->fresh()->business_hours);
 
         $this->getJson('/api/menu?store_id='.$store->getKey())
             ->assertOk()
             ->assertJsonPath('data.store.name', '好食光 · 新名字')
+            ->assertJsonPath('data.store.banner_url', 'https://cdn.example.com/banner.jpg')
             ->assertJsonPath('data.store.business_hours', '09:30 - 21:30');
     }
 

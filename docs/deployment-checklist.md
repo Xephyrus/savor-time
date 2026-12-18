@@ -35,6 +35,7 @@ php artisan savor:preflight --strict
 - Web 根目录应指向 `api/public`，PHP 版本与 `composer.json` 平台基线一致（当前 **8.5.14**），启用所需扩展。
 - **PHP 安全补丁（2026-12-17）**：官方发布紧急安全版修复多枚高危漏洞（含 shell/mysqlnd 转义与 mod_php 相关问题）。本仓库基线为 **8.5.14**；生产/CI 主机若仍为 8.5.13 及更早须立即升级同分支补丁（8.5.x → ≥8.5.14；其他分支见官方公告）。升级后重启 PHP-FPM / `artisan serve`，并核验 `php -v` 与所需扩展仍加载。
 - 配置 HTTPS 终止、HSTS、访问日志与请求体大小限制；应用已发送基础安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`），并移除 `X-Powered-By`。在 PHP 运行时 `php.ini` / PHP-FPM 配置中设置 `expose_php=Off` 并重启 PHP-FPM；若反向代理会追加该头，也需在代理层移除。HSTS/CSP 可在反向代理层按实际情况补充。
+- 本地图片上传使用 `public` disk（`storage/app/public`）。部署后执行 `php artisan storage:link`，确认 `public/storage` 指向该目录且 Web 可访问 `/storage/...`；`APP_URL` 须为对外可达的 HTTPS 域名，上传返回的绝对 URL 依赖它。当前未接 OSS/COS，生产流量大或需 CDN 时再迁对象存储。
 - 配置 Laravel 调度器每分钟运行：`* * * * * cd /path/to/api && php artisan schedule:run >> /dev/null 2>&1`。
 - 确认三条计划任务运行：`orders:close-expired`、`print:process`、`payments:reconcile`。
 - 不要依赖开发命令 `schedule:work` 作为长期生产调度器。
@@ -57,7 +58,7 @@ php artisan savor:preflight --strict
 - 上线前确认真实打印机可用、网络与打印纸充足，并明确失败告警处理人；当前系统只记录失败日志与后台重打，不发送外部告警。
 - 至少准备一个正式门店、桌台、分类、菜品、规格、员工与打印测试单；核对桌码、取餐码、营业时间与门店资料。
 - 员工账号使用强初始密码，按最小权限分配 owner / manager / cashier / kitchen；不要多人共用 owner 账号。
-- 当前没有员工交接班、平台级租户计费与独立审计日志表，相关需求需人工流程或后续开发补齐。
+- 营业前由当班员工在管理后台“交接班”页开始当班，下班或换班时结束交接班并查看当班流水快照（支付订单数、实收、退款、净额）；快照仅用于门店当班核对，不作为财务结算或发票凭证。当前没有平台级租户计费与独立审计日志表，相关需求需人工流程或后续开发补齐。
 
 ## 7. 发布与回滚
 

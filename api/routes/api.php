@@ -25,8 +25,10 @@ use App\Http\Controllers\Api\StoreMenuController;
 use App\Http\Controllers\Api\StorePrintJobController;
 use App\Http\Controllers\Api\StoreReportController;
 use App\Http\Controllers\Api\StoreReviewController;
+use App\Http\Controllers\Api\StoreShiftController;
 use App\Http\Controllers\Api\StoreStaffController;
 use App\Http\Controllers\Api\StoreTableController;
+use App\Http\Controllers\Api\StoreUploadController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('api.health');
@@ -113,6 +115,17 @@ Route::middleware('auth.jwt')->group(function (): void {
     Route::post('/store/tables/{table}/merge', [StoreTableController::class, 'merge'])->name('api.store.tables.merge');
 
     Route::get('/store/dashboard', StoreDashboardController::class)->name('api.store.dashboard');
+    Route::post('/store/uploads', [StoreUploadController::class, 'store'])
+        ->middleware('throttle:30,1')
+        ->name('api.store.uploads.store');
+    Route::get('/store/shifts/current', [StoreShiftController::class, 'current'])
+        ->name('api.store.shifts.current');
+    Route::get('/store/shifts', [StoreShiftController::class, 'index'])
+        ->name('api.store.shifts.index');
+    Route::post('/store/shifts/open', [StoreShiftController::class, 'open'])
+        ->name('api.store.shifts.open');
+    Route::post('/store/shifts/{storeShift}/close', [StoreShiftController::class, 'close'])
+        ->name('api.store.shifts.close');
     Route::get('/store/menu', [StoreMenuController::class, 'show'])->name('api.store.menu.show');
     Route::post('/store/categories', [StoreCategoryController::class, 'store'])->name('api.store.categories.store');
     Route::patch('/store/categories/{category}', [StoreCategoryController::class, 'update'])->name('api.store.categories.update');

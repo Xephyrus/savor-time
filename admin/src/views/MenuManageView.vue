@@ -28,6 +28,7 @@ import {
   updateStoreDish,
   updateStoreSku,
 } from '@/api/admin'
+import ImageUploadField from '@/components/ImageUploadField.vue'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import type {
@@ -583,14 +584,22 @@ watch(
             :class="{ inactive: dish.status === 0 }"
           >
             <header class="dish-head">
-              <div class="dish-title">
-                <h4>{{ dish.name }}</h4>
-                <div class="dish-badges">
-                  <span v-if="dish.is_recommend" class="badge recommend">推荐</span>
-                  <span class="badge" :class="dish.status === 1 ? 'on' : 'off'">
-                    {{ dish.status === 1 ? '在售' : '已下架' }}
-                  </span>
-                  <span class="badge neutral">排序 {{ dish.sort }}</span>
+              <div class="dish-title-block">
+                <img
+                  v-if="dish.cover_url"
+                  class="dish-thumb"
+                  :src="dish.cover_url"
+                  :alt="dish.name"
+                />
+                <div class="dish-title">
+                  <h4>{{ dish.name }}</h4>
+                  <div class="dish-badges">
+                    <span v-if="dish.is_recommend" class="badge recommend">推荐</span>
+                    <span class="badge" :class="dish.status === 1 ? 'on' : 'off'">
+                      {{ dish.status === 1 ? '在售' : '已下架' }}
+                    </span>
+                    <span class="badge neutral">排序 {{ dish.sort }}</span>
+                  </div>
                 </div>
               </div>
               <strong class="dish-price">{{ formatMoney(dish.price) }}</strong>
@@ -640,92 +649,100 @@ watch(
       v-model="dishDialogVisible"
       :title="editingDish ? '编辑菜品' : '新增菜品'"
       width="min(600px, 94vw)"
+      align-center
       :close-on-click-modal="false"
     >
-      <el-form label-position="top" class="edit-form">
-        <div class="form-row two">
-          <el-form-item label="所属分类">
-            <el-select v-model="dishForm.category_id" style="width: 100%">
-              <el-option
-                v-for="category in menu?.categories ?? []"
-                :key="category.id"
-                :label="category.name"
-                :value="category.id"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="菜品名称">
-            <el-input v-model="dishForm.name" maxlength="100" placeholder="例如：招牌牛肉饭" />
-          </el-form-item>
-        </div>
-
-        <div class="form-row three">
-          <el-form-item label="基础价格（元）">
-            <el-input-number
-              v-model="dishForm.priceYuan"
-              :min="0"
-              :precision="2"
-              :step="1"
-              controls-position="right"
-            />
-          </el-form-item>
-          <el-form-item label="排序（数字越小越靠前）">
-            <el-input-number
-              v-model="dishForm.sort"
-              :min="-9999"
-              :max="9999"
-              controls-position="right"
-            />
-          </el-form-item>
-          <div class="switch-pair">
-            <el-form-item label="推荐菜">
-              <el-switch v-model="dishForm.is_recommend" />
+      <el-scrollbar class="dialog-body-scroll" max-height="60vh">
+        <el-form label-position="top" class="edit-form">
+          <div class="form-row two">
+            <el-form-item label="所属分类">
+              <el-select v-model="dishForm.category_id" style="width: 100%">
+                <el-option
+                  v-for="category in menu?.categories ?? []"
+                  :key="category.id"
+                  :label="category.name"
+                  :value="category.id"
+                />
+              </el-select>
             </el-form-item>
-            <el-form-item label="在售">
-              <el-switch v-model="dishForm.status" :active-value="1" :inactive-value="0" />
+            <el-form-item label="菜品名称">
+              <el-input v-model="dishForm.name" maxlength="100" placeholder="例如：招牌牛肉饭" />
             </el-form-item>
           </div>
-        </div>
 
-        <el-form-item label="菜品描述">
-          <el-input
-            v-model="dishForm.description"
-            type="textarea"
-            :rows="2"
-            maxlength="500"
-            placeholder="口味、食材或推荐理由"
-          />
-        </el-form-item>
-        <el-form-item label="图片地址（可选）">
-          <el-input v-model="dishForm.cover_url" placeholder="https://example.com/dish.jpg" />
-        </el-form-item>
-
-        <template v-if="!editingDish">
-          <p class="form-note">新菜品至少需要一个初始规格，创建后还可以继续添加规格。</p>
           <div class="form-row three">
-            <el-form-item label="初始规格名称">
-              <el-input v-model="dishForm.sku_spec_name" maxlength="100" placeholder="默认" />
-            </el-form-item>
-            <el-form-item label="规格价格（元）">
+            <el-form-item label="基础价格（元）">
               <el-input-number
-                v-model="dishForm.sku_priceYuan"
+                v-model="dishForm.priceYuan"
                 :min="0"
                 :precision="2"
                 :step="1"
                 controls-position="right"
               />
             </el-form-item>
-            <el-form-item label="库存（-1 不限）">
+            <el-form-item label="排序（数字越小越靠前）">
               <el-input-number
-                v-model="dishForm.sku_stock"
-                :min="-1"
-                :step="1"
+                v-model="dishForm.sort"
+                :min="-9999"
+                :max="9999"
                 controls-position="right"
               />
             </el-form-item>
+            <div class="switch-pair">
+              <el-form-item label="推荐菜">
+                <el-switch v-model="dishForm.is_recommend" />
+              </el-form-item>
+              <el-form-item label="在售">
+                <el-switch v-model="dishForm.status" :active-value="1" :inactive-value="0" />
+              </el-form-item>
+            </div>
           </div>
-        </template>
-      </el-form>
+
+          <el-form-item label="菜品描述">
+            <el-input
+              v-model="dishForm.description"
+              type="textarea"
+              :rows="2"
+              maxlength="500"
+              placeholder="口味、食材或推荐理由"
+            />
+          </el-form-item>
+          <el-form-item label="菜品封面（可选）">
+            <ImageUploadField
+              v-model="dishForm.cover_url"
+              purpose="dish"
+              placeholder="https://example.com/dish.jpg"
+              hint="可本地上传或粘贴图片地址；建议使用正方形或横图。"
+            />
+          </el-form-item>
+
+          <template v-if="!editingDish">
+            <p class="form-note">新菜品至少需要一个初始规格，创建后还可以继续添加规格。</p>
+            <div class="form-row three">
+              <el-form-item label="初始规格名称">
+                <el-input v-model="dishForm.sku_spec_name" maxlength="100" placeholder="默认" />
+              </el-form-item>
+              <el-form-item label="规格价格（元）">
+                <el-input-number
+                  v-model="dishForm.sku_priceYuan"
+                  :min="0"
+                  :precision="2"
+                  :step="1"
+                  controls-position="right"
+                />
+              </el-form-item>
+              <el-form-item label="库存（-1 不限）">
+                <el-input-number
+                  v-model="dishForm.sku_stock"
+                  :min="-1"
+                  :step="1"
+                  controls-position="right"
+                />
+              </el-form-item>
+            </div>
+          </template>
+        </el-form>
+      </el-scrollbar>
       <template #footer>
         <el-button @click="dishDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="dishSubmitting" @click="saveDish">
@@ -738,40 +755,43 @@ watch(
       v-model="skuDialogVisible"
       :title="editingSku ? `编辑规格 · ${skuDish?.name ?? ''}` : `新增规格 · ${skuDish?.name ?? ''}`"
       width="min(520px, 94vw)"
+      align-center
       :close-on-click-modal="false"
     >
-      <el-form label-position="top" class="edit-form">
-        <el-form-item label="规格名称">
-          <el-input v-model="skuForm.spec_name" maxlength="100" placeholder="例如：大份 / 加辣" />
-        </el-form-item>
-        <div class="form-row three">
-          <el-form-item label="价格（元）">
-            <el-input-number
-              v-model="skuForm.priceYuan"
-              :min="0"
-              :precision="2"
-              :step="1"
-              controls-position="right"
-            />
+      <el-scrollbar class="dialog-body-scroll" max-height="60vh">
+        <el-form label-position="top" class="edit-form">
+          <el-form-item label="规格名称">
+            <el-input v-model="skuForm.spec_name" maxlength="100" placeholder="例如：大份 / 加辣" />
           </el-form-item>
-          <el-form-item label="库存（-1 不限）">
-            <el-input-number
-              v-model="skuForm.stock"
-              :min="-1"
-              :step="1"
-              controls-position="right"
-            />
-          </el-form-item>
-          <div class="switch-pair">
-            <el-form-item label="已沽清">
-              <el-switch v-model="skuForm.sold_out" />
+          <div class="form-row three">
+            <el-form-item label="价格（元）">
+              <el-input-number
+                v-model="skuForm.priceYuan"
+                :min="0"
+                :precision="2"
+                :step="1"
+                controls-position="right"
+              />
             </el-form-item>
-            <el-form-item label="启用">
-              <el-switch v-model="skuForm.status" :active-value="1" :inactive-value="0" />
+            <el-form-item label="库存（-1 不限）">
+              <el-input-number
+                v-model="skuForm.stock"
+                :min="-1"
+                :step="1"
+                controls-position="right"
+              />
             </el-form-item>
+            <div class="switch-pair">
+              <el-form-item label="已沽清">
+                <el-switch v-model="skuForm.sold_out" />
+              </el-form-item>
+              <el-form-item label="启用">
+                <el-switch v-model="skuForm.status" :active-value="1" :inactive-value="0" />
+              </el-form-item>
+            </div>
           </div>
-        </div>
-      </el-form>
+        </el-form>
+      </el-scrollbar>
       <template #footer>
         <el-button @click="skuDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="skuSubmitting" @click="saveSku">

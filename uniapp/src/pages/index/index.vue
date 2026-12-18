@@ -24,6 +24,8 @@ const continueLabel = computed(() => {
   return tableNo ? `${store} · ${tableNo} 桌` : store
 })
 
+const bannerUrl = computed(() => dining.context.bannerUrl.trim())
+
 const memberProgress = computed(() => {
   const earned = Math.min(points.value, 349)
   return {
@@ -177,7 +179,13 @@ onShow(() => {
 
 <template>
   <scroll-view class="home-page" scroll-y :style="safeAreaVars">
-    <view class="hero">
+    <view class="hero" :class="{ 'has-banner': !!bannerUrl }">
+      <image
+        v-if="bannerUrl"
+        class="hero-banner"
+        :src="bannerUrl"
+        mode="aspectFill"
+      />
       <view class="hero-glow"></view>
       <view class="hero-copy">
         <text class="hero-kicker">好食光会员日</text>
@@ -186,7 +194,7 @@ onShow(() => {
         <text class="hero-desc">实付满额可领券 · 积分兑换好味道</text>
         <button class="hero-cta" @click="goCoupons">马上参与</button>
       </view>
-      <view class="hero-art">
+      <view v-if="!bannerUrl" class="hero-art">
         <view class="hero-orb"></view>
         <view class="hero-orb soft"></view>
         <view class="hero-mark">
@@ -326,6 +334,31 @@ onShow(() => {
   background: linear-gradient(145deg, #c40010 0%, #e60012 42%, #ff5a3c 78%, #ff8a4c 100%);
 }
 
+.hero.has-banner {
+  background: #8f0a12;
+}
+
+.hero-banner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.hero.has-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    115deg,
+    rgba(140, 8, 16, 0.78) 0%,
+    rgba(198, 0, 16, 0.52) 48%,
+    rgba(0, 0, 0, 0.18) 100%
+  );
+}
+
 .hero-glow {
   position: absolute;
   top: -80rpx;
@@ -341,6 +374,10 @@ onShow(() => {
   z-index: 2;
   flex: 1;
   padding-right: 160rpx;
+}
+
+.hero.has-banner .hero-copy {
+  padding-right: 0;
 }
 
 .hero-kicker {

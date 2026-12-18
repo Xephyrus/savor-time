@@ -10,6 +10,7 @@ import {
   ElInput,
   ElMessage,
   ElPagination,
+  ElScrollbar,
 } from 'element-plus'
 import {
   fetchStoreReviews,
@@ -269,31 +270,34 @@ watch(
       v-model="replyDialogVisible"
       title="回复评价"
       width="min(560px, 94vw)"
+      align-center
       :close-on-click-modal="false"
     >
-      <template v-if="replyingReview">
-        <div class="dialog-review">
-          <div class="review-stars">
-            <el-icon
-              v-for="star in 5"
-              :key="star"
-              :size="16"
-              :class="{ active: star <= replyingReview.rating }"
-            >
-              <StarFilled />
-            </el-icon>
+      <el-scrollbar class="dialog-body-scroll" max-height="60vh">
+        <template v-if="replyingReview">
+          <div class="dialog-review">
+            <div class="review-stars">
+              <el-icon
+                v-for="star in 5"
+                :key="star"
+                :size="16"
+                :class="{ active: star <= replyingReview.rating }"
+              >
+                <StarFilled />
+              </el-icon>
+            </div>
+            <p>{{ replyingReview.content || '顾客只留下了星级评分。' }}</p>
           </div>
-          <p>{{ replyingReview.content || '顾客只留下了星级评分。' }}</p>
-        </div>
-        <el-input
-          v-model="replyText"
-          type="textarea"
-          :rows="5"
-          maxlength="1000"
-          show-word-limit
-          placeholder="感谢顾客反馈，或说明改进措施…"
-        />
-      </template>
+          <el-input
+            v-model="replyText"
+            type="textarea"
+            :rows="5"
+            maxlength="1000"
+            show-word-limit
+            placeholder="感谢顾客反馈，或说明改进措施…"
+          />
+        </template>
+      </el-scrollbar>
       <template #footer>
         <el-button @click="replyDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="replying" @click="submitReply">保存回复</el-button>

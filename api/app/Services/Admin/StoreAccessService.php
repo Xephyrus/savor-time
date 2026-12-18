@@ -32,6 +32,11 @@ final class StoreAccessService
 
     public function authorize(User $user, int $storeId, StorePermission $permission): StoreUser
     {
+        return $this->authorizeAny($user, $storeId, $permission);
+    }
+
+    public function authorizeAny(User $user, int $storeId, StorePermission ...$permissions): StoreUser
+    {
         $membership = StoreUser::query()
             ->where('user_id', $user->getKey())
             ->where('store_id', $storeId)
@@ -45,11 +50,13 @@ final class StoreAccessService
             throw new BizException(ErrorCode::NotFound);
         }
 
-        if (! $membership->role->hasPermission($permission)) {
-            throw new BizException(ErrorCode::Forbidden);
+        foreach ($permissions as $permission) {
+            if ($membership->role->hasPermission($permission)) {
+                return $membership;
+            }
         }
 
-        return $membership;
+        throw new BizException(ErrorCode::Forbidden);
     }
 
     /**

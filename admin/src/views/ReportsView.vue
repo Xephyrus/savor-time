@@ -123,9 +123,11 @@ watch(
       </div>
       <div class="heading-tools">
         <el-date-picker
+          class="report-range-picker"
           :model-value="range"
           type="daterange"
           value-format="YYYY-MM-DD"
+          unlink-panels
           range-separator="至"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
@@ -258,6 +260,24 @@ watch(
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 9px;
+}
+
+.heading-tools :deep(.report-range-picker.el-date-editor) {
+  width: 280px;
+  flex: 0 0 280px;
+  max-width: 100%;
+}
+
+.heading-tools :deep(.report-range-picker .el-range-input) {
+  width: 42%;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.heading-tools :deep(.report-range-picker .el-range-separator) {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  line-height: 1;
 }
 
 .error-box {

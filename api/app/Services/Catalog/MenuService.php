@@ -140,6 +140,7 @@ final class MenuService
                 'name' => $store->name,
                 'address' => $store->address,
                 'contact_phone' => $store->contact_phone,
+                'banner_url' => $store->banner_url,
                 'business_hours' => $this->formatBusinessHours($store->business_hours),
             ],
             'table' => $table instanceof DiningTable ? [

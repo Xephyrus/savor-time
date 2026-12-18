@@ -12,6 +12,7 @@ import {
   ElInputNumber,
   ElMessage,
   ElMessageBox,
+  ElScrollbar,
   ElSwitch,
 } from 'element-plus'
 import {
@@ -349,53 +350,56 @@ watch(
       v-model="dialogVisible"
       :title="editingCoupon ? '编辑优惠券' : '新增优惠券'"
       width="min(620px, 94vw)"
+      align-center
       :close-on-click-modal="false"
     >
-      <el-form label-position="top">
-        <el-form-item label="优惠券名称">
-          <el-input v-model="form.name" maxlength="100" placeholder="例如：午餐满减券" />
-        </el-form-item>
-        <div class="form-row three">
-          <el-form-item label="优惠金额（元）">
-            <el-input-number v-model="form.amountYuan" :min="0.01" :precision="2" :step="1" controls-position="right" />
+      <el-scrollbar class="dialog-body-scroll" max-height="60vh">
+        <el-form label-position="top">
+          <el-form-item label="优惠券名称">
+            <el-input v-model="form.name" maxlength="100" placeholder="例如：午餐满减券" />
           </el-form-item>
-          <el-form-item label="使用门槛（元，0 无门槛）">
-            <el-input-number v-model="form.minOrderYuan" :min="0" :precision="2" :step="1" controls-position="right" />
+          <div class="form-row three">
+            <el-form-item label="优惠金额（元）">
+              <el-input-number v-model="form.amountYuan" :min="0.01" :precision="2" :step="1" controls-position="right" />
+            </el-form-item>
+            <el-form-item label="使用门槛（元，0 无门槛）">
+              <el-input-number v-model="form.minOrderYuan" :min="0" :precision="2" :step="1" controls-position="right" />
+            </el-form-item>
+            <el-form-item label="每人限领（张）">
+              <el-input-number v-model="form.perUserLimit" :min="1" :max="100" :step="1" controls-position="right" />
+            </el-form-item>
+          </div>
+          <div class="form-row three">
+            <el-form-item label="发放总量（0 表示不限量）">
+              <el-input-number v-model="form.totalQuantity" :min="0" :max="1000000" :step="10" controls-position="right" />
+            </el-form-item>
+            <el-form-item label="开始时间（留空立即生效）">
+              <el-date-picker
+                v-model="form.starts_at"
+                type="datetime"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                placeholder="立即生效"
+                style="width: 100%"
+              />
+            </el-form-item>
+            <el-form-item label="结束时间（留空长期有效）">
+              <el-date-picker
+                v-model="form.ends_at"
+                type="datetime"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                placeholder="长期有效"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </div>
+          <el-form-item label="启用状态">
+            <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="停用" />
           </el-form-item>
-          <el-form-item label="每人限领（张）">
-            <el-input-number v-model="form.perUserLimit" :min="1" :max="100" :step="1" controls-position="right" />
-          </el-form-item>
-        </div>
-        <div class="form-row three">
-          <el-form-item label="发放总量（0 表示不限量）">
-            <el-input-number v-model="form.totalQuantity" :min="0" :max="1000000" :step="10" controls-position="right" />
-          </el-form-item>
-          <el-form-item label="开始时间（留空立即生效）">
-            <el-date-picker
-              v-model="form.starts_at"
-              type="datetime"
-              value-format="YYYY-MM-DD HH:mm:ss"
-              placeholder="立即生效"
-              style="width: 100%"
-            />
-          </el-form-item>
-          <el-form-item label="结束时间（留空长期有效）">
-            <el-date-picker
-              v-model="form.ends_at"
-              type="datetime"
-              value-format="YYYY-MM-DD HH:mm:ss"
-              placeholder="长期有效"
-              style="width: 100%"
-            />
-          </el-form-item>
-        </div>
-        <el-form-item label="启用状态">
-          <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="停用" />
-        </el-form-item>
-        <p class="form-hint">
-          优惠金额会直接抵扣订单金额，但订单实付至少保留 ¥0.01；若顾客取消、订单超时关闭或全额退款，优惠券会自动返还。
-        </p>
-      </el-form>
+          <p class="form-hint">
+            优惠金额会直接抵扣订单金额，但订单实付至少保留 ¥0.01；若顾客取消、订单超时关闭或全额退款，优惠券会自动返还。
+          </p>
+        </el-form>
+      </el-scrollbar>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="save">

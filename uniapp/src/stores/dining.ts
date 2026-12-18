@@ -16,6 +16,7 @@ interface DiningContextState {
   tableNo: string
   storeName: string
   address: string
+  bannerUrl: string
   businessHours: string
 }
 
@@ -27,6 +28,7 @@ function emptyContext(): DiningContextState {
     tableNo: '',
     storeName: '',
     address: '',
+    bannerUrl: '',
     businessHours: '',
   }
 }
@@ -90,6 +92,7 @@ export const useDiningStore = defineStore('dining', () => {
 
     context.value.storeName = ''
     context.value.address = ''
+    context.value.bannerUrl = ''
     context.value.businessHours = ''
     persist()
   }
@@ -126,6 +129,7 @@ export const useDiningStore = defineStore('dining', () => {
     context.value.storeId = menu.store.id
     context.value.storeName = menu.store.name
     context.value.address = menu.store.address ?? ''
+    context.value.bannerUrl = menu.store.banner_url ?? ''
     context.value.businessHours = menu.store.business_hours ?? ''
 
     if (menu.table) {

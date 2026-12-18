@@ -11,11 +11,15 @@ use App\Exceptions\BizException;
 use App\Models\Store;
 use App\Models\StoreUser;
 use App\Models\User;
+use App\Services\Catalog\MenuService;
 use Illuminate\Support\Facades\DB;
 
 final class StoreManagementService
 {
-    public function __construct(private readonly StoreAccessService $access) {}
+    public function __construct(
+        private readonly StoreAccessService $access,
+        private readonly MenuService $menu,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data
@@ -85,6 +89,7 @@ final class StoreManagementService
             'name' => $data['name'] ?? $store->name,
             'contact_phone' => array_key_exists('contact_phone', $data) ? $data['contact_phone'] : $store->contact_phone,
             'address' => array_key_exists('address', $data) ? $data['address'] : $store->address,
+            'banner_url' => array_key_exists('banner_url', $data) ? $data['banner_url'] : $store->banner_url,
         ]);
 
         if (
@@ -95,6 +100,7 @@ final class StoreManagementService
         }
 
         $store->save();
+        $this->menu->forget((int) $store->getKey());
 
         return $this->presentStore($store);
     }
@@ -129,6 +135,7 @@ final class StoreManagementService
             'name' => $store->name,
             'contact_phone' => $store->contact_phone,
             'address' => $store->address,
+            'banner_url' => $store->banner_url,
             'business_hours_open' => $open,
             'business_hours_close' => $close,
             'business_hours' => $open !== null && $close !== null ? "{$open} - {$close}" : null,

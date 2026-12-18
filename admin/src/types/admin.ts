@@ -213,6 +213,7 @@ export interface StoreProfile {
   name: string
   contact_phone: string | null
   address: string | null
+  banner_url: string | null
   business_hours_open: string | null
   business_hours_close: string | null
   business_hours: string | null
@@ -223,6 +224,7 @@ export interface StoreProfilePayload {
   name?: string
   contact_phone?: string | null
   address?: string | null
+  banner_url?: string | null
   business_hours_open?: string | null
   business_hours_close?: string | null
 }
@@ -394,4 +396,38 @@ export interface CreateDishPayload extends UpdateDishPayload {
   name: string
   price: number
   skus: CreateSkuPayload[]
+}
+
+export interface StoreShiftSummary {
+  orders_count: number
+  completed_orders_count: number
+  paid_amount: number
+  refund_amount: number
+  net_amount: number
+}
+
+export interface StoreShiftUser {
+  id: number | null
+  name: string | null
+}
+
+export interface StoreShift {
+  id: number
+  store_id: number
+  status: number
+  status_label: string
+  opening_note: string | null
+  closing_note: string | null
+  opened_at: string | null
+  closed_at: string | null
+  opened_by: StoreShiftUser | null
+  closed_by: StoreShiftUser | null
+  summary: StoreShiftSummary
+}
+
+export interface StoreShiftListResult {
+  items: StoreShift[]
+  total: number
+  page: number
+  per_page: number
 }

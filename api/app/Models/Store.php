@@ -19,6 +19,7 @@ class Store extends Model
         'name',
         'contact_phone',
         'address',
+        'banner_url',
         'business_hours',
         'status',
         'pay_mode',

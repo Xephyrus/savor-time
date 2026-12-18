@@ -55,6 +55,7 @@ export interface MenuData {
     name: string
     address: string | null
     contact_phone: string | null
+    banner_url: string | null
     business_hours: string | null
   }
   table: MenuTable | null

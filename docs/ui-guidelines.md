@@ -98,6 +98,9 @@
 - 含表单或可编辑内容的 `el-dialog` 必须设置 `:close-on-click-modal="false"`；`ElMessageBox.prompt` 必须设置 `closeOnClickModal: false`，避免误点遮罩丢失输入。
 - 遮罩应使用全局 `admin/src/styles/element-theme.css` 中的 8px 背景模糊；不要在 scoped 样式中定义 Teleport 到页面根节点的遮罩样式。
 - 纯展示弹窗可按交互需要允许点击遮罩关闭。
+- **垂直居中**：业务 `el-dialog` 必须加 `align-center`；全局 `.el-overlay-dialog` 使用 flex 居中，弹窗外壳 `max-height: min(80vh, 900px)`，header / footer 固定。
+- **主体滚动**：表单或可编辑内容放在 `<el-scrollbar class="dialog-body-scroll" max-height="60vh">` 内；超过限定高度后仅主体滚动，footer 操作区始终可见。禁止在弹窗 body 上使用原生 `overflow-y: auto`。
+- 参考：EasyPost Admin `dialog.scss` / `dialog-body-scroll`；落地页：`MenuManageView`、`CouponsView`、`StaffView`、`StoreSettingsView`、`TablesView`、`ReviewsView`。
 
 ---
 
@@ -124,7 +127,8 @@
 - 壳层（侧栏导航、主工作区）与面板内超长列表使用 **`el-scrollbar`**。
 - `body` / `#app` 保持 `overflow: hidden`；登录页、Admin 壳层各自用 `el-scrollbar`（`height="100vh"` / `height="100%"`）。
 - 横向超宽表格、分类横滑同样包在 `el-scrollbar` 中，不要写 `overflow-x: auto` 唤起原生条。
-- 参考落地：`AdminLayout`、`LoginView`、`ReportsView` 每日明细、`MenuManageView` 分类/菜品、`KdsView` 列列表。
+- 弹窗主体超高时用 `.dialog-body-scroll`（`max-height: 60vh`）的 `el-scrollbar`，见 §5.2。
+- 参考落地：`AdminLayout`、`LoginView`、`ReportsView` 每日明细、`MenuManageView` 分类/菜品/弹窗、`KdsView` 列列表。
 
 ---
 
