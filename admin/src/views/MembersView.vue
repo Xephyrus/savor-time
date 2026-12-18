@@ -295,37 +295,6 @@ watch(
   gap: var(--space-5);
 }
 
-.page-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-5);
-}
-
-.page-heading h2 {
-  margin: 0;
-  font-size: clamp(28px, 3vw, 38px);
-  letter-spacing: -0.02em;
-}
-
-.heading-desc {
-  max-width: 760px;
-  margin: var(--space-2) 0 0;
-  color: var(--ink-soft);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.error-box {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid #f0cabc;
-  border-radius: 10px;
-  color: #aa4627;
-  background: #fff4ec;
-  font-size: 13px;
-}
-
 .toolbar {
   display: flex;
   align-items: center;
@@ -339,13 +308,6 @@ watch(
 
 .keyword-input {
   width: min(320px, 100%);
-}
-
-.total-note {
-  margin-left: auto;
-  color: var(--ink-muted);
-  font-size: 12px;
-  white-space: nowrap;
 }
 
 .table-panel {
@@ -376,21 +338,6 @@ watch(
 .balance-value {
   color: var(--brand);
   font-size: 14px;
-}
-
-.state-panel {
-  padding: var(--space-9) var(--space-5);
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-  color: var(--ink-soft);
-  font-size: 13px;
-  text-align: center;
-}
-
-.pagination-row {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: var(--space-4);
 }
 
 .member-summary {
@@ -445,24 +392,5 @@ watch(
 .preview-line.danger {
   color: #b42318;
   background: #fff0ee;
-}
-
-.dialog-hint {
-  margin: var(--space-3) 0 0;
-  color: var(--ink-soft);
-  font-size: 12px;
-  line-height: 1.8;
-}
-
-@media (max-width: 680px) {
-  .page-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .total-note {
-    width: 100%;
-    margin-left: 0;
-  }
 }
 </style>

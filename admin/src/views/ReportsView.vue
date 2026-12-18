@@ -233,35 +233,6 @@ watch(
   gap: var(--space-5);
 }
 
-.page-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-5);
-}
-
-.page-heading h2 {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: clamp(28px, 3vw, 38px);
-  letter-spacing: -0.02em;
-}
-
-.heading-desc {
-  margin: var(--space-2) 0 0;
-  color: var(--ink-soft);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.heading-tools {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
 .heading-tools :deep(.report-range-picker.el-date-editor) {
   width: 280px;
   flex: 0 0 280px;
@@ -280,16 +251,6 @@ watch(
   line-height: 1;
 }
 
-.error-box {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: var(--brand-dark);
-  background: var(--brand-soft);
-  font-size: 13px;
-}
-
 .range-note {
   display: flex;
   align-items: center;
@@ -306,27 +267,10 @@ watch(
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.metric-card {
-  display: grid;
-  min-height: 130px;
-  align-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-5) var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-
 .metric-card.primary {
   border-color: transparent;
   color: var(--on-dark);
   background: linear-gradient(135deg, var(--brand-dark), var(--brand));
-}
-
-.metric-label {
-  color: var(--ink-soft);
-  font-size: 12px;
 }
 
 .metric-card.primary .metric-label,
@@ -341,11 +285,6 @@ watch(
   line-height: 1.1;
 }
 
-.metric-card small {
-  color: var(--ink-muted);
-  font-size: var(--text-xs);
-}
-
 .report-grid {
   display: grid;
   align-items: start;
@@ -358,20 +297,6 @@ watch(
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
-}
-
-.panel-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
-.panel-heading h3 {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 22px;
 }
 
 .panel-meta {
@@ -517,16 +442,6 @@ watch(
   font-size: 13px;
 }
 
-.state-panel {
-  padding: var(--space-10) var(--space-5);
-  border: 1px dashed var(--line);
-  border-radius: 15px;
-  color: var(--ink-muted);
-  background: rgba(255, 253, 249, 0.66);
-  font-size: 13px;
-  text-align: center;
-}
-
 @media (max-width: 1060px) {
   .report-grid {
     grid-template-columns: 1fr;
@@ -534,13 +449,9 @@ watch(
 }
 
 @media (max-width: 760px) {
-  .page-heading {
-    flex-direction: column;
-  }
 
-  .heading-tools {
-    justify-content: flex-start;
-  }
+
+
 
   .metric-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

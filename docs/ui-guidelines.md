@@ -170,6 +170,14 @@
 - 弹窗主体超高时用 `.dialog-body-scroll`（`max-height: 60vh`）的 `el-scrollbar`，见 §5.2。
 - 参考落地：`AdminLayout`、`LoginView`、`ReportsView` 每日明细、`MenuManageView` 分类/菜品/弹窗、`KdsView` 列列表。
 
+## 6.3 公共样式与 SFC 约束
+
+- **公共样式放全局**：[`admin/src/styles/shared.css`](../admin/src/styles/shared.css) 由 `admin/src/style.css` 统一引入，承载跨页面复用的页面标题、筛选行、错误 / 空态、分页、面板标题、表单行、提示文案、指标卡和对应响应式规则。
+- **SFC 只留页面独有样式**：业务页面 `<style scoped>` 只写该页独有的布局、图表、卡片或动画；不得再复制 `shared.css` 已提供的 `.page-heading`、`.heading-desc`、`.error-box`、`.state-panel`、`.form-row`、`.form-hint`、`.pagination-row`、`.panel-heading` 等公共类。
+- **需要变体时**：在全局 shared 中增加明确的修饰类（例如 `.form-row.two` / `.three`），或在页面用独有类名覆盖单个属性，不要整段复制公共规则。响应式断点也统一维护在 `shared.css`。
+- **公共类清单**：页面样式评审时优先检查是否复用了 `page-heading` / `heading-desc` / `heading-tools` / `filter-row` / `total-note` / `error-box` / `state-panel` / `state-mark` / `list-shell` / `pagination-row` / `pagination-bar` / `panel-heading` / `form-row` / `form-hint` / `dialog-hint` / `metric-card` / `metric-label`。
+- 2026-12 重构后 SFC 内样式约 3491 行（占 SFC 总行数约 43%），较提取前 4607 行减少约 24%；新增公共样式优先进入 shared，避免回退到页面内重复。
+
 ---
 
 ## 7. 组件文案约定
@@ -192,6 +200,7 @@
 5. 筛选 Tab 切换时宽度是否跳动、列表区是否上下抖动（见 6.1）
 6. 页面根间距、卡片内边距、工具栏 / 表单间距是否使用 `--space-*` 或语义 token（见 4.1）
 7. `pnpm --filter @savor-time/admin typecheck` / `build` 通过
+8. 是否复用了 `shared.css` 公共类；没有把公共样式重新复制进 SFC
 
 ---
 
@@ -201,7 +210,8 @@
 | --- | --- |
 | `admin/src/styles/tokens.css` | 色板、字号、字体 token |
 | `admin/src/styles/element-theme.css` | Element Plus 映射 |
-| `admin/src/style.css` | 全局页面类 + PC 字号底线 |
+| `admin/src/style.css` | 引入 tokens / Element 主题 / shared.css，全局页面类 + PC 字号底线 |
+| `admin/src/styles/shared.css` | 跨页面公共布局、错误 / 空态、分页、面板头、表单行、提示与指标卡样式 |
 | `admin/src/layouts/AdminLayout.vue` | 侧栏 / 顶栏壳层（导航图标 + 品牌图） |
 | `admin/public/` | favicon / apple-touch / brand-mark（由 `assets/brand.png` 生成） |
 | `OrdersView` / `CouponsView` / `PrintJobsView` / `ReviewsView` | 筛选 Tab 等宽 + 列表稳高（见 6.1） |

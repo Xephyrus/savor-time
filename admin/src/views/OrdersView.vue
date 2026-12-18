@@ -378,51 +378,10 @@ watch(
   gap: var(--space-5);
 }
 
-.page-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-5);
-}
-
-.page-heading h2 {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: clamp(28px, 3vw, 38px);
-  letter-spacing: -0.02em;
-}
-
-.heading-desc {
-  margin: var(--space-2) 0 0;
-  color: var(--ink-soft);
-  font-size: 13px;
-}
-
-.filter-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
 .order-total {
   color: var(--ink-soft);
   font-size: 12px;
   white-space: nowrap;
-}
-
-.error-box {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: var(--brand-dark);
-  background: var(--brand-soft);
-  font-size: 13px;
-}
-
-.list-shell {
-  min-height: 280px;
 }
 
 .order-grid {
@@ -657,52 +616,6 @@ watch(
   font-size: var(--text-xs);
 }
 
-.state-panel {
-  display: grid;
-  min-height: 280px;
-  align-content: center;
-  justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-10) var(--space-5);
-  border: 1px dashed var(--line);
-  border-radius: 15px;
-  color: var(--ink-muted);
-  background: rgba(255, 253, 249, 0.66);
-  font-size: 13px;
-  text-align: center;
-  box-sizing: border-box;
-}
-
-.state-mark {
-  display: grid;
-  width: 50px;
-  height: 50px;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.state-panel strong {
-  color: var(--ink-soft);
-  font-size: 14px;
-}
-
-.state-panel p {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.8;
-}
-
-.pagination-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  color: var(--ink-muted);
-  font-size: 12px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .order-state-enter-active,
   .order-state-leave-active,
@@ -720,19 +633,11 @@ watch(
 }
 
 @media (max-width: 620px) {
-  .page-heading {
-    align-items: center;
-  }
 
-  .heading-desc {
-    max-width: 230px;
-    line-height: 1.7;
-  }
 
-  .filter-row {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+
+
+
 
   .order-card {
     padding: var(--space-4) var(--space-4) var(--space-4);

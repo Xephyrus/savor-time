@@ -295,7 +295,7 @@ watch(
     >
       <el-scrollbar class="dialog-body-scroll" max-height="60vh">
         <el-form label-position="top">
-          <div class="form-row">
+          <div class="form-row two">
             <el-form-item label="姓名">
               <el-input v-model="form.name" maxlength="60" placeholder="例如：小王" />
             </el-form-item>
@@ -338,42 +338,6 @@ watch(
 .staff-page {
   display: grid;
   gap: var(--space-5);
-}
-
-.page-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-5);
-}
-
-.page-heading h2 {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: clamp(28px, 3vw, 38px);
-  letter-spacing: -0.02em;
-}
-
-.heading-desc {
-  margin: var(--space-2) 0 0;
-  color: var(--ink-soft);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.heading-tools {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.error-box {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: var(--brand-dark);
-  background: var(--brand-soft);
-  font-size: 13px;
 }
 
 .info-strip {
@@ -496,45 +460,6 @@ watch(
   width: 125px;
 }
 
-.state-panel {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-10) var(--space-5);
-  border: 1px dashed var(--line);
-  border-radius: 15px;
-  color: var(--ink-muted);
-  background: rgba(255, 253, 249, 0.66);
-  font-size: 13px;
-  text-align: center;
-}
-
-.state-mark {
-  display: grid;
-  width: 50px;
-  height: 50px;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.state-panel strong {
-  color: var(--ink-soft);
-  font-size: 14px;
-}
-
-.state-panel p {
-  margin: 0;
-  font-size: 12px;
-}
-
-.form-row {
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: 1fr 1fr;
-}
-
 .role-hint {
   margin: 0 0 var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -570,21 +495,6 @@ watch(
 
   .info-strong {
     margin-left: var(--space-4);
-  }
-}
-
-@media (max-width: 620px) {
-  .page-heading {
-    align-items: center;
-  }
-
-  .heading-tools {
-    flex: 0 0 auto;
-    flex-direction: column;
-  }
-
-  .form-row {
-    grid-template-columns: 1fr;
   }
 }
 </style>

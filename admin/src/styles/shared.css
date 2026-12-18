@@ -1,0 +1,242 @@
+/*
+ * 管理后台跨页面公共样式。
+ * 只放页面布局骨架与通用状态 / 表单 / 分页图案；
+ * 页面独有的业务样式继续留在对应 SFC 的 scoped style 中。
+ */
+
+/* Page scaffolding */
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--page-gap);
+}
+
+.page-heading h2 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(var(--text-2xl), 3vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: var(--line-height-tight);
+}
+
+.heading-desc {
+  max-width: 760px;
+  margin: var(--space-2) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
+.heading-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--toolbar-gap);
+}
+
+.total-note {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+/* Feedback states */
+.error-box {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid #f0cabc;
+  border-radius: var(--radius-md);
+  color: var(--danger);
+  background: var(--danger-soft);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.state-panel {
+  display: grid;
+  min-height: 280px;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-5);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-lg);
+  color: var(--ink-muted);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.state-mark {
+  display: grid;
+  width: 50px;
+  height: 50px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-family: var(--font-sans);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.state-panel strong {
+  color: var(--ink-soft);
+  font-size: var(--text-md);
+}
+
+.state-panel p {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.7;
+}
+
+.list-shell {
+  min-height: 280px;
+}
+
+.list-state-enter-active,
+.list-state-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.list-state-enter-from,
+.list-state-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-state-enter-active,
+  .list-state-leave-active {
+    transition: none;
+  }
+}
+
+/* Pagination */
+.pagination-row {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--space-4);
+}
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+/* Panels */
+.panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.panel-heading h3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Forms */
+.form-row {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.form-row.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-row.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 7px 7px 0;
+  color: var(--ink-soft);
+  background: var(--accent-soft);
+  font-size: var(--text-xs);
+  line-height: 1.75;
+}
+
+.dialog-hint {
+  margin: 0 0 var(--space-3);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.8;
+}
+
+/* Metric cards (page-specific grid / accent variants stay in views) */
+.metric-card {
+  display: grid;
+  min-height: 140px;
+  align-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.metric-label {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.metric-card small {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 720px) {
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .heading-tools {
+    align-self: stretch;
+    justify-content: flex-start;
+  }
+
+  .filter-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .form-row.two,
+  .form-row.three {
+    grid-template-columns: 1fr;
+  }
+
+  .total-note {
+    width: 100%;
+    margin-left: 0;
+  }
+}

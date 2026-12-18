@@ -205,7 +205,7 @@ watch(
           <el-form-item label="门店名称">
             <el-input v-model="form.name" maxlength="100" placeholder="请输入门店名称" />
           </el-form-item>
-          <div class="form-row">
+          <div class="form-row two">
             <el-form-item label="联系电话">
               <el-input v-model="form.contact_phone" maxlength="20" placeholder="选填" />
             </el-form-item>
@@ -221,7 +221,7 @@ watch(
               hint="建议横图；支持 jpg / png / webp，最大 2MB。保存门店资料后才会写入门店。"
             />
           </el-form-item>
-          <div class="form-row">
+          <div class="form-row two">
             <el-form-item label="营业开始时间（HH:mm）">
               <el-input v-model="form.business_hours_open" maxlength="5" placeholder="例如 10:00" />
             </el-form-item>
@@ -268,7 +268,7 @@ watch(
           <el-form-item label="门店名称">
             <el-input v-model="createForm.name" maxlength="100" placeholder="例如：好食光二店" />
           </el-form-item>
-          <div class="form-row">
+          <div class="form-row two">
             <el-form-item label="联系电话">
               <el-input v-model="createForm.contact_phone" maxlength="20" placeholder="选填" />
             </el-form-item>
@@ -276,7 +276,7 @@ watch(
               <el-input v-model="createForm.address" maxlength="255" placeholder="选填" />
             </el-form-item>
           </div>
-          <div class="form-row">
+          <div class="form-row two">
             <el-form-item label="营业开始时间（HH:mm）">
               <el-input v-model="createForm.business_hours_open" maxlength="5" placeholder="例如 10:00" />
             </el-form-item>
@@ -301,37 +301,6 @@ watch(
   gap: var(--space-5);
 }
 
-.page-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-5);
-}
-
-.page-heading h2 {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: clamp(28px, 3vw, 38px);
-  letter-spacing: -0.02em;
-}
-
-.heading-desc {
-  margin: var(--space-2) 0 0;
-  color: var(--ink-soft);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.error-box {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: var(--brand-dark);
-  background: var(--brand-soft);
-  font-size: 13px;
-}
-
 .settings-grid {
   display: grid;
   align-items: start;
@@ -346,20 +315,6 @@ watch(
   background: var(--surface);
 }
 
-.panel-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
-.panel-heading h3 {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 22px;
-}
-
 .role-pill,
 .store-count {
   padding: var(--space-1) var(--space-2);
@@ -369,23 +324,6 @@ watch(
   background: var(--accent-soft);
   font-size: var(--text-xs);
   white-space: nowrap;
-}
-
-.form-row {
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: 1fr 1fr;
-}
-
-.form-hint {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-left: 2px solid var(--accent);
-  border-radius: 0 7px 7px 0;
-  color: var(--ink-soft);
-  background: var(--accent-soft);
-  font-size: 12px;
-  line-height: 1.75;
 }
 
 .panel-actions {
@@ -425,16 +363,6 @@ watch(
 
 @media (max-width: 960px) {
   .settings-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 620px) {
-  .page-heading {
-    align-items: center;
-  }
-
-  .form-row {
     grid-template-columns: 1fr;
   }
 }
