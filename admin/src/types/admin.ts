@@ -431,3 +431,23 @@ export interface StoreShiftListResult {
   page: number
   per_page: number
 }
+
+export interface StoreMember {
+  user_id: number
+  name: string | null
+  nickname: string | null
+  phone: string | null
+  avatar_url: string | null
+  points: number
+  lifetime_points: number
+  stored_value_balance: number
+  lifetime_stored_value: number
+  updated_at: string | null
+}
+
+export interface StoreMemberListResult {
+  items: StoreMember[]
+  total: number
+  page: number
+  per_page: number
+}

@@ -43,6 +43,7 @@ class StoreOrderRequest extends FormRequest
             'coupon_id' => ['nullable', 'integer', 'min:1'],
             'user_coupon_id' => ['nullable', 'integer', 'min:1'],
             'points_to_use' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'stored_value_to_use' => ['nullable', 'integer', 'min:0', 'max:100000000'],
         ];
     }
 

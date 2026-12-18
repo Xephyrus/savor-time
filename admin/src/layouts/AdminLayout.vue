@@ -13,6 +13,7 @@ import {
   Shop,
   Ticket,
   User,
+  Wallet,
 } from '@element-plus/icons-vue'
 import { ElIcon, ElOption, ElScrollbar, ElSelect } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
@@ -41,6 +42,7 @@ const allModules: Array<{
   { path: '/store-settings', label: '门店设置', icon: Shop, permission: 'staff.manage', index: '10' },
   { path: '/reviews', label: '评价管理', icon: ChatDotRound, permission: 'orders.view', index: '11' },
   { path: '/shifts', label: '交接班', icon: Clock, permission: 'orders.view', index: '12' },
+  { path: '/members', label: '会员储值', icon: Wallet, permission: 'marketing.manage', index: '13' },
 ]
 
 const modules = computed(() =>

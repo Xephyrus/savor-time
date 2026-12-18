@@ -1,9 +1,9 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { fetchCart } from '@/api/cart'
 import { fetchMyCoupons } from '@/api/coupon'
-import { fetchMemberPoints } from '@/api/member'
+import { fetchMemberPoints, fetchMemberStoredValue } from '@/api/member'
 import { createOrder } from '@/api/order'
 import { ApiRequestError } from '@/api/request'
 import { useAuthStore } from '@/stores/auth'
@@ -12,6 +12,7 @@ import type {
   CartSummary,
   CreateOrderPayload,
   MemberPointSummary,
+  MemberStoredValueSummary,
   UserCoupon,
 } from '@/types/customer'
 import { useSafeArea } from '@/composables/useSafeArea'
@@ -42,6 +43,8 @@ const coupons = ref<UserCoupon[]>([])
 const selectedUserCouponId = ref<number | null>(null)
 const pointsSummary = ref<MemberPointSummary | null>(null)
 const usePoints = ref(false)
+const storedValueSummary = ref<MemberStoredValueSummary | null>(null)
+const useStoredValue = ref(false)
 
 const canDineIn = computed(() => dining.context.tableId !== null)
 const items = computed(() => cart.value?.items ?? [])
@@ -70,7 +73,23 @@ const maxUsablePoints = computed(() => {
   return Math.min(balance, availableAmount)
 })
 const pointsDiscount = computed(() => (usePoints.value ? maxUsablePoints.value : 0))
-const totalDiscount = computed(() => couponDiscount.value + pointsDiscount.value)
+const maxUsableStoredValue = computed(() => {
+  const balance = storedValueSummary.value?.balance ?? 0
+
+  if (balance <= 0) {
+    return 0
+  }
+
+  const remaining = Math.max(0, totalAmount.value - couponDiscount.value - pointsDiscount.value - 1)
+
+  return Math.min(balance, remaining)
+})
+const storedValueDiscount = computed(() =>
+  useStoredValue.value ? maxUsableStoredValue.value : 0,
+)
+const totalDiscount = computed(() =>
+  couponDiscount.value + pointsDiscount.value + storedValueDiscount.value,
+)
 const payableAmount = computed(() => Math.max(0, totalAmount.value - totalDiscount.value))
 
 function goMenu() {
@@ -159,6 +178,10 @@ function chooseCoupon(item: UserCoupon) {
   if (maxUsablePoints.value <= 0) {
     usePoints.value = false
   }
+
+  if (maxUsableStoredValue.value <= 0) {
+    useStoredValue.value = false
+  }
 }
 
 function goCoupons() {
@@ -179,6 +202,10 @@ async function loadPoints() {
     if (maxUsablePoints.value <= 0) {
       usePoints.value = false
     }
+
+    if (maxUsableStoredValue.value <= 0) {
+      useStoredValue.value = false
+    }
   } catch {
     pointsSummary.value = null
     usePoints.value = false
@@ -192,6 +219,40 @@ function togglePoints() {
   }
 
   usePoints.value = !usePoints.value
+
+  if (maxUsableStoredValue.value <= 0) {
+    useStoredValue.value = false
+  }
+}
+
+async function loadStoredValue() {
+  const storeId = dining.context.storeId
+
+  if (!storeId || !auth.isLoggedIn) {
+    storedValueSummary.value = null
+    useStoredValue.value = false
+    return
+  }
+
+  try {
+    storedValueSummary.value = await fetchMemberStoredValue(storeId)
+
+    if (maxUsableStoredValue.value <= 0) {
+      useStoredValue.value = false
+    }
+  } catch {
+    storedValueSummary.value = null
+    useStoredValue.value = false
+  }
+}
+
+function toggleStoredValue() {
+  if (maxUsableStoredValue.value <= 0) {
+    toast('本单暂无可使用的储值余额')
+    return
+  }
+
+  useStoredValue.value = !useStoredValue.value
 }
 
 async function loadCart() {
@@ -234,6 +295,7 @@ async function initialize() {
   await loadCart()
   await loadCoupons()
   await loadPoints()
+  await loadStoredValue()
 }
 
 function chooseOrderType(type: number) {
@@ -266,6 +328,7 @@ function cartSignature(): string {
     cart.value?.total_amount ?? 0,
     selectedUserCouponId.value ?? 0,
     pointsDiscount.value,
+    storedValueDiscount.value,
     itemSignature,
   ].join('|')
 }
@@ -341,6 +404,10 @@ async function submitOrder() {
     payload.points_to_use = maxUsablePoints.value
   }
 
+  if (useStoredValue.value && maxUsableStoredValue.value > 0) {
+    payload.stored_value_to_use = maxUsableStoredValue.value
+  }
+
   submitting.value = true
   errorMessage.value = ''
 
@@ -373,6 +440,7 @@ onShow(() => {
     void loadCart()
     void loadCoupons()
     void loadPoints()
+    void loadStoredValue()
   }
 })
 </script>
@@ -541,6 +609,28 @@ onShow(() => {
         </view>
         <text v-if="pointsSummary && pointsSummary.points > 0" class="points-note">
           1 积分抵扣 ¥0.01，订单支付完成后按实付金额每满 ¥1 获得积分（实际以门店积分为准）。
+        </text>
+      </view>
+
+      <view class="section-card">
+        <view class="points-heading">
+          <view>
+            <text class="section-label">储值余额</text>
+            <text v-if="storedValueSummary" class="points-desc">
+              {{ storedValueSummary.balance > 0 ? `可用 ${formatPrice(storedValueSummary.balance)}，本单最多抵扣 ${formatPrice(maxUsableStoredValue)}` : '门店充值后可用于抵扣' }}
+            </text>
+            <text v-else class="points-desc">储值余额暂时无法读取</text>
+          </view>
+          <view
+            class="points-toggle"
+            :class="{ active: useStoredValue, disabled: maxUsableStoredValue <= 0 }"
+            @click="toggleStoredValue"
+          >
+            {{ useStoredValue ? '已使用' : (maxUsableStoredValue > 0 ? '使用储值' : '不可用') }}
+          </view>
+        </view>
+        <text v-if="storedValueSummary && storedValueSummary.balance > 0" class="points-note">
+          储值余额抵扣后，剩余金额通过微信支付；订单取消、超时关闭或退款成功后会返还到储值余额（至少保留 ¥0.01 实付）。
         </text>
       </view>
 

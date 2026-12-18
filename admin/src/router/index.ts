@@ -88,6 +88,12 @@ const router = createRouter({
           component: () => import('@/views/ShiftsView.vue'),
           meta: { title: '交接班', permission: 'orders.view' },
         },
+        {
+          path: 'members',
+          name: 'members',
+          component: () => import('@/views/MembersView.vue'),
+          meta: { title: '会员储值', permission: 'marketing.manage' },
+        },
       ],
     },
     {

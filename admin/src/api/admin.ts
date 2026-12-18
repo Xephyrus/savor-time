@@ -31,6 +31,7 @@ import type {
   StoreReviewListResult,
   StoreShift,
   StoreShiftListResult,
+  StoreMemberListResult,
   StoreCoupon,
   StoreCouponList,
   StoreCouponPayload,
@@ -291,5 +292,33 @@ export function openStoreShift(storeId: number, note?: string) {
 export function closeStoreShift(shiftId: number, note?: string) {
   return apiPost<StoreShift>(`/store/shifts/${shiftId}/close`, {
     ...(note ? { note } : {}),
+  })
+}
+
+export function fetchStoreMembers(
+  storeId: number,
+  params: { keyword?: string; page?: number; per_page?: number } = {},
+) {
+  return apiGet<StoreMemberListResult>('/store/members', {
+    params: { store_id: storeId, ...params },
+  })
+}
+
+export function adjustStoreStoredValue(
+  storeId: number,
+  userId: number,
+  amountDelta: number,
+  remark?: string,
+) {
+  return apiPost<{
+    store_id: number
+    user_id: number
+    balance: number
+    lifetime_received: number
+  }>('/store/members/stored-value/adjust', {
+    store_id: storeId,
+    user_id: userId,
+    amount_delta: amountDelta,
+    ...(remark ? { remark } : {}),
   })
 }

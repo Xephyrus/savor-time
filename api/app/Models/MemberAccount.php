@@ -20,6 +20,8 @@ class MemberAccount extends Model
         'user_id',
         'points',
         'lifetime_points',
+        'stored_value_balance',
+        'lifetime_stored_value',
     ];
 
     /**
@@ -30,6 +32,8 @@ class MemberAccount extends Model
         return [
             'points' => 'integer',
             'lifetime_points' => 'integer',
+            'stored_value_balance' => 'integer',
+            'lifetime_stored_value' => 'integer',
         ];
     }
 

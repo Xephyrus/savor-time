@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
   onLoad,
@@ -573,10 +573,14 @@ onPullDownRefresh(() => {
             <text>优惠</text>
             <text>-{{ formatPrice(order.discount_amount) }}</text>
           </view>
-          <view v-if="order.points_used > 0" class="amount-row points">
-            <text>其中积分抵扣</text>
-            <text>-{{ formatPrice(order.points_used) }}</text>
-          </view>
+              <view v-if="order.points_used > 0" class="amount-row points">
+                <text>其中积分抵扣</text>
+                <text>-{{ formatPrice(order.points_used) }}</text>
+              </view>
+              <view v-if="order.stored_value_used > 0" class="amount-row points">
+                <text>其中储值抵扣</text>
+                <text>-{{ formatPrice(order.stored_value_used) }}</text>
+              </view>
           <view class="amount-row total">
             <text>应付金额</text>
             <text class="total-value">{{ formatPrice(order.pay_amount) }}</text>

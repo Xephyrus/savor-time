@@ -112,6 +112,7 @@ export interface CustomerOrder {
   user_coupon_id: number | null
   points_used: number
   points_earned: number
+  stored_value_used: number
   store_id: number
   table_id: number | null
   table_no: string | null
@@ -171,6 +172,7 @@ export interface CreateOrderPayload {
   dining_count?: number
   user_coupon_id?: number
   points_to_use?: number
+  stored_value_to_use?: number
 }
 
 export interface MemberPointTransaction {
@@ -188,6 +190,23 @@ export interface MemberPointSummary {
   points: number
   lifetime_points: number
   transactions: MemberPointTransaction[]
+}
+
+export interface MemberStoredValueTransaction {
+  id: number
+  order_id: number | null
+  amount: number
+  type: number
+  type_label: string
+  remark: string | null
+  created_at: string | null
+}
+
+export interface MemberStoredValueSummary {
+  store_id: number
+  balance: number
+  lifetime_received: number
+  transactions: MemberStoredValueTransaction[]
 }
 
 export interface OrderReview {

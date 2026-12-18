@@ -15,6 +15,7 @@ use App\Models\PaymentTransaction;
 use App\Models\User;
 use App\Services\Marketing\CouponService;
 use App\Services\Marketing\MemberPointService;
+use App\Services\Marketing\MemberStoredValueService;
 use App\Services\Orders\OrderStateMachine;
 use App\Services\Printing\PrintService;
 use Illuminate\Support\Carbon;
@@ -28,6 +29,7 @@ final class PaymentService
         private readonly PrintService $prints,
         private readonly CouponService $coupons,
         private readonly MemberPointService $points,
+        private readonly MemberStoredValueService $storedValue,
     ) {}
 
     /**
@@ -296,6 +298,7 @@ final class PaymentService
                     ]);
                     $this->coupons->restoreForOrder($order);
                     $this->points->reverseForRefundedOrder($order);
+                    $this->storedValue->restoreForRefundedOrder($order);
                     $this->markTableNeedsCleaning($order);
                 }
 
