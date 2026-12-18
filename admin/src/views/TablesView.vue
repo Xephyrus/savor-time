@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { Grid } from '@element-plus/icons-vue'
 import {
   ElButton,
   ElDialog,
   ElForm,
   ElFormItem,
+  ElIcon,
   ElMessage,
   ElOption,
   ElSelect,
@@ -212,7 +214,7 @@ watch(
 
     <div v-if="loading && tables.length === 0" class="state-panel">正在读取桌台…</div>
     <div v-else-if="tables.length === 0" class="state-panel">
-      <span class="state-mark">桌</span>
+      <span class="state-mark" aria-hidden="true"><el-icon :size="22"><Grid /></el-icon></span>
       <strong>当前门店还没有桌台</strong>
       <p>桌台基础数据准备好后，会在这里按状态展示。</p>
     </div>
@@ -493,8 +495,6 @@ watch(
   border-radius: 50%;
   color: var(--accent);
   background: var(--accent-soft);
-  font-family: var(--font-sans);
-  font-size: 20px;
 }
 
 .state-panel strong {

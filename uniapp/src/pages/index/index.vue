@@ -189,7 +189,9 @@ onShow(() => {
       <view class="hero-art">
         <view class="hero-orb"></view>
         <view class="hero-orb soft"></view>
-        <text class="hero-mark">食</text>
+        <view class="hero-mark">
+          <SavorIcon name="dine" tone="plain" size="lg" variant="bare" />
+        </view>
       </view>
     </view>
 
@@ -250,7 +252,10 @@ onShow(() => {
         <text class="continue-label">继续上次</text>
         <text class="continue-value">{{ continueLabel }}</text>
       </view>
-      <text class="continue-arrow">去点餐 ›</text>
+      <view class="continue-arrow">
+        <text>去点餐</text>
+        <SavorIcon name="chevron" variant="bare" size="xs" tone="brand" />
+      </view>
     </view>
 
     <view class="grid-card savor-card">
@@ -409,9 +414,12 @@ onShow(() => {
 .hero-mark {
   position: relative;
   z-index: 1;
-  font-size: 96rpx;
-  font-weight: 800;
-  text-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.12);
+  display: flex;
+  width: 120rpx;
+  height: 120rpx;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
 }
 
 .member-card {
@@ -602,6 +610,9 @@ onShow(() => {
 }
 
 .continue-arrow {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
   color: #e60012;
   font-size: 26rpx;
   font-weight: 600;

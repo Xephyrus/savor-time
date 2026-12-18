@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
+import { Plus } from '@element-plus/icons-vue'
 import { ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus'
 import {
   createStore,
@@ -236,7 +237,7 @@ watch(
           <li><span>02</span>在菜单管理中配置菜品与规格</li>
           <li><span>03</span>在员工管理中邀请伙伴加入</li>
         </ul>
-        <el-button type="primary" plain @click="openCreate">＋ 创建新门店</el-button>
+        <el-button type="primary" plain :icon="Plus" @click="openCreate">创建新门店</el-button>
       </section>
     </div>
 

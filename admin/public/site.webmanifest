@@ -1,0 +1,21 @@
+{
+  "name": "SavorTime 管理后台",
+  "short_name": "SavorTime",
+  "description": "好食光点餐平台门店工作台",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f4f2",
+  "theme_color": "#2f6a4e",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

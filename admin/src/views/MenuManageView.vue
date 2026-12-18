@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { ArrowRight, Dish, Plus } from '@element-plus/icons-vue'
 import {
   ElButton,
   ElDialog,
   ElForm,
   ElFormItem,
+  ElIcon,
   ElInput,
   ElInputNumber,
   ElMessage,
@@ -511,7 +513,7 @@ watch(
 
     <div v-if="loading && !menu" class="state-panel">正在读取菜单…</div>
     <div v-else-if="menu && menu.categories.length === 0" class="state-panel large">
-      <span class="state-mark">菜</span>
+      <span class="state-mark" aria-hidden="true"><el-icon :size="22"><Dish /></el-icon></span>
       <strong>菜单还是空的</strong>
       <p>先创建一个分类，再往分类里添加菜品和规格。</p>
       <el-button type="primary" @click="addCategory">创建第一个分类</el-button>
@@ -520,7 +522,7 @@ watch(
       <aside class="category-panel">
         <div class="category-head">
           <span class="panel-caption">分类</span>
-          <el-button size="small" @click="addCategory">＋ 新增</el-button>
+          <el-button size="small" :icon="Plus" @click="addCategory">新增</el-button>
         </div>
         <el-scrollbar class="category-scroll">
           <div class="category-list">
@@ -539,7 +541,9 @@ watch(
                 <strong>{{ category.name }}</strong>
                 <small>{{ category.dishes.length }} 道菜 · {{ category.status === 1 ? '启用' : '停用' }}</small>
               </span>
-              <span class="category-arrow">→</span>
+              <span class="category-arrow" aria-hidden="true">
+                <el-icon :size="14"><ArrowRight /></el-icon>
+              </span>
             </button>
           </div>
         </el-scrollbar>
@@ -560,14 +564,14 @@ watch(
               {{ selectedCategory.status === 1 ? '停用分类' : '启用分类' }}
             </el-button>
             <el-button size="small" type="danger" plain @click="removeSelectedCategory">删除分类</el-button>
-            <el-button type="primary" @click="openCreateDish">＋ 新增菜品</el-button>
+            <el-button type="primary" :icon="Plus" @click="openCreateDish">新增菜品</el-button>
           </div>
         </header>
 
         <div v-if="selectedCategory.dishes.length === 0" class="state-panel dish-empty">
-          <span class="state-mark" aria-hidden="true">菜</span>
+          <span class="state-mark" aria-hidden="true"><el-icon :size="22"><Dish /></el-icon></span>
           <strong>这个分类还没有菜品</strong>
-          <p>使用右上角的「＋新增菜品」为这个分类添加第一道菜。</p>
+          <p>使用右上角的「新增菜品」为这个分类添加第一道菜。</p>
         </div>
 
         <el-scrollbar v-else class="dish-scroll">
@@ -613,7 +617,7 @@ watch(
             </div>
 
             <footer class="dish-foot">
-              <el-button size="small" @click="openCreateSku(dish)">＋ 添加规格</el-button>
+              <el-button size="small" :icon="Plus" @click="openCreateSku(dish)">添加规格</el-button>
               <span class="dish-foot-actions">
                 <el-button size="small" @click="openEditDish(dish)">编辑菜品</el-button>
                 <el-button size="small" type="danger" plain @click="removeDish(dish)">删除</el-button>
@@ -912,8 +916,9 @@ watch(
 }
 
 .category-arrow {
+  display: grid;
+  place-items: center;
   color: var(--ink-muted);
-  font-size: 12px;
 }
 
 .dish-area {
@@ -1169,8 +1174,6 @@ watch(
   border-radius: 50%;
   color: var(--accent);
   background: var(--accent-soft);
-  font-family: var(--font-sans);
-  font-size: 20px;
 }
 
 .state-panel strong {

@@ -114,7 +114,7 @@ onShow(() => {
       <view class="privilege-card">
         <view class="privilege-head">
           <text>已解锁会员权益</text>
-          <text class="chevron">›</text>
+          <SavorIcon name="chevron" variant="bare" size="xs" tone="muted" />
         </view>
         <view class="privilege-row">
           <view class="privilege-item">
@@ -321,10 +321,6 @@ onShow(() => {
   justify-content: space-between;
   font-size: 24rpx;
   font-weight: 600;
-}
-
-.chevron {
-  color: #bbb;
 }
 
 .privilege-row {

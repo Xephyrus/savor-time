@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { ElButton, ElMessage, ElMessageBox } from 'element-plus'
+import { computed, ref, watch } from 'vue'
+import { Document } from '@element-plus/icons-vue'
+import { ElButton, ElIcon, ElMessage, ElMessageBox } from 'element-plus'
 import {
   acceptStoreOrder,
   completeStoreOrder,
@@ -40,6 +41,9 @@ const statusTabs: Array<{ key: TabKey; label: string }> = [
   { key: 'READY', label: '待取餐' },
   { key: 'COMPLETED', label: '已完成' },
 ]
+const activeTabIndex = computed(() =>
+  Math.max(0, statusTabs.findIndex((tab) => tab.key === activeStatus.value)),
+)
 
 function statusTone(status: OrderStatus): string {
   const tones: Partial<Record<OrderStatus, string>> = {
@@ -95,6 +99,7 @@ function changeTab(status: TabKey) {
   }
 
   activeStatus.value = status
+  orders.value = []
   void load(1)
 }
 
@@ -205,7 +210,12 @@ watch(
     </section>
 
     <div class="filter-row">
-      <div class="status-tabs" role="tablist" aria-label="订单状态筛选">
+      <div
+        class="status-tabs"
+        role="tablist"
+        aria-label="订单状态筛选"
+        :style="{ '--tab-count': statusTabs.length, '--tab-active': activeTabIndex }"
+      >
         <button
           v-for="tab in statusTabs"
           :key="tab.key"
@@ -224,12 +234,13 @@ watch(
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
 
+    <div class="list-shell">
     <Transition name="order-state" mode="out-in">
       <div v-if="loading && orders.length === 0" key="loading" class="state-panel">
         正在读取订单…
       </div>
       <div v-else-if="orders.length === 0" key="empty" class="state-panel">
-        <span class="state-mark">空</span>
+        <span class="state-mark" aria-hidden="true"><el-icon :size="22"><Document /></el-icon></span>
         <strong>这个状态下暂时没有订单</strong>
         <p>新支付订单会自动出现在「待接单」中，稍后点击刷新即可。</p>
       </div>
@@ -341,6 +352,7 @@ watch(
         </article>
       </TransitionGroup>
     </Transition>
+    </div>
 
     <div v-if="pagination.last_page > 1" class="pagination-bar">
       <el-button
@@ -393,46 +405,6 @@ watch(
   gap: 15px;
 }
 
-.status-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-}
-
-.status-tab {
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 8px;
-  color: var(--ink-soft);
-  background: transparent;
-  font-size: 12px;
-  cursor: pointer;
-  transition:
-    color 0.22s ease,
-    background-color 0.22s ease,
-    box-shadow 0.22s ease,
-    transform 0.22s ease;
-}
-
-.status-tab:active {
-  transform: scale(0.97);
-}
-
-.status-tab:hover {
-  color: var(--ink);
-}
-
-.status-tab.active {
-  color: var(--accent-dark);
-  background: var(--surface);
-  box-shadow: 0 2px 8px rgba(90, 55, 30, 0.08);
-  font-weight: 600;
-}
-
 .order-total {
   color: var(--ink-soft);
   font-size: 12px;
@@ -447,6 +419,10 @@ watch(
   color: var(--brand-dark);
   background: var(--brand-soft);
   font-size: 13px;
+}
+
+.list-shell {
+  min-height: 280px;
 }
 
 .order-grid {
@@ -683,6 +659,8 @@ watch(
 
 .state-panel {
   display: grid;
+  min-height: 280px;
+  align-content: center;
   justify-items: center;
   gap: 9px;
   padding: 64px 20px;
@@ -692,6 +670,7 @@ watch(
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .state-mark {
@@ -702,8 +681,6 @@ watch(
   border-radius: 50%;
   color: var(--accent);
   background: var(--accent-soft);
-  font-family: var(--font-sans);
-  font-size: 20px;
 }
 
 .state-panel strong {
@@ -727,17 +704,12 @@ watch(
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .status-tab,
   .order-state-enter-active,
   .order-state-leave-active,
   .order-list-enter-active,
   .order-list-leave-active,
   .order-list-move {
     transition: none;
-  }
-
-  .status-tab:active {
-    transform: none;
   }
 }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ElButton } from 'element-plus'
+import { ArrowRight, TopRight } from '@element-plus/icons-vue'
+import { ElButton, ElIcon } from 'element-plus'
 import { fetchStoreDashboard } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -107,7 +108,10 @@ watch(
             <p class="eyebrow">Service rhythm</p>
             <h3>出餐节奏</h3>
           </div>
-          <RouterLink v-if="auth.can('orders.view')" to="/orders" class="text-link">进入订单工作台 →</RouterLink>
+          <RouterLink v-if="auth.can('orders.view')" to="/orders" class="text-link">
+            进入订单工作台
+            <el-icon :size="14"><ArrowRight /></el-icon>
+          </RouterLink>
         </div>
         <div class="queue-grid">
           <RouterLink
@@ -121,7 +125,9 @@ watch(
               <strong>{{ card.label }}</strong>
               <small>{{ card.hint }}</small>
             </span>
-            <span class="queue-arrow">↗</span>
+            <span class="queue-arrow" aria-hidden="true">
+              <el-icon :size="16"><TopRight /></el-icon>
+            </span>
           </RouterLink>
         </div>
       </section>
@@ -133,7 +139,10 @@ watch(
               <p class="eyebrow">Floor status</p>
               <h3>桌台状态</h3>
             </div>
-            <RouterLink v-if="auth.can('tables.manage')" to="/tables" class="text-link">桌台管理 →</RouterLink>
+            <RouterLink v-if="auth.can('tables.manage')" to="/tables" class="text-link">
+              桌台管理
+              <el-icon :size="14"><ArrowRight /></el-icon>
+            </RouterLink>
           </div>
           <div class="table-total">
             <strong>{{ dashboard.table_counts.total }}</strong>
@@ -156,7 +165,10 @@ watch(
               <p class="eyebrow">Popular today</p>
               <h3>今日热销</h3>
             </div>
-            <RouterLink v-if="auth.can('menu.manage')" to="/menu" class="text-link">菜单管理 →</RouterLink>
+            <RouterLink v-if="auth.can('menu.manage')" to="/menu" class="text-link">
+              菜单管理
+              <el-icon :size="14"><ArrowRight /></el-icon>
+            </RouterLink>
           </div>
           <div v-if="dashboard.top_dishes.length === 0" class="empty-note">
             今天还没有已支付订单，热销榜会在第一笔成交后出现。
@@ -292,6 +304,9 @@ watch(
 }
 
 .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding-top: 5px;
   color: var(--brand);
   font-size: var(--text-xs);
@@ -363,8 +378,9 @@ watch(
 }
 
 .queue-arrow {
+  display: grid;
+  place-items: center;
   color: var(--ink-muted);
-  font-size: 17px;
 }
 
 .lower-grid {

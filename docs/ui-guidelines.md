@@ -107,7 +107,18 @@
 - 顶栏与主内容区留白充足；筛选条、工具条间距 ≥ 12px。
 - 焦点态（输入框、选择器）使用主色描边，保证键盘可见。
 
-## 6.1 滚动条
+## 6.1 筛选 Tab（分段控件）
+
+适用于订单工作台、优惠券、打印任务、评价管理等带状态/星级筛选的列表页。全局样式在 `admin/src/style.css`（`.status-tabs` / `.status-tab`）。
+
+- **等宽**：`inline-grid` + `grid-auto-columns: minmax(0, 1fr)`；文案 `nowrap`、居中。
+- **滑动指示**：选中态用 `::after` 滑块，通过 `--tab-count` / `--tab-active` 驱动 `translate`（只取左右滑动动效，不搬黑底 / `mix-blend-mode` 等外观）。选中态只改文字色，**不要**再给 Tab 叠一层背景。
+- **字重恒定**：始终 `font-weight: 600`，禁止仅在 `.active` 加粗造成宽度跳动。
+- **内容区稳高**：列表外包 `.list-shell`（`min-height ≈ 280px`）；加载 / 空态 / 列表用 `Transition`（`mode="out-in"`）；`.state-panel` 同样设 `min-height`。
+- **切 Tab 清列表**：切换时先清空再请求，显示固定高度加载态，勿短暂展示上一 Tab 旧数据。
+- 参考落地：`OrdersView`、`CouponsView`、`PrintJobsView`、`ReviewsView`。
+
+## 6.2 滚动条
 
 - **禁止依赖原生滚动条**作为运营台主滚动体验。
 - 壳层（侧栏导航、主工作区）与面板内超长列表使用 **`el-scrollbar`**。
@@ -124,6 +135,7 @@
 | 状态 pill / tag | ≥ 12px，字重 600，软底 + 深字 |
 | 空状态 / 错误提示 | ≥ 14px，颜色用 `--ink-soft` 或 `--danger` |
 | 侧栏 brand 副文案 | ≥ 12px，用 `--sidebar-muted`（浅米灰，非中灰） |
+| 图标 | 侧栏导航、空态圆标、箭头、星级、按钮加号一律用 `@element-plus/icons-vue` + `el-icon`；禁止 `→` / `★` / `↗` / `＋` 以及空态单字（券、菜、桌等）冒充图标。品牌标用 `admin/public/brand-mark*.png`；头像首字可保留 |
 
 ---
 
@@ -133,7 +145,8 @@
 2. 任意标签 / 表格 / pill / 角标是否出现 &lt; 12px
 3. 页面标题与金额是否误用衬线
 4. 主按钮是否为焙茶绿而非默认蓝
-5. `pnpm --filter @savor-time/admin typecheck` / `build` 通过
+5. 筛选 Tab 切换时宽度是否跳动、列表区是否上下抖动（见 6.1）
+6. `pnpm --filter @savor-time/admin typecheck` / `build` 通过
 
 ---
 
@@ -144,7 +157,10 @@
 | `admin/src/styles/tokens.css` | 色板、字号、字体 token |
 | `admin/src/styles/element-theme.css` | Element Plus 映射 |
 | `admin/src/style.css` | 全局页面类 + PC 字号底线 |
-| `admin/src/layouts/AdminLayout.vue` | 侧栏 / 顶栏壳层 |
+| `admin/src/layouts/AdminLayout.vue` | 侧栏 / 顶栏壳层（导航图标 + 品牌图） |
+| `admin/public/` | favicon / apple-touch / brand-mark（由 `assets/brand.png` 生成） |
+| `OrdersView` / `CouponsView` / `PrintJobsView` / `ReviewsView` | 筛选 Tab 等宽 + 列表稳高（见 6.1） |
+| `@element-plus/icons-vue` | 后台统一图标源 |
 | `docs/design-tokens.md` | 后台 / 顾客端色板说明 |
 
 ---
@@ -157,6 +173,7 @@
 
 - 底部原生 `tabBar`：首页 / 点餐 / 订单 / 我的；Tab 页跳转必须用 `switchTab`（见 `uniapp/src/utils/navigate.ts`）。
 - 首页：红色 Hero + 上浮会员卡（需保证 `z-index`，避免 Hero 遮挡）；入口区使用 `SavorIcon`，避免散落单字占位。
+- 图标：`›` / `+` / `−` / `✓` / `→` 以及空态单字（食、券、单等）一律用 `SavorIcon`（`tile` 色块入口 / `bare` 无底箭头加减）；菜品首字缩略、`+N 积分`、文案中的 `·` 可保留文字。
 - 订单列表：`swiper` + 分 Tab 缓存；内容区高度固定，空态骨架尺寸稳定；加载文案与「还没有订单」交叉淡入，按钮延后淡入。
 
 ### 10.2 可读性
@@ -174,6 +191,6 @@
 | --- | --- |
 | `uniapp/src/App.vue` | `--savor-*` 变量、`.savor-card` |
 | `uniapp/src/uni.scss` | SCSS token |
-| `uniapp/src/components/SavorIcon.vue` | 统一入口图标 |
+| `uniapp/src/components/SavorIcon.vue` | 统一图标（入口色块 + bare 箭头/加减/勾选） |
 | `uniapp/src/pages.json` | 页面与 tabBar |
 | `uniapp/src/pages/orders/orders.vue` | 滑动 Tab / 空态过渡 |

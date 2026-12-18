@@ -141,7 +141,7 @@ async function submitLogin() {
             mode="aspectFill"
           />
           <view v-else class="avatar-placeholder">
-            <text class="avatar-plus">+</text>
+            <SavorIcon name="plus" variant="bare" size="sm" tone="muted" />
             <text class="avatar-hint">选择头像</text>
           </view>
         </button>
@@ -283,11 +283,6 @@ async function submitLogin() {
   flex-direction: column;
   gap: 6rpx;
   color: #e60012;
-}
-
-.avatar-plus {
-  font-size: 44rpx;
-  line-height: 1;
 }
 
 .avatar-hint {

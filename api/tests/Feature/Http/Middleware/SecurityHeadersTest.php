@@ -23,7 +23,7 @@ class SecurityHeadersTest extends TestCase
     public function test_php_version_header_is_removed_from_responses(): void
     {
         Route::get('/api/security-headers-test', static function () {
-            return response()->json(['ok' => true])->header('X-Powered-By', 'PHP/8.5.13');
+            return response()->json(['ok' => true])->header('X-Powered-By', 'PHP/8.5.14');
         });
 
         $this->getJson('/api/security-headers-test')

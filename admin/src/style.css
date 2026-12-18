@@ -147,6 +147,94 @@ a {
   background: var(--tone-refund-soft);
 }
 
+/*
+ * Sliding filter tabs — indicator slides left/right (Uiverse-style motion only).
+ * Bind --tab-count / --tab-active on .status-tabs from the page.
+ */
+.status-tabs {
+  --tab-pad: 4px;
+  --tab-speed: 0.25s;
+  --tab-ease: linear(
+    0,
+    0.1641 3.52%,
+    0.311 7.18%,
+    0.4413 10.99%,
+    0.5553 14.96%,
+    0.6539 19.12%,
+    0.738 23.5%,
+    0.8086 28.15%,
+    0.8662 33.12%,
+    0.9078 37.92%,
+    0.9405 43.12%,
+    0.965 48.84%,
+    0.9821 55.28%,
+    0.992 61.97%,
+    0.9976 70.09%,
+    1
+  );
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  height: 42px;
+  padding: var(--tab-pad);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.status-tabs::after {
+  content: '';
+  position: absolute;
+  top: var(--tab-pad);
+  bottom: var(--tab-pad);
+  left: var(--tab-pad);
+  z-index: 0;
+  width: calc((100% - (2 * var(--tab-pad))) / var(--tab-count, 1));
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(90, 55, 30, 0.08);
+  pointer-events: none;
+  translate: calc(var(--tab-active, 0) * 100%) 0;
+  transition: translate var(--tab-speed) var(--tab-ease);
+}
+
+.status-tab {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  min-width: 0;
+  height: 100%;
+  place-items: center;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.22s var(--tab-ease, ease);
+}
+
+.status-tab:hover {
+  color: var(--ink);
+}
+
+.status-tab.active {
+  color: var(--accent-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-tabs::after,
+  .status-tab {
+    transition: none;
+  }
+}
+
 /* PC readability floor: never shrink readable copy below 12px */
 @media (min-width: 768px) {
   body {

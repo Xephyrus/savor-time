@@ -380,7 +380,9 @@ onShow(() => {
 <template>
   <view class="checkout-page" :style="safeAreaVars">
     <view v-if="!auth.isLoggedIn && loadedOnce && !loading" class="state-panel">
-      <text class="state-mark">登</text>
+      <view class="state-mark">
+        <SavorIcon name="member" tone="brand" size="lg" variant="bare" />
+      </view>
       <text class="state-title">微信登录后继续结算</text>
       <text class="state-desc">登录只用于保存购物车与订单，我们不会向你发送无关消息。</text>
       <button class="state-button" @click="handleLogin">微信授权登录</button>
@@ -388,12 +390,16 @@ onShow(() => {
     </view>
 
     <view v-else-if="loading" class="state-panel">
-      <text class="state-mark">单</text>
+      <view class="state-mark">
+        <SavorIcon name="order" tone="brand" size="lg" variant="bare" />
+      </view>
       <text class="state-title">正在核对购物车…</text>
     </view>
 
     <view v-else-if="emptyCart" class="state-panel">
-      <text class="state-mark">篮</text>
+      <view class="state-mark">
+        <SavorIcon name="cart" tone="brand" size="lg" variant="bare" />
+      </view>
       <text class="state-title">购物车还是空的</text>
       <text class="state-desc">先去菜单挑几道喜欢的菜吧。</text>
       <button class="state-button" @click="goMenu">去选菜</button>
@@ -473,9 +479,10 @@ onShow(() => {
       <view class="section-card">
         <view class="section-heading">
           <text class="section-label">优惠券</text>
-          <text class="coupon-link" @click="goCoupons">
-            {{ coupons.length > 0 ? '去领更多 →' : '去领券 →' }}
-          </text>
+          <view class="coupon-link" @click="goCoupons">
+            <text>{{ coupons.length > 0 ? '去领更多' : '去领券' }}</text>
+            <SavorIcon name="chevron" variant="bare" size="xs" tone="brand" />
+          </view>
         </view>
         <view v-if="coupons.length === 0" class="coupon-empty">
           暂无可用的优惠券，去领券中心看看有什么优惠吧。
@@ -503,7 +510,13 @@ onShow(() => {
               </text>
             </view>
             <view class="coupon-check" :class="{ checked: selectedUserCouponId === item.id }">
-              {{ selectedUserCouponId === item.id ? '✓' : '' }}
+              <SavorIcon
+                v-if="selectedUserCouponId === item.id"
+                name="check"
+                variant="bare"
+                size="xs"
+                tone="plain"
+              />
             </view>
           </view>
         </view>
@@ -538,9 +551,13 @@ onShow(() => {
             <text class="preference-desc">按实际用餐人数准备餐具</text>
           </view>
           <view class="counter">
-            <view class="counter-button" @click="changeTableware(-1)">−</view>
+            <view class="counter-button" @click="changeTableware(-1)">
+              <SavorIcon name="minus" variant="bare" size="xs" tone="current" />
+            </view>
             <text class="counter-value">{{ tablewareCount }}</text>
-            <view class="counter-button plus" @click="changeTableware(1)">+</view>
+            <view class="counter-button plus" @click="changeTableware(1)">
+              <SavorIcon name="plus" variant="bare" size="xs" tone="current" />
+            </view>
           </view>
         </view>
         <view class="preference-row">
@@ -549,9 +566,13 @@ onShow(() => {
             <text class="preference-desc">方便门店安排出餐节奏</text>
           </view>
           <view class="counter">
-            <view class="counter-button" @click="changeDiningCount(-1)">−</view>
+            <view class="counter-button" @click="changeDiningCount(-1)">
+              <SavorIcon name="minus" variant="bare" size="xs" tone="current" />
+            </view>
             <text class="counter-value">{{ diningCount }}</text>
-            <view class="counter-button plus" @click="changeDiningCount(1)">+</view>
+            <view class="counter-button plus" @click="changeDiningCount(1)">
+              <SavorIcon name="plus" variant="bare" size="xs" tone="current" />
+            </view>
           </view>
         </view>
       </view>
@@ -594,7 +615,9 @@ onShow(() => {
     </template>
 
     <view v-else class="state-panel">
-      <text class="state-mark">!</text>
+      <view class="state-mark">
+        <SavorIcon name="alert" tone="brand" size="lg" variant="bare" />
+      </view>
       <text class="state-title">{{ errorMessage || '暂时无法读取订单信息' }}</text>
       <button class="state-button" @click="goMenu">返回菜单</button>
     </view>
@@ -824,6 +847,9 @@ onShow(() => {
 }
 
 .coupon-link {
+  display: flex;
+  align-items: center;
+  gap: 2rpx;
   color: #e60012;
   font-size: 23rpx;
 }
@@ -1033,7 +1059,6 @@ onShow(() => {
   border-radius: 50%;
   color: #e60012;
   background: #ffffff;
-  font-size: 35rpx;
   line-height: 1;
   box-sizing: border-box;
 }
@@ -1177,8 +1202,6 @@ onShow(() => {
   border-radius: 50%;
   color: #e60012;
   background: #fff0f0;
-  font-size: 43rpx;
-  font-weight: 700;
 }
 
 .state-title {

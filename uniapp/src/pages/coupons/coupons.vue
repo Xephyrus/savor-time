@@ -182,14 +182,18 @@ onPullDownRefresh(() => {
     </view>
 
     <view v-if="errorMessage && available.length === 0 && myCoupons.length === 0" class="state-panel">
-      <text class="state-mark">券</text>
+      <view class="state-mark">
+        <SavorIcon name="coupon" tone="plain" size="lg" variant="bare" />
+      </view>
       <text class="state-title">{{ errorMessage }}</text>
       <button class="state-button" @click="load(true)">重新加载</button>
       <button class="state-button ghost" @click="goHome">返回首页</button>
     </view>
 
     <view v-else-if="loading && available.length === 0 && myCoupons.length === 0" class="state-panel">
-      <text class="state-mark">券</text>
+      <view class="state-mark">
+        <SavorIcon name="coupon" tone="plain" size="lg" variant="bare" />
+      </view>
       <text class="state-title">正在准备优惠券…</text>
     </view>
 
@@ -621,8 +625,6 @@ onPullDownRefresh(() => {
   border-radius: 50%;
   color: #ffffff;
   background: #e60012;
-  font-size: 40rpx;
-  font-weight: 800;
 }
 
 .state-title {

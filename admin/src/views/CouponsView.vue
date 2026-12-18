@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { Plus, Ticket } from '@element-plus/icons-vue'
 import {
   ElButton,
   ElDatePicker,
   ElDialog,
   ElForm,
   ElFormItem,
+  ElIcon,
   ElInput,
   ElInputNumber,
   ElMessage,
@@ -39,6 +41,14 @@ const coupons = ref<StoreCoupon[]>([])
 const loading = ref(false)
 const errorMessage = ref('')
 const statusFilter = ref<'ALL' | '1' | '0'>('ALL')
+const statusTabs = [
+  { key: 'ALL', label: '全部优惠券' },
+  { key: '1', label: '启用中' },
+  { key: '0', label: '已停用' },
+] as const
+const activeTabIndex = computed(() =>
+  Math.max(0, statusTabs.findIndex((tab) => tab.key === statusFilter.value)),
+)
 const dialogVisible = ref(false)
 const editingCoupon = ref<StoreCoupon | null>(null)
 const saving = ref(false)
@@ -130,6 +140,7 @@ function changeStatusFilter(status: 'ALL' | '1' | '0') {
   }
 
   statusFilter.value = status
+  coupons.value = []
   void load()
 }
 
@@ -253,22 +264,25 @@ watch(
       </div>
       <div class="heading-tools">
         <el-button class="refresh-button" :loading="loading" @click="load">刷新</el-button>
-        <el-button type="primary" @click="openCreate">＋ 新增优惠券</el-button>
+        <el-button type="primary" :icon="Plus" @click="openCreate">新增优惠券</el-button>
       </div>
     </section>
 
     <div class="filter-row">
-      <div class="status-tabs">
+      <div
+        class="status-tabs"
+        role="tablist"
+        aria-label="优惠券状态筛选"
+        :style="{ '--tab-count': statusTabs.length, '--tab-active': activeTabIndex }"
+      >
         <button
-          v-for="tab in [
-            { key: 'ALL', label: '全部优惠券' },
-            { key: '1', label: '启用中' },
-            { key: '0', label: '已停用' },
-          ] as const"
+          v-for="tab in statusTabs"
           :key="tab.key"
           type="button"
+          role="tab"
           class="status-tab"
           :class="{ active: statusFilter === tab.key }"
+          :aria-selected="statusFilter === tab.key"
           @click="changeStatusFilter(tab.key)"
         >
           {{ tab.label }}
@@ -279,50 +293,56 @@ watch(
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
 
-    <div v-if="loading && coupons.length === 0" class="state-panel">正在读取优惠券…</div>
-    <div v-else-if="coupons.length === 0" class="state-panel">
-      <span class="state-mark">券</span>
-      <strong>还没有优惠券</strong>
-      <p>点击“新增优惠券”，创建一张满减券开始营销。</p>
-    </div>
-    <div v-else v-loading="loading" class="coupon-list">
-      <article v-for="coupon in coupons" :key="coupon.id" class="coupon-card" :class="{ inactive: coupon.status === 0 }">
-        <div class="coupon-ticket">
-          <span class="ticket-amount">{{ formatMoney(coupon.amount) }}</span>
-          <span class="ticket-threshold">
-            {{ coupon.min_order_amount > 0 ? `满 ${formatMoney(coupon.min_order_amount)} 可用` : '无门槛使用' }}
-          </span>
+    <div class="list-shell">
+      <Transition name="list-state" mode="out-in">
+        <div v-if="loading && coupons.length === 0" key="loading" class="state-panel">
+          正在读取优惠券…
         </div>
-        <div class="coupon-main">
-          <div class="coupon-title-row">
-            <h3>{{ coupon.name }}</h3>
-            <span class="type-tag">{{ coupon.type_label }}</span>
-            <span class="status-pill" :class="coupon.status === 1 ? 'on' : 'off'">
-              {{ coupon.status === 1 ? '启用中' : '已停用' }}
-            </span>
-          </div>
-          <div class="coupon-meta">
-            <span>有效期 {{ coupon.starts_at ? formatDateTime(coupon.starts_at) : '立即生效' }} 至 {{ coupon.ends_at ? formatDateTime(coupon.ends_at) : '长期有效' }}</span>
-            <span>已领 {{ coupon.issued_count }} / {{ coupon.total_quantity > 0 ? coupon.total_quantity : '不限量' }}</span>
-            <span>每人限领 {{ coupon.per_user_limit }} 张</span>
-            <span v-if="coupon.remaining_count !== null">剩余 {{ coupon.remaining_count }} 张</span>
-          </div>
+        <div v-else-if="coupons.length === 0" key="empty" class="state-panel">
+          <span class="state-mark" aria-hidden="true"><el-icon :size="22"><Ticket /></el-icon></span>
+          <strong>还没有优惠券</strong>
+          <p>点击“新增优惠券”，创建一张满减券开始营销。</p>
         </div>
-        <div class="coupon-actions">
-          <el-switch
-            :model-value="coupon.status === 1"
-            :loading="busyId === coupon.id"
-            inline-prompt
-            active-text="启用"
-            inactive-text="停用"
-            @change="toggleStatus(coupon, $event)"
-          />
-          <el-button size="small" @click="openEdit(coupon)">编辑</el-button>
-          <el-button size="small" type="danger" plain :disabled="busyId === coupon.id" @click="remove(coupon)">
-            删除
-          </el-button>
+        <div v-else key="list" v-loading="loading" class="coupon-list">
+          <article v-for="coupon in coupons" :key="coupon.id" class="coupon-card" :class="{ inactive: coupon.status === 0 }">
+            <div class="coupon-ticket">
+              <span class="ticket-amount">{{ formatMoney(coupon.amount) }}</span>
+              <span class="ticket-threshold">
+                {{ coupon.min_order_amount > 0 ? `满 ${formatMoney(coupon.min_order_amount)} 可用` : '无门槛使用' }}
+              </span>
+            </div>
+            <div class="coupon-main">
+              <div class="coupon-title-row">
+                <h3>{{ coupon.name }}</h3>
+                <span class="type-tag">{{ coupon.type_label }}</span>
+                <span class="status-pill" :class="coupon.status === 1 ? 'on' : 'off'">
+                  {{ coupon.status === 1 ? '启用中' : '已停用' }}
+                </span>
+              </div>
+              <div class="coupon-meta">
+                <span>有效期 {{ coupon.starts_at ? formatDateTime(coupon.starts_at) : '立即生效' }} 至 {{ coupon.ends_at ? formatDateTime(coupon.ends_at) : '长期有效' }}</span>
+                <span>已领 {{ coupon.issued_count }} / {{ coupon.total_quantity > 0 ? coupon.total_quantity : '不限量' }}</span>
+                <span>每人限领 {{ coupon.per_user_limit }} 张</span>
+                <span v-if="coupon.remaining_count !== null">剩余 {{ coupon.remaining_count }} 张</span>
+              </div>
+            </div>
+            <div class="coupon-actions">
+              <el-switch
+                :model-value="coupon.status === 1"
+                :loading="busyId === coupon.id"
+                inline-prompt
+                active-text="启用"
+                inactive-text="停用"
+                @change="toggleStatus(coupon, $event)"
+              />
+              <el-button size="small" @click="openEdit(coupon)">编辑</el-button>
+              <el-button size="small" type="danger" plain :disabled="busyId === coupon.id" @click="remove(coupon)">
+                删除
+              </el-button>
+            </div>
+          </article>
         </div>
-      </article>
+      </Transition>
     </div>
 
     <el-dialog
@@ -424,32 +444,6 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-}
-
-.status-tabs {
-  display: flex;
-  gap: 5px;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-}
-
-.status-tab {
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 8px;
-  color: var(--ink-soft);
-  background: transparent;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.status-tab.active {
-  color: var(--accent-dark);
-  background: var(--surface);
-  box-shadow: 0 2px 8px rgba(90, 55, 30, 0.08);
-  font-weight: 600;
 }
 
 .total-note {
@@ -570,8 +564,27 @@ watch(
   gap: 9px;
 }
 
+.list-shell {
+  min-height: 280px;
+}
+
+.list-state-enter-active,
+.list-state-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.list-state-enter-from,
+.list-state-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
 .state-panel {
   display: grid;
+  min-height: 280px;
+  align-content: center;
   justify-items: center;
   gap: 9px;
   padding: 64px 20px;
@@ -581,6 +594,7 @@ watch(
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .state-mark {
@@ -591,8 +605,6 @@ watch(
   border-radius: 50%;
   color: var(--accent);
   background: var(--accent-soft);
-  font-family: var(--font-sans);
-  font-size: 20px;
 }
 
 .state-panel strong {
@@ -627,6 +639,13 @@ watch(
   background: var(--accent-soft);
   font-size: 12px;
   line-height: 1.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-state-enter-active,
+  .list-state-leave-active {
+    transition: none;
+  }
 }
 
 @media (max-width: 900px) {

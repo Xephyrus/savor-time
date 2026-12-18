@@ -423,19 +423,25 @@ onPullDownRefresh(() => {
 <template>
   <view class="detail-page" :style="safeAreaVars">
     <view v-if="loading && !order" class="state-panel">
-      <text class="state-mark">单</text>
+      <view class="state-mark">
+        <SavorIcon name="order" tone="brand" size="lg" variant="bare" />
+      </view>
       <text class="state-title">正在读取订单…</text>
     </view>
 
     <view v-else-if="!auth.isLoggedIn && loadedOnce" class="state-panel">
-      <text class="state-mark">登</text>
+      <view class="state-mark">
+        <SavorIcon name="member" tone="brand" size="lg" variant="bare" />
+      </view>
       <text class="state-title">登录后查看订单详情</text>
       <text class="state-desc">登录后可以查看出餐进度、继续支付或取消待支付订单。</text>
       <button class="state-button" @click="handleLogin">微信授权登录</button>
     </view>
 
     <view v-else-if="errorMessage && !order" class="state-panel">
-      <text class="state-mark">!</text>
+      <view class="state-mark">
+        <SavorIcon name="alert" tone="brand" size="lg" variant="bare" />
+      </view>
       <text class="state-title">{{ errorMessage }}</text>
       <button class="state-button" @click="load(true)">重新加载</button>
       <button class="state-button ghost" @click="goOrders">我的订单</button>
@@ -485,7 +491,13 @@ onPullDownRefresh(() => {
           >
             <view class="step-rail">
               <view class="step-dot">
-                <text v-if="stepState(index) === 'done'">✓</text>
+                <SavorIcon
+                  v-if="stepState(index) === 'done'"
+                  name="check"
+                  variant="bare"
+                  size="xs"
+                  tone="plain"
+                />
                 <text v-else>{{ index + 1 }}</text>
               </view>
               <view v-if="index < timelineSteps.length - 1" class="step-line"></view>
@@ -1125,11 +1137,8 @@ onPullDownRefresh(() => {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #b77d56;
-  background: #ffffff;
-  font-family: 'Songti SC', 'Noto Serif SC', STSong, serif;
-  font-size: 43rpx;
-  font-weight: 700;
+  color: #e60012;
+  background: #fff0f0;
 }
 
 .state-title {

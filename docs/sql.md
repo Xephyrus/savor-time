@@ -1,6 +1,6 @@
 # 点餐小程序核心数据库、状态机与关键实现设计
 
-> 适用技术栈：PHP 8.2 + ThinkPHP 8 / Laravel + MySQL 8.0 + Redis + UniApp(Vue3/TS)
+> 适用技术栈：PHP 8.5.14 + Laravel 13 + MySQL 8.0+ + Redis + UniApp(Vue3/TS)（实现以 `api/` 为准）
 > 金额统一以 **分（INT UNSIGNED）** 存储；核心业务表均带 `store_id` 做门店隔离。
 
 ---

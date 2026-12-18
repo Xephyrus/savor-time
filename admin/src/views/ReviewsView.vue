@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { ChatDotRound, StarFilled } from '@element-plus/icons-vue'
 import {
   ElAvatar,
   ElButton,
   ElDialog,
+  ElIcon,
   ElImage,
   ElInput,
   ElMessage,
@@ -40,6 +42,9 @@ const ratingTabs = [
   { label: '2 星', value: 2 },
   { label: '1 星', value: 1 },
 ] as const
+const activeTabIndex = computed(() =>
+  Math.max(0, ratingTabs.findIndex((tab) => tab.value === ratingFilter.value)),
+)
 const averageText = computed(() =>
   averageRating.value === null ? '暂无评分' : averageRating.value.toFixed(2),
 )
@@ -76,6 +81,7 @@ function changeRatingFilter(value: number | null) {
 
   ratingFilter.value = value
   page.value = 1
+  reviews.value = []
   void load()
 }
 
@@ -140,10 +146,17 @@ watch(
 
     <section class="rating-summary">
       <div class="average-block">
-        <text class="average-number">{{ averageText }}</text>
+        <span class="average-number">{{ averageText }}</span>
         <div>
           <div class="summary-stars">
-            <span v-for="star in 5" :key="star" :class="{ active: averageRating !== null && star <= Math.round(averageRating) }">★</span>
+            <el-icon
+              v-for="star in 5"
+              :key="star"
+              :size="18"
+              :class="{ active: averageRating !== null && star <= Math.round(averageRating) }"
+            >
+              <StarFilled />
+            </el-icon>
           </div>
           <p class="summary-label">本店平均评分</p>
         </div>
@@ -155,13 +168,20 @@ watch(
     </section>
 
     <div class="filter-row">
-      <div class="rating-tabs">
+      <div
+        class="status-tabs"
+        role="tablist"
+        aria-label="评价星级筛选"
+        :style="{ '--tab-count': ratingTabs.length, '--tab-active': activeTabIndex }"
+      >
         <button
           v-for="tab in ratingTabs"
           :key="String(tab.value)"
           type="button"
-          class="rating-tab"
+          role="tab"
+          class="status-tab"
           :class="{ active: ratingFilter === tab.value }"
+          :aria-selected="ratingFilter === tab.value"
           @click="changeRatingFilter(tab.value)"
         >
           {{ tab.label }}
@@ -172,64 +192,77 @@ watch(
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
 
-    <div v-if="loading && reviews.length === 0" class="state-panel">正在读取评价…</div>
-    <div v-else-if="reviews.length === 0" class="state-panel">
-      <span class="state-mark">评</span>
-      <strong>还没有符合条件的评价</strong>
-      <p>顾客在订单完成后可以给出星级评分与文字评价。</p>
-    </div>
-    <div v-else v-loading="loading" class="review-list">
-      <article v-for="review in reviews" :key="review.id" class="review-card">
-        <div class="review-top">
-          <div class="reviewer">
-            <el-avatar :size="40" :src="review.user.avatar_url || undefined">
-              {{ review.user.nickname.slice(0, 1) }}
-            </el-avatar>
-            <div>
-              <strong>{{ review.user.nickname }}</strong>
-              <p class="review-meta">
-                订单 {{ review.order_no || '—' }} · {{ review.created_at ? formatDateTime(review.created_at) : '—' }}
-              </p>
+    <div class="list-shell">
+      <Transition name="list-state" mode="out-in">
+        <div v-if="loading && reviews.length === 0" key="loading" class="state-panel">
+          正在读取评价…
+        </div>
+        <div v-else-if="reviews.length === 0" key="empty" class="state-panel">
+          <span class="state-mark" aria-hidden="true"><el-icon :size="22"><ChatDotRound /></el-icon></span>
+          <strong>还没有符合条件的评价</strong>
+          <p>顾客在订单完成后可以给出星级评分与文字评价。</p>
+        </div>
+        <div v-else key="list" v-loading="loading" class="review-list">
+          <article v-for="review in reviews" :key="review.id" class="review-card">
+            <div class="review-top">
+              <div class="reviewer">
+                <el-avatar :size="40" :src="review.user.avatar_url || undefined">
+                  {{ review.user.nickname.slice(0, 1) }}
+                </el-avatar>
+                <div>
+                  <strong>{{ review.user.nickname }}</strong>
+                  <p class="review-meta">
+                    订单 {{ review.order_no || '—' }} · {{ review.created_at ? formatDateTime(review.created_at) : '—' }}
+                  </p>
+                </div>
+              </div>
+              <div class="review-stars">
+                <el-icon
+                  v-for="star in 5"
+                  :key="star"
+                  :size="16"
+                  :class="{ active: star <= review.rating }"
+                >
+                  <StarFilled />
+                </el-icon>
+                <span class="rating-number">{{ review.rating }}.0</span>
+              </div>
             </div>
-          </div>
-          <div class="review-stars">
-            <span v-for="star in 5" :key="star" :class="{ active: star <= review.rating }">★</span>
-            <text class="rating-number">{{ review.rating }}.0</text>
-          </div>
-        </div>
-        <p v-if="review.content" class="review-content">{{ review.content }}</p>
-        <p v-else class="review-content muted">顾客只留下了星级评分。</p>
-        <div v-if="review.images.length > 0" class="review-images">
-          <el-image
-            v-for="(image, index) in review.images"
-            :key="`${review.id}-${index}`"
-            :src="image"
-            :preview-src-list="review.images"
-            fit="cover"
-            class="review-image"
-          />
-        </div>
-        <div v-if="review.reply" class="reply-block">
-          <p class="reply-heading">商家回复 <span v-if="review.replied_at">{{ formatDateTime(review.replied_at) }}</span></p>
-          <p class="reply-content">{{ review.reply }}</p>
-          <el-button size="small" @click="openReply(review)">修改回复</el-button>
-        </div>
-        <div v-else class="reply-block empty">
-          <p class="reply-heading">尚未回复</p>
-          <el-button size="small" type="primary" plain @click="openReply(review)">回复评价</el-button>
-        </div>
-      </article>
+            <p v-if="review.content" class="review-content">{{ review.content }}</p>
+            <p v-else class="review-content muted">顾客只留下了星级评分。</p>
+            <div v-if="review.images.length > 0" class="review-images">
+              <el-image
+                v-for="(image, index) in review.images"
+                :key="`${review.id}-${index}`"
+                :src="image"
+                :preview-src-list="review.images"
+                fit="cover"
+                class="review-image"
+              />
+            </div>
+            <div v-if="review.reply" class="reply-block">
+              <p class="reply-heading">商家回复 <span v-if="review.replied_at">{{ formatDateTime(review.replied_at) }}</span></p>
+              <p class="reply-content">{{ review.reply }}</p>
+              <el-button size="small" @click="openReply(review)">修改回复</el-button>
+            </div>
+            <div v-else class="reply-block empty">
+              <p class="reply-heading">尚未回复</p>
+              <el-button size="small" type="primary" plain @click="openReply(review)">回复评价</el-button>
+            </div>
+          </article>
 
-      <div v-if="total > perPage" class="pagination-row">
-        <el-pagination
-          background
-          layout="prev, pager, next"
-          :current-page="page"
-          :page-size="perPage"
-          :total="total"
-          @current-change="changePage"
-        />
-      </div>
+          <div v-if="total > perPage" class="pagination-row">
+            <el-pagination
+              background
+              layout="prev, pager, next"
+              :current-page="page"
+              :page-size="perPage"
+              :total="total"
+              @current-change="changePage"
+            />
+          </div>
+        </div>
+      </Transition>
     </div>
 
     <el-dialog
@@ -241,7 +274,14 @@ watch(
       <template v-if="replyingReview">
         <div class="dialog-review">
           <div class="review-stars">
-            <span v-for="star in 5" :key="star" :class="{ active: star <= replyingReview.rating }">★</span>
+            <el-icon
+              v-for="star in 5"
+              :key="star"
+              :size="16"
+              :class="{ active: star <= replyingReview.rating }"
+            >
+              <StarFilled />
+            </el-icon>
           </div>
           <p>{{ replyingReview.content || '顾客只留下了星级评分。' }}</p>
         </div>
@@ -323,14 +363,13 @@ watch(
   gap: 3px;
 }
 
-.summary-stars span,
-.review-stars span {
+.summary-stars .el-icon,
+.review-stars .el-icon {
   color: var(--line);
-  font-size: 19px;
 }
 
-.summary-stars span.active,
-.review-stars span.active {
+.summary-stars .el-icon.active,
+.review-stars .el-icon.active {
   color: var(--accent);
 }
 
@@ -354,29 +393,6 @@ watch(
   gap: 14px;
 }
 
-.rating-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.rating-tab {
-  padding: 7px 13px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--ink-muted);
-  background: var(--surface);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.rating-tab.active {
-  border-color: var(--accent);
-  color: var(--danger);
-  background: var(--accent-soft);
-  font-weight: 600;
-}
-
 .total-note {
   color: var(--ink-muted);
   font-size: 12px;
@@ -393,8 +409,27 @@ watch(
   font-size: 13px;
 }
 
+.list-shell {
+  min-height: 280px;
+}
+
+.list-state-enter-active,
+.list-state-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.list-state-enter-from,
+.list-state-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
 .state-panel {
   display: grid;
+  min-height: 280px;
+  align-content: center;
   justify-items: center;
   gap: 9px;
   padding: 58px 20px;
@@ -404,6 +439,7 @@ watch(
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .state-mark {
@@ -414,8 +450,6 @@ watch(
   border-radius: 50%;
   color: var(--ink-muted);
   background: var(--brand-soft);
-  font-family: var(--font-sans);
-  font-size: 20px;
 }
 
 .state-panel strong {
@@ -555,6 +589,13 @@ watch(
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-state-enter-active,
+  .list-state-leave-active {
+    transition: none;
+  }
 }
 
 @media (max-width: 700px) {

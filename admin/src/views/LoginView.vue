@@ -48,7 +48,7 @@ async function submit() {
       <div class="art-orbit orbit-one"></div>
       <div class="art-orbit orbit-two"></div>
       <div class="art-brand">
-        <span class="brand-mark">S</span>
+        <img class="brand-mark" src="/brand-mark-64.png" width="44" height="44" alt="" />
         <span>
           <strong>SavorTime</strong>
           <small>好食光 · 门店工作台</small>
@@ -177,16 +177,11 @@ async function submit() {
 }
 
 .brand-mark {
-  display: grid;
+  display: block;
   width: 44px;
   height: 44px;
-  place-items: center;
-  border-radius: 12px;
-  color: var(--on-dark-strong);
-  background: linear-gradient(145deg, var(--brand-light), var(--brand-dark));
-  font-family: var(--font-sans);
-  font-size: 27px;
-  font-weight: 700;
+  flex: 0 0 auto;
+  object-fit: contain;
 }
 
 .art-brand strong,

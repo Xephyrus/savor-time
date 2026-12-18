@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
+import { Plus, User } from '@element-plus/icons-vue'
 import {
   ElButton,
   ElDialog,
   ElForm,
   ElFormItem,
+  ElIcon,
   ElInput,
   ElMessage,
   ElMessageBox,
@@ -211,7 +213,7 @@ watch(
       </div>
       <div class="heading-tools">
         <el-button class="refresh-button" :loading="loading" @click="load">刷新</el-button>
-        <el-button type="primary" @click="openCreate">＋ 新增员工</el-button>
+        <el-button type="primary" :icon="Plus" @click="openCreate">新增员工</el-button>
       </div>
     </section>
 
@@ -225,7 +227,7 @@ watch(
 
     <div v-if="loading && staff.length === 0" class="state-panel">正在读取员工…</div>
     <div v-else-if="staff.length === 0" class="state-panel">
-      <span class="state-mark">员</span>
+      <span class="state-mark" aria-hidden="true"><el-icon :size="22"><User /></el-icon></span>
       <strong>还没有员工账号</strong>
       <p>点击右上角“新增员工”为门店添加第一位伙伴。</p>
     </div>
@@ -511,8 +513,6 @@ watch(
   border-radius: 50%;
   color: var(--accent);
   background: var(--accent-soft);
-  font-family: var(--font-sans);
-  font-size: 20px;
 }
 
 .state-panel strong {

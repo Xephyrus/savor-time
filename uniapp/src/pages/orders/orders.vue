@@ -286,7 +286,7 @@ onPullDownRefresh(() => {
                     <text class="store-text">
                       好食光{{ order.table_no ? ` · ${order.table_no}桌` : '' }}
                     </text>
-                    <text class="chevron">›</text>
+                    <SavorIcon name="chevron" variant="bare" size="xs" tone="muted" />
                   </view>
                   <text class="status" :class="statusTone(order.status)">
                     {{ order.status_label || order.status }}
@@ -501,9 +501,6 @@ page {
   white-space: nowrap;
 }
 
-.chevron {
-  color: #bbb;
-}
 
 .status {
   padding: 6rpx 14rpx;

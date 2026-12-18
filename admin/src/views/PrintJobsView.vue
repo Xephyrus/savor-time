@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { ElButton, ElMessage, ElOption, ElSelect } from 'element-plus'
+import { computed, ref, watch } from 'vue'
+import { Printer } from '@element-plus/icons-vue'
+import { ElButton, ElIcon, ElMessage, ElOption, ElSelect } from 'element-plus'
 import { fetchPrintJobs, retryPrintJob } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -29,6 +30,9 @@ const statusTabs: Array<{ key: StatusFilter; label: string }> = [
   { key: '2', label: '打印失败' },
   { key: '1', label: '打印成功' },
 ]
+const activeTabIndex = computed(() =>
+  Math.max(0, statusTabs.findIndex((tab) => tab.key === statusFilter.value)),
+)
 
 function statusTone(status: number): string {
   return status === 0 ? 'pending' : status === 1 ? 'success' : 'failed'
@@ -70,6 +74,12 @@ function changeStatus(status: StatusFilter) {
   }
 
   statusFilter.value = status
+  jobs.value = []
+  void load(1)
+}
+
+function changeTypeFilter() {
+  jobs.value = []
   void load(1)
 }
 
@@ -118,13 +128,20 @@ watch(
     </section>
 
     <div class="filter-row">
-      <div class="status-tabs" role="tablist" aria-label="打印状态筛选">
+      <div
+        class="status-tabs"
+        role="tablist"
+        aria-label="打印状态筛选"
+        :style="{ '--tab-count': statusTabs.length, '--tab-active': activeTabIndex }"
+      >
         <button
           v-for="tab in statusTabs"
           :key="tab.key"
           type="button"
+          role="tab"
           class="status-tab"
           :class="{ active: statusFilter === tab.key }"
+          :aria-selected="statusFilter === tab.key"
           @click="changeStatus(tab.key)"
         >
           {{ tab.label }}
@@ -132,7 +149,12 @@ watch(
       </div>
       <div class="type-tools">
         <span class="total-note">共 {{ pagination.total }} 条</span>
-        <el-select v-model="typeFilter" size="small" class="type-select" @change="load(1)">
+        <el-select
+          v-model="typeFilter"
+          size="small"
+          class="type-select"
+          @change="changeTypeFilter"
+        >
           <el-option label="全部类型" value="ALL" />
           <el-option label="后厨单" value="1" />
           <el-option label="前台小票" value="2" />
@@ -142,38 +164,44 @@ watch(
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
 
-    <div v-if="loading && jobs.length === 0" class="state-panel">正在读取打印任务…</div>
-    <div v-else-if="jobs.length === 0" class="state-panel">
-      <span class="state-mark">印</span>
-      <strong>当前筛选下没有打印任务</strong>
-      <p>订单支付成功后会自动生成后厨单与前台小票。</p>
-    </div>
-    <div v-else v-loading="loading" class="job-list">
-      <article v-for="job in jobs" :key="job.id" class="job-card">
-        <div class="job-main">
-          <div class="job-title-row">
-            <span class="job-type" :class="jobTone(job)">{{ job.job_type_label }}</span>
-            <span class="job-id">#{{ job.id }}</span>
-            <span class="status-pill" :class="statusTone(job.status)">{{ job.status_label }}</span>
-          </div>
-          <span class="job-order">订单 {{ job.order_no || '—' }}</span>
-          <div class="job-meta">
-            <span>创建 {{ formatDateTime(job.created_at) }}</span>
-            <span>已重试 {{ job.retry_count }} 次</span>
-            <span v-if="job.printer_id">打印机 {{ job.printer_id }}</span>
-          </div>
-          <p v-if="job.last_error" class="job-error">最近错误 · {{ job.last_error }}</p>
-          <p v-if="job.next_retry_at" class="job-next">下次自动重试 {{ formatDateTime(job.next_retry_at) }}</p>
+    <div class="list-shell">
+      <Transition name="list-state" mode="out-in">
+        <div v-if="loading && jobs.length === 0" key="loading" class="state-panel">
+          正在读取打印任务…
         </div>
-        <el-button
-          size="small"
-          :type="job.status === 2 ? 'primary' : 'default'"
-          :loading="retryingId === job.id"
-          @click="retry(job)"
-        >
-          {{ job.status === 0 ? '立即处理' : '重新打印' }}
-        </el-button>
-      </article>
+        <div v-else-if="jobs.length === 0" key="empty" class="state-panel">
+          <span class="state-mark" aria-hidden="true"><el-icon :size="22"><Printer /></el-icon></span>
+          <strong>当前筛选下没有打印任务</strong>
+          <p>订单支付成功后会自动生成后厨单与前台小票。</p>
+        </div>
+        <div v-else key="list" v-loading="loading" class="job-list">
+          <article v-for="job in jobs" :key="job.id" class="job-card">
+            <div class="job-main">
+              <div class="job-title-row">
+                <span class="job-type" :class="jobTone(job)">{{ job.job_type_label }}</span>
+                <span class="job-id">#{{ job.id }}</span>
+                <span class="status-pill" :class="statusTone(job.status)">{{ job.status_label }}</span>
+              </div>
+              <span class="job-order">订单 {{ job.order_no || '—' }}</span>
+              <div class="job-meta">
+                <span>创建 {{ formatDateTime(job.created_at) }}</span>
+                <span>已重试 {{ job.retry_count }} 次</span>
+                <span v-if="job.printer_id">打印机 {{ job.printer_id }}</span>
+              </div>
+              <p v-if="job.last_error" class="job-error">最近错误 · {{ job.last_error }}</p>
+              <p v-if="job.next_retry_at" class="job-next">下次自动重试 {{ formatDateTime(job.next_retry_at) }}</p>
+            </div>
+            <el-button
+              size="small"
+              :type="job.status === 2 ? 'primary' : 'default'"
+              :loading="retryingId === job.id"
+              @click="retry(job)"
+            >
+              {{ job.status === 0 ? '立即处理' : '重新打印' }}
+            </el-button>
+          </article>
+        </div>
+      </Transition>
     </div>
 
     <div v-if="pagination.last_page > 1" class="pagination-bar">
@@ -227,33 +255,6 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-}
-
-.status-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-}
-
-.status-tab {
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 8px;
-  color: var(--ink-soft);
-  background: transparent;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.status-tab.active {
-  color: var(--accent-dark);
-  background: var(--surface);
-  box-shadow: 0 2px 8px rgba(90, 55, 30, 0.08);
-  font-weight: 600;
 }
 
 .type-tools {
@@ -385,8 +386,27 @@ watch(
   font-size: var(--text-xs);
 }
 
+.list-shell {
+  min-height: 280px;
+}
+
+.list-state-enter-active,
+.list-state-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.list-state-enter-from,
+.list-state-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
 .state-panel {
   display: grid;
+  min-height: 280px;
+  align-content: center;
   justify-items: center;
   gap: 9px;
   padding: 64px 20px;
@@ -396,6 +416,7 @@ watch(
   background: rgba(255, 253, 249, 0.66);
   font-size: 13px;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .state-mark {
@@ -406,8 +427,6 @@ watch(
   border-radius: 50%;
   color: var(--accent);
   background: var(--accent-soft);
-  font-family: var(--font-sans);
-  font-size: 20px;
 }
 
 .state-panel strong {
@@ -427,6 +446,13 @@ watch(
   gap: 14px;
   color: var(--ink-muted);
   font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-state-enter-active,
+  .list-state-leave-active {
+    transition: none;
+  }
 }
 
 @media (max-width: 720px) {

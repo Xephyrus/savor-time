@@ -1,6 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { ElOption, ElScrollbar, ElSelect } from 'element-plus'
+import { computed, type Component } from 'vue'
+import {
+  ChatDotRound,
+  DataAnalysis,
+  DataLine,
+  Dish,
+  Grid,
+  List,
+  Monitor,
+  Printer,
+  Shop,
+  Ticket,
+  User,
+} from '@element-plus/icons-vue'
+import { ElIcon, ElOption, ElScrollbar, ElSelect } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -8,18 +21,24 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-const allModules = [
-  { path: '/dashboard', label: '经营概览', mark: '概览', permission: 'reports.view', index: '01' },
-  { path: '/orders', label: '订单工作台', mark: '订单', permission: 'orders.view', index: '02' },
-  { path: '/kds', label: 'KDS 看板', mark: '后厨', permission: 'orders.view', index: '03' },
-  { path: '/tables', label: '桌台管理', mark: '桌台', permission: 'tables.manage', index: '04' },
-  { path: '/menu', label: '菜单管理', mark: '菜单', permission: 'menu.manage', index: '05' },
-  { path: '/coupons', label: '优惠券管理', mark: '券', permission: 'marketing.manage', index: '06' },
-  { path: '/reports', label: '经营报表', mark: '报表', permission: 'reports.view', index: '07' },
-  { path: '/print-jobs', label: '打印任务', mark: '打印', permission: 'orders.view', index: '08' },
-  { path: '/staff', label: '员工管理', mark: '员工', permission: 'staff.manage', index: '09' },
-  { path: '/store-settings', label: '门店设置', mark: '门店', permission: 'staff.manage', index: '10' },
-  { path: '/reviews', label: '评价管理', mark: '评价', permission: 'orders.view', index: '11' },
+const allModules: Array<{
+  path: string
+  label: string
+  icon: Component
+  permission: string
+  index: string
+}> = [
+  { path: '/dashboard', label: '经营概览', icon: DataAnalysis, permission: 'reports.view', index: '01' },
+  { path: '/orders', label: '订单工作台', icon: List, permission: 'orders.view', index: '02' },
+  { path: '/kds', label: 'KDS 看板', icon: Monitor, permission: 'orders.view', index: '03' },
+  { path: '/tables', label: '桌台管理', icon: Grid, permission: 'tables.manage', index: '04' },
+  { path: '/menu', label: '菜单管理', icon: Dish, permission: 'menu.manage', index: '05' },
+  { path: '/coupons', label: '优惠券管理', icon: Ticket, permission: 'marketing.manage', index: '06' },
+  { path: '/reports', label: '经营报表', icon: DataLine, permission: 'reports.view', index: '07' },
+  { path: '/print-jobs', label: '打印任务', icon: Printer, permission: 'orders.view', index: '08' },
+  { path: '/staff', label: '员工管理', icon: User, permission: 'staff.manage', index: '09' },
+  { path: '/store-settings', label: '门店设置', icon: Shop, permission: 'staff.manage', index: '10' },
+  { path: '/reviews', label: '评价管理', icon: ChatDotRound, permission: 'orders.view', index: '11' },
 ]
 
 const modules = computed(() =>
@@ -51,7 +70,7 @@ async function handleLogout() {
   <div class="admin-shell">
     <aside class="sidebar">
       <RouterLink :to="auth.firstAllowedPath()" class="brand">
-        <span class="brand-mark">S</span>
+        <img class="brand-mark" src="/brand-mark-64.png" width="42" height="42" alt="" />
         <span>
           <strong>SavorTime</strong>
           <small>好食光 · 门店工作台</small>
@@ -70,7 +89,9 @@ async function handleLogout() {
           >
             <span class="nav-index">{{ item.index }}</span>
             {{ item.label }}
-            <span class="nav-mark">{{ item.mark }}</span>
+            <span class="nav-mark" aria-hidden="true">
+              <el-icon :size="16"><component :is="item.icon" /></el-icon>
+            </span>
           </RouterLink>
         </nav>
       </el-scrollbar>
@@ -162,16 +183,11 @@ async function handleLogout() {
 }
 
 .brand-mark {
-  display: grid;
+  display: block;
   width: 42px;
   height: 42px;
-  place-items: center;
-  border-radius: 12px;
-  color: var(--on-dark-strong);
-  background: linear-gradient(145deg, var(--brand-light), var(--brand-dark));
-  font-family: var(--font-sans);
-  font-size: 22px;
-  font-weight: 700;
+  flex: 0 0 auto;
+  object-fit: contain;
 }
 
 .brand strong,
@@ -251,11 +267,15 @@ async function handleLogout() {
 }
 
 .nav-mark {
+  display: grid;
   margin-left: auto;
+  place-items: center;
   color: var(--sidebar-muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
   opacity: 0.92;
+}
+
+.nav-item.active .nav-mark {
+  color: var(--on-dark-accent);
 }
 
 .sidebar-user {

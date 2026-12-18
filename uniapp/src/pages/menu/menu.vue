@@ -299,7 +299,7 @@ onPullDownRefresh(() => {
         <text class="store-name">
           {{ menu?.store.name || dining.context.storeName || '好食光门店' }}
         </text>
-        <text class="store-chevron">›</text>
+        <SavorIcon name="chevron" variant="bare" size="xs" tone="muted" />
       </view>
       <view class="search-box">
         <SavorIcon name="search" tone="brand" size="sm" />
@@ -317,7 +317,7 @@ onPullDownRefresh(() => {
         </text>
         <view class="meta-actions">
           <text class="meta-link" @click="goCoupons">领券</text>
-          <text class="meta-dot">·</text>
+          <view class="meta-sep"></view>
           <text class="meta-link" @click="goOrders">订单</text>
         </view>
       </view>
@@ -387,7 +387,7 @@ onPullDownRefresh(() => {
                     class="circle-btn minus"
                     @click="decrementSku(dish.skus[0])"
                   >
-                    −
+                    <SavorIcon name="minus" variant="bare" size="xs" tone="current" />
                   </view>
                   <text class="qty">{{ quantityOfDish(dish) }}</text>
                 </template>
@@ -396,7 +396,7 @@ onPullDownRefresh(() => {
                   :class="{ disabled: !primarySku(dish) || plusDisabled(primarySku(dish)!) }"
                   @click="quickAdd(dish)"
                 >
-                  +
+                  <SavorIcon name="plus" variant="bare" size="xs" tone="current" />
                 </view>
               </view>
             </view>
@@ -410,7 +410,9 @@ onPullDownRefresh(() => {
                 <text class="sku-name">{{ sku.spec_name }} · {{ formatPrice(sku.price) }}</text>
                 <view class="qty-box compact">
                   <template v-if="quantityOf(sku.id) > 0">
-                    <view class="circle-btn minus sm" @click="decrementSku(sku)">−</view>
+                    <view class="circle-btn minus sm" @click="decrementSku(sku)">
+                      <SavorIcon name="minus" variant="bare" size="xs" tone="current" />
+                    </view>
                     <text class="qty">{{ quantityOf(sku.id) }}</text>
                   </template>
                   <view
@@ -418,7 +420,7 @@ onPullDownRefresh(() => {
                     :class="{ disabled: plusDisabled(sku) }"
                     @click="incrementSku(sku)"
                   >
-                    +
+                    <SavorIcon name="plus" variant="bare" size="xs" tone="current" />
                   </view>
                 </view>
               </view>
@@ -488,10 +490,6 @@ onPullDownRefresh(() => {
   white-space: nowrap;
 }
 
-.store-chevron {
-  color: #999;
-  font-size: 30rpx;
-}
 
 .search-box {
   display: flex;
@@ -528,9 +526,11 @@ onPullDownRefresh(() => {
   gap: 10rpx;
 }
 
-.meta-dot {
-  color: #d0d0d0;
-  font-size: 26rpx;
+.meta-sep {
+  width: 6rpx;
+  height: 6rpx;
+  border-radius: 50%;
+  background: #d0d0d0;
 }
 
 .meta-link {
@@ -711,14 +711,12 @@ onPullDownRefresh(() => {
   border-radius: 50%;
   color: #fff;
   background: #e60012;
-  font-size: 32rpx;
   line-height: 1;
 }
 
 .circle-btn.sm {
   width: 40rpx;
   height: 40rpx;
-  font-size: 28rpx;
 }
 
 .circle-btn.minus {

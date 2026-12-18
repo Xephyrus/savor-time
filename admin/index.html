@@ -2,7 +2,12 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#2f6a4e" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
@@ -27,6 +32,12 @@
       #boot-loading.is-hidden {
         opacity: 0;
         pointer-events: none;
+      }
+
+      .boot-loading-mark {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
       }
 
       .boot-loading-spinner {
@@ -62,6 +73,7 @@
   </head>
   <body>
     <div id="boot-loading" role="status" aria-live="polite">
+      <img class="boot-loading-mark" src="/brand-mark-64.png" width="48" height="48" alt="" />
       <span class="boot-loading-spinner" aria-hidden="true"></span>
       <span>正在加载管理后台</span>
     </div>
