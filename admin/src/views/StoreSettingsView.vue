@@ -23,6 +23,7 @@ interface ProfileForm {
 
 const auth = useAuthStore()
 const loading = ref(false)
+const bootstrapped = ref(false)
 const saving = ref(false)
 const creating = ref(false)
 const errorMessage = ref('')
@@ -80,6 +81,7 @@ function buildPayload(target: ProfileForm): StoreProfilePayload | null {
 async function load() {
   const storeId = auth.currentStoreId
   if (!storeId) {
+    bootstrapped.value = true
     return
   }
 
@@ -93,6 +95,7 @@ async function load() {
     errorMessage.value = error instanceof ApiError ? error.message : '门店资料加载失败'
   } finally {
     loading.value = false
+    bootstrapped.value = true
   }
 }
 
@@ -172,6 +175,7 @@ async function submitCreate() {
 watch(
   () => auth.currentStoreId,
   () => {
+    bootstrapped.value = false
     void load()
   },
   { immediate: true },
@@ -192,7 +196,22 @@ watch(
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
 
     <div class="settings-grid">
-      <section v-loading="loading" class="panel profile-panel">
+      <section
+        v-if="!bootstrapped"
+        class="panel profile-panel profile-panel-pending"
+        aria-busy="true"
+      >
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">CURRENT STORE</p>
+            <h3>{{ auth.currentStoreName || '当前门店' }}</h3>
+          </div>
+          <span class="role-pill">{{ auth.currentMembership?.role_label || '员工' }}</span>
+        </div>
+        <p class="pending-copy">正在读取门店资料…</p>
+      </section>
+
+      <section v-else class="panel profile-panel">
         <div class="panel-heading">
           <div>
             <p class="eyebrow">CURRENT STORE</p>
@@ -315,6 +334,17 @@ watch(
   background: var(--surface);
 }
 
+.profile-panel-pending {
+  min-height: 620px;
+}
+
+.pending-copy {
+  margin: var(--space-5) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  line-height: 1.8;
+}
+
 .role-pill,
 .store-count {
   padding: var(--space-1) var(--space-2);
@@ -364,6 +394,10 @@ watch(
 @media (max-width: 960px) {
   .settings-grid {
     grid-template-columns: 1fr;
+  }
+
+  .profile-panel-pending {
+    min-height: 360px;
   }
 }
 </style>
