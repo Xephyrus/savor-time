@@ -26,6 +26,7 @@ const total = ref(0)
 const page = ref(1)
 const perPage = 10
 const loading = ref(false)
+const bootstrapped = ref(false)
 const errorMessage = ref('')
 const actionLoading = ref(false)
 const openingNote = ref('')
@@ -55,6 +56,7 @@ async function load() {
     errorMessage.value = error instanceof ApiError ? error.message : '交接班数据加载失败'
   } finally {
     loading.value = false
+    bootstrapped.value = true
   }
 }
 
@@ -121,8 +123,10 @@ watch(
   () => auth.currentStoreId,
   () => {
     page.value = 1
+    bootstrapped.value = false
     current.value = null
     shifts.value = []
+    total.value = 0
     void load()
   },
   { immediate: true },
@@ -144,7 +148,15 @@ watch(
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
 
-    <section v-if="current && currentSummary" v-loading="loading" class="current-card">
+    <section v-if="!bootstrapped" class="start-card start-card-pending" aria-busy="true">
+      <div class="start-copy">
+        <p class="eyebrow">SHIFT</p>
+        <h3>正在读取当班状态…</h3>
+        <p>请稍候，正在确认当前门店是否已有进行中的交接班。</p>
+      </div>
+    </section>
+
+    <section v-else-if="current && currentSummary" class="current-card">
       <div class="current-top">
         <div class="current-identity">
           <span class="status-dot"></span>
@@ -189,7 +201,7 @@ watch(
       </div>
     </section>
 
-    <section v-else v-loading="loading" class="start-card">
+    <section v-else class="start-card">
       <div class="start-copy">
         <p class="eyebrow">START SHIFT</p>
         <h3>当前没有进行中的交接班</h3>
@@ -417,6 +429,12 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: var(--space-6);
+  min-height: 148px;
+}
+
+.start-card-pending .start-copy h3,
+.start-card-pending .start-copy p:last-child {
+  color: var(--ink-muted);
 }
 
 .start-copy p:last-child {

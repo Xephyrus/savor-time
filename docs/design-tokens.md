@@ -82,6 +82,16 @@
 
 间距规则见 [UI 规范 §4.1](ui-guidelines.md#41-间距规范强制)。
 
+### 动效（Admin）
+
+| Token | 值 | 用途 |
+| --- | --- | --- |
+| `--duration-fast` | `140ms` | 页面入场、列表状态切换、轻量过渡 |
+| `--duration-base` | `180ms` | 常规控件动效 |
+| `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | 减速曲线，进入时快速出现后平稳收尾 |
+
+后台页面切换只对内容区做**透明度入场**，不使用页面位移动画，也不做 `out-in` 全页淡出；KDS 等高频看板通过路由 `meta.pageTransition: false` 跳过入场动画。动效规则见 [UI 规范 §6.4](ui-guidelines.md#64-页面过渡与动效)。
+
 ### 状态色（订单 / 桌台 / 打印）
 
 | Token | 场景 |

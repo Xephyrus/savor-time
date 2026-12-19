@@ -162,7 +162,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - 基于 Vue 3 + Vite + TypeScript、Element Plus、`@element-plus/icons-vue`、Pinia、Vue Router、Axios 搭建响应式管理后台。
 - 完成员工登录、JWT 持久化、按门店角色权限显示导航与路由守卫；多门店账号可在顶栏切换当前门店。
 - 完成经营概览、订单工作台（接单 / 出餐 / 完成取餐 / 全额退款 / 重试退款）、桌台管理（状态总览 / 清台）、菜单管理、经营报表（日期范围 / 指标 / 每日明细 / 热销榜）、打印任务（筛选 / 重打）和员工管理（新增 / 改角色 / 启停 / 移除）。
-- 视觉主题为靛蓝 + 杏橙 + 冷灰蓝 token，Element Plus 已映射同一套 CSS 变量；侧栏深海军蓝高对比；间距统一采用 4px 基准的 `--space-*` 与页面 / 卡片 / 工具栏语义 token；跨页面公共布局 / 空态 / 表单 / 分页 / 指标卡样式集中到 `admin/src/styles/shared.css`，SFC 仅保留页面独有样式；Noto Sans SC、PC 字号 ≥ 12px。详见 [Design Tokens](docs/design-tokens.md) 与 [UI 规范](docs/ui-guidelines.md)。
+- 视觉主题为靛蓝 + 杏橙 + 冷灰蓝 token，Element Plus 已映射同一套 CSS 变量；侧栏深海军蓝高对比；间距统一采用 4px 基准的 `--space-*` 与页面 / 卡片 / 工具栏语义 token；跨页面公共布局 / 空态 / 表单 / 分页 / 指标卡样式集中到 `admin/src/styles/shared.css`，SFC 仅保留页面独有样式；页面切换采用 140ms 内容区仅淡入并在切换后回到内容顶部，KDS 等实时看板跳过页面淡入；Noto Sans SC、PC 字号 ≥ 12px。详见 [Design Tokens](docs/design-tokens.md) 与 [UI 规范](docs/ui-guidelines.md)。
 - **图标与品牌**：侧栏导航、空态、箭头、星级、按钮加号使用 Element Plus Icons；登录页 / 侧栏使用 `admin/public/brand-mark*.png`；favicon / apple-touch / webmanifest 已放在 `admin/public/`（源图见 `assets/brand.png`）。
 - **筛选 Tab**：订单 / 优惠券 / 打印任务 / 评价等列表页使用等宽分段控件 + 滑动指示条（`--tab-count` / `--tab-active`）；切换时清空列表、固定 `list-shell` 高度并交叉淡入，避免内容区抖动。
 - Element Plus 组件按页面按需导入，路由页面独立分包；首屏使用静态加载遮罩，避免 JS 初始化期间页面闪现。构建检查使用 `pnpm build:admin`，不要通过提高 chunk 警告阈值掩盖全量导入。

@@ -260,8 +260,8 @@
 }
 
 .sidebar-scroll .el-scrollbar__bar.is-vertical {
-  right: 2px;
-  width: 5px;
+  right: 0;
+  width: 4px;
 }
 
 .sidebar-scroll .el-scrollbar__thumb {

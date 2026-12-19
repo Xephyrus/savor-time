@@ -110,7 +110,9 @@
 
 .list-state-enter-active,
 .list-state-leave-active {
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .list-state-enter-from,

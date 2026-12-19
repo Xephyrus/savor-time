@@ -178,6 +178,15 @@
 - **公共类清单**：页面样式评审时优先检查是否复用了 `page-heading` / `heading-desc` / `heading-tools` / `filter-row` / `total-note` / `error-box` / `state-panel` / `state-mark` / `list-shell` / `pagination-row` / `pagination-bar` / `panel-heading` / `form-row` / `form-hint` / `dialog-hint` / `metric-card` / `metric-label`。
 - 2026-12 重构后 SFC 内样式约 3491 行（占 SFC 总行数约 43%），较提取前 4607 行减少约 24%；新增公共样式优先进入 shared，避免回退到页面内重复。
 
+## 6.4 页面过渡与动效
+
+- **只让内容区入场**：侧栏、顶栏、滚动容器保持静止；路由切换只对 `<RouterView>` 的页面内容做 `opacity` 淡入，时长使用 `--duration-fast`（140ms）+ `--ease-out`。
+- **不用 `out-in` 全页淡出**：旧页面在导航确认后立即让位，新页面直接淡入，避免先空白一帧再出现内容造成的闪烁 / 迟滞感。
+- **不要给页面根节点加 `transform`**：页面级位移会让 Element Plus 的日期范围选择器 / 下拉在进入时测量到错误位置；页面过渡仅允许透明度变化，内部卡片可按需使用小幅 `translateY`。
+- **页面切换回到顶部**：内容区滚动位置随路由切换重置，新页面从标题开始呈现，不继承上一页的滚动深度。
+- **高频看板直接呈现**：KDS 看板等每 15 秒轮询、卡片实时增删的页面设置 `meta.pageTransition: false`，首屏用稳定占位等待真实数据；列表内部状态切换统一使用 shared 的 `.list-state-*`（140ms，轻位移仅用于内容内部）。
+- **减少动效**：`@media (prefers-reduced-motion: reduce)` 下页面与列表状态过渡必须禁用；不使用持续闪烁、循环呼吸或阻塞操作的动画。
+
 ---
 
 ## 7. 组件文案约定
@@ -201,6 +210,7 @@
 6. 页面根间距、卡片内边距、工具栏 / 表单间距是否使用 `--space-*` 或语义 token（见 4.1）
 7. `pnpm --filter @savor-time/admin typecheck` / `build` 通过
 8. 是否复用了 `shared.css` 公共类；没有把公共样式重新复制进 SFC
+9. 页面切换是否只有内容区短淡入（无全页空白帧）；KDS 等高频看板是否跳过入场动画
 
 ---
 

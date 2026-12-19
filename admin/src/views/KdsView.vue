@@ -20,6 +20,7 @@ interface KdsColumns {
 const auth = useAuthStore()
 const columns = ref<KdsColumns>({ paid: [], preparing: [], ready: [] })
 const loading = ref(false)
+const bootstrapped = ref(false)
 const errorMessage = ref('')
 const actionKey = ref('')
 const lastUpdated = ref('')
@@ -64,6 +65,7 @@ async function load(showLoading = true) {
     errorMessage.value = error instanceof ApiError ? error.message : 'KDS 订单加载失败'
   } finally {
     loading.value = false
+    bootstrapped.value = true
   }
 }
 
@@ -97,6 +99,7 @@ async function run(order: StoreOrder, action: 'accept' | 'ready') {
 watch(
   () => auth.currentStoreId,
   () => {
+    bootstrapped.value = false
     columns.value = { paid: [], preparing: [], ready: [] }
     void load(true)
   },
@@ -134,10 +137,9 @@ onBeforeUnmount(() => {
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
 
-    <div v-if="loading && columnDefs.every((column) => column.orders.length === 0)" class="state-panel">
-      正在读取厨房订单…
-    </div>
-    <div v-else v-loading="loading" class="kds-columns">
+    <!-- Wait for first paint with real data so columns never morph under a page fade. -->
+    <div v-if="!bootstrapped" class="state-panel">正在读取厨房订单…</div>
+    <div v-else class="kds-columns">
       <section
         v-for="column in columnDefs"
         :key="column.key"
@@ -153,7 +155,7 @@ onBeforeUnmount(() => {
         </header>
         <div v-if="column.orders.length === 0" class="column-empty">暂时没有订单</div>
         <el-scrollbar v-else class="column-scroll">
-          <TransitionGroup name="kds-card" tag="div" class="column-list" appear>
+          <div class="column-list">
             <article v-for="order in column.orders" :key="order.order_no" class="kds-card">
               <header class="card-head">
                 <div class="card-id">
@@ -199,7 +201,7 @@ onBeforeUnmount(() => {
                 </el-button>
               </footer>
             </article>
-          </TransitionGroup>
+          </div>
         </el-scrollbar>
       </section>
     </div>
@@ -227,7 +229,7 @@ onBeforeUnmount(() => {
 
 .kds-column {
   min-width: 0;
-  padding: var(--space-4) var(--space-4) var(--space-4);
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: 16px;
   background: color-mix(in srgb, var(--paper) 80%, var(--brand-soft));
@@ -322,16 +324,6 @@ onBeforeUnmount(() => {
   display: grid;
   gap: var(--space-3);
   padding-right: var(--space-1);
-}
-
-.kds-card-enter-active,
-.kds-card-appear-active {
-  transition: opacity 0.16s ease-out;
-}
-
-.kds-card-enter-from,
-.kds-card-appear-from {
-  opacity: 0;
 }
 
 .kds-card {
@@ -450,13 +442,6 @@ onBeforeUnmount(() => {
   color: var(--ink-muted);
   font-size: var(--text-xs);
   line-height: 1.6;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kds-card-enter-active,
-  .kds-card-appear-active {
-    transition: none;
-  }
 }
 
 @media (max-width: 1000px) {

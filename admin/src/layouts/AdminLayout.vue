@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import {
   Clock,
   ChatDotRound,
@@ -23,6 +23,15 @@ import { useAuthStore } from '@/stores/auth'
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
+const workspaceScrollRef = ref<InstanceType<typeof ElScrollbar> | null>(null)
+
+watch(
+  () => route.path,
+  () => {
+    workspaceScrollRef.value?.setScrollTop(0)
+  },
+  { flush: 'post' },
+)
 
 const allModules: Array<{
   path: string
@@ -140,10 +149,16 @@ async function handleLogout() {
         </div>
       </header>
 
-      <el-scrollbar class="workspace-scroll" height="100%">
+      <el-scrollbar ref="workspaceScrollRef" class="workspace-scroll" height="100%">
         <main class="main-content">
           <RouterView v-slot="{ Component, route: viewRoute }">
-            <Transition name="page" mode="out-in">
+            <!-- Dense live boards (KDS) skip the fade so polling-driven columns paint directly. -->
+            <component
+              :is="Component"
+              v-if="viewRoute.meta.pageTransition === false"
+              :key="viewRoute.path"
+            />
+            <Transition v-else name="page">
               <component :is="Component" :key="viewRoute.path" />
             </Transition>
           </RouterView>
@@ -179,6 +194,12 @@ async function handleLogout() {
   flex: 1;
   min-height: 0;
   margin-bottom: var(--space-3);
+}
+
+/* Reserve a gutter so the vertical bar never covers nav icons */
+.sidebar-scroll :deep(.el-scrollbar__view) {
+  box-sizing: border-box;
+  padding-right: 10px;
 }
 
 .brand {
@@ -236,7 +257,7 @@ async function handleLogout() {
   min-height: 46px;
   align-items: center;
   gap: var(--space-2);
-  padding: 0 var(--space-3);
+  padding: 0 10px 0 var(--space-3);
   border-radius: 10px;
   color: var(--sidebar-text);
   font-size: var(--text-md);
@@ -429,22 +450,24 @@ async function handleLogout() {
   padding: var(--space-7) var(--space-8) var(--space-9);
 }
 
-/* Opacity-only: transform on the page shell breaks Element Plus range editors
-   (date picker / select) that measure layout during enter. */
-.page-enter-active,
-.page-leave-active {
-  transition: opacity 0.18s ease;
+/* Enter-only fade: the old page disappears immediately (no blank interlude),
+   the new page fades in over 140ms. Opacity-only avoids reflow and keeps
+   Element Plus range editors / selects measuring layout correctly. */
+.page-enter-active {
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
-.page-enter-from,
-.page-leave-to {
+.page-enter-from {
   opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-enter-active,
-  .page-leave-active {
+  .page-enter-active {
     transition: none;
+  }
+
+  .page-enter-from {
+    opacity: 1;
   }
 }
 

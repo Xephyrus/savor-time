@@ -32,7 +32,7 @@ const router = createRouter({
           path: 'kds',
           name: 'kds',
           component: () => import('@/views/KdsView.vue'),
-          meta: { title: 'KDS 出餐看板', permission: 'orders.view' },
+          meta: { title: 'KDS 出餐看板', permission: 'orders.view', pageTransition: false },
         },
         {
           path: 'tables',
