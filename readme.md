@@ -27,18 +27,18 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 
 | 模块 | 目录 | 已落地的选型 |
 | --- | --- | --- |
-| REST API | `api/` | PHP 8.5.14、Laravel 13、MySQL、Redis、Predis 3.8、PHPUnit 12、Laravel Pint、Laravel Boost |
+| REST API | `api/` | PHP 8.5.14、Laravel 13、MySQL、Redis、Predis 3.9、PHPUnit 12、Laravel Pint、Laravel Boost |
 | 顾客端 / 商家端小程序 | `uniapp/` | UniApp（Vue 3.4.38 + TypeScript 6.0 + Vite 6.4.6 + Pinia 2.2.4）、自研 `SavorIcon` |
-| 平台管理后台 | `admin/` | Vue 3.5 + TypeScript 6 + Vite 8.4 + Pinia 4 + Vue Router 4 + Element Plus 2.14 + `@element-plus/icons-vue` + Axios |
-| 前端工作区 | 根目录 | pnpm workspace（`admin` + `uniapp`） |
+| 平台管理后台 | `admin/` | Vue 3.5.48 + TypeScript 6 + Vite 8.4.6 + Pinia 4 + Vue Router 4 + Element Plus 2.14 + `@element-plus/icons-vue` + Axios |
+| 前端工作区 | 根目录 | pnpm workspace（`admin` + `uniapp`），`packageManager` 锁定 **pnpm 12.30.1** |
 
 版本选择说明：
 
 - Laravel 13 是规划文档允许的选型之一，当前 PHP 8.5 环境可正常运行；`api/composer.json` 把 Composer 平台 PHP 固定为 `8.5.14`，避免本地解析出偏离生产基线的依赖。
-- UniApp 使用官方 `vue3` tag 上当前的 `@dcloudio/* 3.0.0-5030920261208003`（2026-12-08 构建）；其内部编译器仍锁定 Vue 3.4.21、`@vue/*` 3.4.21 与 `vite` 5.2.8 peer 声明。项目已升级至 Vue 3.4.38（3.4 最新补丁）、TypeScript 6.0.3、`vue-tsc` 3.4.2、`@vue/tsconfig` 0.9.1、Pinia 2.2.4。
-- `pnpm-workspace.yaml` 中的 scoped overrides 仅作用于 UniApp 旧版传递依赖：将 Vite 提升到 6.4.6、DCloud 锁定的 `@vue/*` 3.4.21 对齐到 3.4.38，并修复 DCloud CLI 传递的 esbuild / express / postcss / ws / jimp 等已知问题。这些是经过 H5 开发服务器、微信小程序 / H5 生产构建与类型检查验证的兼容覆盖；DCloud 发布新版本后应重新评估并移除不必要的 override。
-- 升级后 `pnpm audit --registry=https://registry.npmjs.org` 中 Vite 公告已清零；仍有 DCloud 上游构建链的 `@vue/server-renderer` 3.4 / `phin` 等告警，需要 DCloud 更新依赖或后续单独验证 Vue 3.5 兼容后再消除。不要直接把 UniApp 的 Vue 升到 3.5 或移除这里的 override，否则可能与 DCloud 编译器不兼容。
-- 规划文档建议 Predis 2.x；初始化时 2.x 被 Composer 报告安全公告并阻止安装，因此改用安全版本 **Predis 3.8**。本地无需 `ext-redis`，生产也可改用 `phpredis >= 6.2`。
+- UniApp 使用官方 `vue3` tag 上当前的 `@dcloudio/* 3.0.0-5030920261208003`（2026-12-08 构建）；其内部编译器仍锁定 Vue 3.4.21、`@vue/*` 3.4.21 与 `vite` 5.2.8 peer 声明。项目已升级至 Vue 3.4.38（3.4 最新补丁）、TypeScript 6.0.3、`vue-tsc` 3.4.5、`@vue/tsconfig` 0.9.1、Pinia 2.2.4。
+- `pnpm-workspace.yaml` 中的 scoped overrides：将 UniApp 的 Vite 固定到 6.4.6（含对应包的 `vite:peer`）、把 DCloud 锁定的 `@vue/*` 3.4.21 对齐到 3.4.38，并以 `sass-embedded:optional: '-'` 跳过可选依赖；同时覆盖 esbuild / express / postcss / ws / jimp / `@intlify/*` / `@vue/server-renderer` / `phin` 等传递依赖的安全补丁。已弃用的 `ignoredOptionalDependencies` / `peerDependencyRules` 已迁到上述 `:optional` / `:peer` 写法，避免 pnpm 12.30+ 告警并为 pnpm 13 做准备。DCloud 发布新版本后应重新评估并移除不必要的 override。
+- 当前 `pnpm audit --registry=https://registry.npmjs.org` 与 `composer audit` 均无已知漏洞。不要直接把 UniApp 的 Vue 升到 3.5 或移除上述 override，否则可能与 DCloud 编译器不兼容。管理后台使用 Vite **8.4.6**，与 UniApp 的 Vite 6 并存于同一 workspace，勿全局覆盖 `vite:peer`。
+- 规划文档建议 Predis 2.x；因安全公告改用 **Predis 3.9**（`composer.json` 约束 `^3.9`）。本地无需 `ext-redis`，生产也可改用 `phpredis >= 6.2`。`CACHE_STORE=redis` 时本机必须先启动 Redis，否则管理后台登录等依赖缓存 / 限流的接口会返回「服务暂时不可用」。
 - 小程序 UI 选用自研 `SavorIcon`；管理后台选用 Element Plus + `@element-plus/icons-vue`（禁止用字符冒充图标）。
 - 本地 / CI PHP 基线为 **8.5.14**（2026-12-17 官方紧急安全补丁）；生产同分支须 ≥ 8.5.14。
 
@@ -89,7 +89,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 ├── package.json                 # 根工作区脚本
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
-└── readme.md
+└── README.md
 ```
 
 ## 已完成内容
@@ -189,7 +189,7 @@ SavorTime（好食光）是面向餐饮门店的点餐小程序项目。**Savor*
 - PHP **8.5.14**（与 `composer.json` 平台基线一致；2026-12-17 官方紧急安全补丁），启用 `mbstring`、`fileinfo`、`intl`、`sodium`、`openssl`、`curl`、`zip`、`pdo_mysql`、`mysqlnd` 等扩展。
 - Composer 2.x。
 - MySQL 8.0+（本地验证使用 9.7.4；生产建议按规划选择 8.4 LTS 或受支持的 9.x）；Redis 7.4+（本地验证使用 8.8.1）。
-- Node.js ≥ 22（本地验证使用 24.22.1，CI 使用 Node 24）、pnpm **12.23.0**（已写入 `packageManager`）。
+- Node.js ≥ 22（本地验证使用 24.22.1，CI 使用 Node 24）、pnpm **12.30.1**（已写入 `packageManager`）。
 - 预览微信小程序需安装微信开发者工具。
 
 检查 PHP 扩展：
@@ -233,7 +233,9 @@ CREATE DATABASE IF NOT EXISTS `savor_time`
 
 本机开发复用参考项目 `spring-breeze-mall` 所用的本机 MySQL 连接：`127.0.0.1:3306`、`root`，只把数据库名换成独立的 `savor_time`。把该本地密码写入 `api/.env` 的 `DB_PASSWORD`；不要写进 `.env.example` 或任何入库文件。`.env.example` 使用 `root` + `change-me` 占位，其他环境可以改用最小权限专用账号；生产环境不要使用 root。
 
-`.env.example` 默认还指向本机 Redis `127.0.0.1:6379`、使用 `REDIS_CLIENT=predis`，与本机参考项目一致无需 Redis 密码。当前本机数据库已经完成建库和迁移；只有全新环境才需要继续执行下一条迁移命令：
+`.env.example` 默认还指向本机 Redis `127.0.0.1:6379`、使用 `REDIS_CLIENT=predis`，与本机参考项目一致无需 Redis 密码。**联调前请先启动本机 Redis**（例如 Windows 上的 `redis-server`），再启动 API：购物车、JWT 刷新令牌、登录限流与队列均依赖 Redis；未启动时健康检查仍可能成功，但管理后台登录会 500。
+
+当前本机数据库已经完成建库和迁移；只有全新环境才需要继续执行下一条迁移命令：
 
 ```bash
 php artisan migrate
@@ -267,7 +269,7 @@ curl http://192.168.1.5:8000/api/health
 }
 ```
 
-> 当前健康检查只表示 API 进程可达，不检查 MySQL / Redis 是否已初始化或可用。启动前请先完成数据库迁移；Redis 不可用时，依赖缓存 / 队列的功能会失败。
+> 当前健康检查只表示 API 进程可达，不检查 MySQL / Redis 是否已初始化或可用。启动前请先完成数据库迁移，并确认 `127.0.0.1:6379` 可连；Redis 不可用时，登录限流、刷新令牌、购物车与队列等功能会失败（常见表现：管理后台登录提示「服务暂时不可用」）。
 
 ### 3. 启动前端
 

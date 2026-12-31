@@ -137,9 +137,7 @@ onBeforeUnmount(() => {
 
     <p v-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</p>
 
-    <!-- Wait for first paint with real data so columns never morph under a page fade. -->
-    <div v-if="!bootstrapped" class="state-panel">正在读取厨房订单…</div>
-    <div v-else class="kds-columns">
+    <div class="kds-columns">
       <section
         v-for="column in columnDefs"
         :key="column.key"
@@ -151,9 +149,11 @@ onBeforeUnmount(() => {
             <span class="column-title"><i class="column-dot"></i>{{ column.title }}</span>
             <span class="column-hint">{{ column.hint }}</span>
           </div>
-          <strong class="column-count">{{ column.orders.length }}</strong>
+          <strong class="column-count">{{ bootstrapped ? column.orders.length : '—' }}</strong>
         </header>
-        <div v-if="column.orders.length === 0" class="column-empty">暂时没有订单</div>
+        <div v-if="!bootstrapped || column.orders.length === 0" class="column-empty">
+          {{ bootstrapped ? '暂时没有订单' : '读取中…' }}
+        </div>
         <el-scrollbar v-else class="column-scroll">
           <div class="column-list">
             <article v-for="order in column.orders" :key="order.order_no" class="kds-card">

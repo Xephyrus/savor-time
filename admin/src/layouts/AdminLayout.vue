@@ -152,13 +152,8 @@ async function handleLogout() {
       <el-scrollbar ref="workspaceScrollRef" class="workspace-scroll" height="100%">
         <main class="main-content">
           <RouterView v-slot="{ Component, route: viewRoute }">
-            <!-- Dense live boards (KDS) skip the fade so polling-driven columns paint directly. -->
-            <component
-              :is="Component"
-              v-if="viewRoute.meta.pageTransition === false"
-              :key="viewRoute.path"
-            />
-            <Transition v-else name="page">
+            <!-- :css false skips enter opacity — KDS board must not fade in from transparent. -->
+            <Transition name="page" :css="viewRoute.meta.pageTransition !== false">
               <component :is="Component" :key="viewRoute.path" />
             </Transition>
           </RouterView>

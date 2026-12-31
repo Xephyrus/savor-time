@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AdminLayout from '@/layouts/AdminLayout.vue'
+import KdsView from '@/views/KdsView.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const router = createRouter({
@@ -31,7 +32,8 @@ const router = createRouter({
         {
           path: 'kds',
           name: 'kds',
-          component: () => import('@/views/KdsView.vue'),
+          // Eager: avoids blank frame while the async chunk loads under a page swap.
+          component: KdsView,
           meta: { title: 'KDS 出餐看板', permission: 'orders.view', pageTransition: false },
         },
         {

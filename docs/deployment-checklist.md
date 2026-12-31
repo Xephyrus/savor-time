@@ -26,7 +26,7 @@ php artisan savor:preflight --strict
 
 - 使用受支持的 MySQL（生产建议 8.4 LTS 或当前受支持版本）与 Redis，执行 `php artisan migrate --force`。
 - 上线前备份，确认可恢复；配置每日备份与 binlog / 时间点恢复策略。
-- `CACHE_STORE=redis`；清空或切换 Redis 会导致购物车、刷新令牌、限流计数等丢失，发布前先通知并评估影响。
+- `CACHE_STORE=redis`，且 Redis 进程必须可达；清空或切换 Redis 会导致购物车、刷新令牌、限流计数等丢失，发布前先通知并评估影响。本地联调若 Redis 未启动，管理后台登录会返回 500「服务暂时不可用」。
 - 确认数据库时区与 `APP_TIMEZONE=Asia/Shanghai` 一致，服务器时钟已启用 NTP。
 - 发布后校验关键表、索引与迁移记录，避免在业务高峰执行未评估的 DDL。
 
